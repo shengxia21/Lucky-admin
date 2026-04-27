@@ -97,7 +97,7 @@
             :inactive-value="false"
             @change="handleUpdatePublicStatusChange(scope.row)"
             :disabled="scope.row.status !== AiImageStatusEnum.SUCCESS"
-            v-hasPermi="['ai:image:update']"
+            v-hasPermission="['ai:image:update']"
           />
         </template>
       </el-table-column>
@@ -113,7 +113,7 @@
       <el-table-column label="任务编号" align="center" prop="taskId" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="100" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['ai:image:delete']">删除</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:image:delete']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>

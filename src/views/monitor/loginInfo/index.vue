@@ -59,7 +59,7 @@
                icon="Delete"
                :disabled="multiple"
                @click="handleDelete"
-               v-hasPermi="['monitor:LoginInfo:remove']"
+               v-hasPermission="['monitor:LoginInfo:remove']"
             >删除</el-button>
          </el-col>
          <el-col :span="1.5">
@@ -68,7 +68,7 @@
                plain
                icon="Delete"
                @click="handleClean"
-               v-hasPermi="['monitor:LoginInfo:remove']"
+               v-hasPermission="['monitor:LoginInfo:remove']"
             >清空</el-button>
          </el-col>
          <el-col :span="1.5">
@@ -78,7 +78,7 @@
                icon="Unlock"
                :disabled="single"
                @click="handleUnlock"
-               v-hasPermi="['monitor:LoginInfo:unlock']"
+               v-hasPermission="['monitor:LoginInfo:unlock']"
             >解锁</el-button>
          </el-col>
          <el-col :span="1.5">
@@ -87,7 +87,7 @@
                plain
                icon="Download"
                @click="handleExport"
-               v-hasPermi="['monitor:LoginInfo:export']"
+               v-hasPermission="['monitor:LoginInfo:export']"
             >导出</el-button>
          </el-col>
          <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>

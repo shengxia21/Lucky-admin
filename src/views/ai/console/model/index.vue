@@ -40,7 +40,7 @@
           plain
           icon="Plus"
           @click="handleAdd"
-          v-hasPermi="['ai:model:create']"
+          v-hasPermission="['ai:model:create']"
         >新增</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
@@ -75,8 +75,8 @@
       <el-table-column label="上下文数量" align="center" prop="maxContexts" min-width="100" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" fixed="right" width="180">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['ai:model:update']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['ai:model:delete']">删除</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermission="['ai:model:update']">修改</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:model:delete']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>

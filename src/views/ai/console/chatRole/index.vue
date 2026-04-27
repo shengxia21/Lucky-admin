@@ -40,7 +40,7 @@
           plain
           icon="Plus"
           @click="openForm('create', null)"
-          v-hasPermi="['ai:chat-role:create']"
+          v-hasPermission="['ai:chat-role:create']"
         >新增</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
@@ -82,8 +82,8 @@
       <el-table-column label="角色排序" align="center" prop="sort" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="180" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="openForm('update', scope.row.id)" v-hasPermi="['ai:chat-role:update']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['ai:chat-role:delete']">删除</el-button>
+          <el-button link type="primary" icon="Edit" @click="openForm('update', scope.row.id)" v-hasPermission="['ai:chat-role:update']">修改</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-role:delete']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
