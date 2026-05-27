@@ -41,7 +41,7 @@ export function sendChatMessageStream(
   onError,
   onClose
 ) {
-  return fetchEventSource(import.meta.env.VITE_APP_BASE_API + '/ai/chat/message/send-stream', {
+  return fetchEventSource(import.meta.env.VITE_APP_BASE_API + '/ai/chat/send-stream', {
     method: 'post',
     headers: {
       'Authorization': 'Bearer ' + getToken(),
