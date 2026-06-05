@@ -1,4 +1,5 @@
 import { getChatMessageListByConversationId, sendChatMessageStream } from '@/api/ai/chat/message'
+import cache from '@/plugins/cache'
 
 const useChatStore = defineStore('chat',{
   state: () => ({
@@ -20,8 +21,8 @@ const useChatStore = defineStore('chat',{
 
     // 发送消息输入框相关
     prompt: '',
-    enableContext: true,
-    enableSearch: false,
+    enableContext: cache.local.getJSON('chat_enableContext') ?? true,
+    enableSearch: cache.local.getJSON('chat_enableSearch') ?? false,
     uploadFiles: [],
     isComposing: false,
 

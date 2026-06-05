@@ -46,6 +46,14 @@ import useChatStore from '@/store/modules/chat'
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 
+// 缓存开关状态到本地存储
+watch(() => chatStore.enableContext, (val) => {
+  proxy.$cache.local.setJSON('chat_enableContext', val)
+})
+watch(() => chatStore.enableSearch, (val) => {
+  proxy.$cache.local.setJSON('chat_enableSearch', val)
+})
+
 /** 处理 Enter 键发送 */
 const handleEnter = (event) => {
   if (chatStore.isComposing || chatStore.conversationInProgress) {
