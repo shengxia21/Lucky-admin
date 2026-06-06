@@ -97,11 +97,19 @@ const useChatStore = defineStore('chat',{
       if (this.activeConversationId === null) {
         return
       }
+      // 记录开始时间，确保加载动画至少展示 500ms，避免响应过快时一闪而过
+      const startTime = Date.now()
+      const minLoadingDuration = 500
       try {
         this.activeMessageListLoading = true
         const response = await getChatMessageListByConversationId(this.activeConversationId)
         this.activeMessageList = response.data
       } finally {
+        // 计算已耗时，若不足最小加载时长则等待补足
+        const elapsed = Date.now() - startTime
+        if (elapsed < minLoadingDuration) {
+          await new Promise((resolve) => setTimeout(resolve, minLoadingDuration - elapsed))
+        }
         this.activeMessageListLoading = false
       }
     },
