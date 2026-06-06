@@ -13,10 +13,22 @@
       <!-- 操作按钮 -->
       <div class="chat-controls">
         <div class="chat-controls-left">
-          <el-switch v-model="chatStore.enableContext" />
-          <span class="context-label">上下文</span>
-          <el-switch v-model="chatStore.enableSearch" />
-          <span class="search-label">联网搜索</span>
+          <el-button
+            round
+            type="default"
+            :class="{ active: chatStore.enableThinking }"
+            @click="chatStore.enableThinking = !chatStore.enableThinking"
+          >
+            深度思考
+          </el-button>
+          <el-button
+            round
+            type="default"
+            :class="{ active: chatStore.enableSearch }"
+            @click="chatStore.enableSearch = !chatStore.enableSearch"
+          >
+            联网搜索
+          </el-button>
         </div>
         <el-button
           type="primary"
@@ -47,8 +59,8 @@ const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 
 // 缓存开关状态到本地存储
-watch(() => chatStore.enableContext, (val) => {
-  proxy.$cache.local.setJSON('chat_enableContext', val)
+watch(() => chatStore.enableThinking, (val) => {
+  proxy.$cache.local.setJSON('chat_enableThinking', val)
 })
 watch(() => chatStore.enableSearch, (val) => {
   proxy.$cache.local.setJSON('chat_enableSearch', val)
@@ -133,15 +145,11 @@ const handleStop = () => {
         display: flex;
         align-items: center;
 
-        .context-label {
-          margin-left: 8px;
-          margin-right: 15px;
-          color: var(--el-text-color-regular);
-        }
-
-        .search-label {
-          margin-left: 8px;
-          color: var(--el-text-color-regular);
+        .el-button.active {
+          --el-button-hover-border-color: var(--el-color-primary);
+          --el-button-hover-text-color: var(--el-color-primary);
+          border-color: var(--el-color-primary);
+          color: var(--el-color-primary);
         }
       }
     }

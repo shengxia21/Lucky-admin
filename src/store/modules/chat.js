@@ -21,7 +21,7 @@ const useChatStore = defineStore('chat',{
 
     // 发送消息输入框相关
     prompt: '',
-    enableContext: cache.local.getJSON('chat_enableContext') ?? true,
+    enableThinking: cache.local.getJSON('chat_enableThinking') ?? false,
     enableSearch: cache.local.getJSON('chat_enableSearch') ?? false,
     uploadFiles: [],
     isComposing: false,
@@ -145,7 +145,7 @@ const useChatStore = defineStore('chat',{
       await sendChatMessageStream(
         this.activeConversationId,
         content,
-        this.enableContext,
+        this.enableThinking,
         this.enableSearch,
         attachmentUrls || [],
         this.conversationInAbortController,

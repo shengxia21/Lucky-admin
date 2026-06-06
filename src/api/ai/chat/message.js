@@ -33,7 +33,7 @@ export function deleteChatMessageByConversationId(id) {
 export function sendChatMessageStream(
   conversationId,
   content,
-  enableContext,
+  enableThinking,
   enableWebSearch,
   attachmentUrls,
   ctrl,
@@ -51,7 +51,7 @@ export function sendChatMessageStream(
     body: JSON.stringify({
       conversationId,
       content,
-      useContext: enableContext,
+      useThinking: enableThinking,
       useSearch: enableWebSearch,
       attachmentUrls: attachmentUrls || []
     }),
