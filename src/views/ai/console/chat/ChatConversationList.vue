@@ -51,7 +51,6 @@
         <span>{{ userList.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
       </template>
     </el-table-column>
-    <el-table-column label="角色" align="center" prop="roleName" width="180" />
     <el-table-column label="模型标识" align="center" prop="model" width="180" />
     <el-table-column label="消息数" align="center" prop="messageCount" />
     <el-table-column label="创建时间" align="center" prop="createTime" width="180">
@@ -59,6 +58,7 @@
         <span>{{ parseTime(scope.row.createTime) }}</span>
       </template>
     </el-table-column>
+    <el-table-column label="角色" align="center" prop="roleName" width="180" />
     <el-table-column label="温度参数" align="center" prop="temperature" />
     <el-table-column label="回复 Token 数" align="center" prop="maxTokens" width="120" />
     <el-table-column label="上下文数量" align="center" prop="maxContexts" width="120" />

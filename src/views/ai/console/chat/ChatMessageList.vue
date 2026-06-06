@@ -51,7 +51,6 @@
         <span>{{ userList.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
       </template>
     </el-table-column>
-    <el-table-column label="角色" align="center" prop="roleName" width="140" />
     <el-table-column label="消息类型" align="center" prop="type" width="100" />
     <el-table-column label="模型标识" align="center" prop="model" width="180" />
     <el-table-column label="消息内容" align="center" prop="content" width="300" />
@@ -60,12 +59,8 @@
         <span>{{ parseTime(scope.row.createTime) }}</span>
       </template>
     </el-table-column>
+    <el-table-column label="角色" align="center" prop="roleName" width="140" />
     <el-table-column label="回复消息编号" align="center" prop="replyId" width="140" />
-    <el-table-column label="携带上下文" align="center" prop="useContext" width="100">
-      <template #default="scope">
-        <dict-tag :options="boolean_string" :value="scope.row.useContext + ''"/>
-      </template>
-    </el-table-column>
     <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="140" fixed="right">
       <template #default="scope">
         <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-message:delete']">删除</el-button>
@@ -87,7 +82,6 @@ import { listMessage, delMessage } from "@/api/ai/console/chat/message"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 
 const { proxy } = getCurrentInstance()
-const { boolean_string } = useDict('boolean_string')
 
 const messageList = ref([])
 const loading = ref(true)
