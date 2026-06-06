@@ -143,6 +143,7 @@ const handleGoBottom = () => {
 const scrollToBottom = async (isIgnore) => {
   // 注意要使用 nextTick 以免获取不到 dom
   await nextTick()
+  if (!messageContainer.value) return
   if (isIgnore || !isScrolling.value) {
     messageContainer.value.scrollTop =
       messageContainer.value.scrollHeight - messageContainer.value.offsetHeight
