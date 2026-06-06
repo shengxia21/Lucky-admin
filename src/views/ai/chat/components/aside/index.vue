@@ -359,6 +359,10 @@ onMounted(async () => {
       overflow: auto;
       height: 100%;
 
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
       .conversation-group-title {
         margin-top: 5px;
         padding-top: 10px;
