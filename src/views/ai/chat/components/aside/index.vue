@@ -1,11 +1,19 @@
 <template>
-  <el-aside class="ai-chat-aside">
+  <el-aside class="ai-chat-aside" :class="{ 'is-collapsed': collapsed }">
     <!-- 左顶部：对话 -->
     <div class="ai-chat-aside-content">
-      <el-button class="new-conversation-btn" type="primary" @click="createConversation">
-        <el-icon class="btn-icon"><Plus /></el-icon>
-        新建对话
-      </el-button>
+      <div class="aside-header">
+        <el-button class="new-conversation-btn" type="primary" @click="createConversation">
+          <el-icon class="btn-icon"><Plus /></el-icon>
+          新建对话
+        </el-button>
+        <!-- 收起对话列表按钮 -->
+        <el-tooltip content="收起对话列表" placement="bottom">
+          <el-button class="collapse-btn" @click="handleCollapse">
+            <el-icon><Fold /></el-icon>
+          </el-button>
+        </el-tooltip>
+      </div>
 
       <!-- 左顶部：搜索对话 -->
       <el-input
@@ -106,6 +114,17 @@ import useChatStore from '@/store/modules/chat'
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 
+// 是否收起对话列表（true 收起，false 展开）
+const props = defineProps({
+  collapsed: {
+    type: Boolean,
+    default: false
+  }
+})
+
+// 定义事件
+const emit = defineEmits(['update:collapsed'])
+
 // 定义属性
 const searchName = ref('') // 对话搜索
 const hoverConversationId = ref(null) // 悬浮上去的对话
@@ -114,6 +133,11 @@ const conversationMap = ref({}) // 对话分组 (置顶、今天、三天前、�
 const loading = ref(false) // 加载中
 const roleDrawerRef = ref() // 角色仓库引用
 const conversationUpdateFormRef = ref() // 更新对话 Form 引用
+
+/** 收起对话列表 */
+const handleCollapse = () => {
+  emit('update:collapsed', true)
+}
 
 /** 编辑对话 */
 const handleEditConversation = (id) => {
@@ -338,16 +362,39 @@ onMounted(async () => {
   justify-content: space-between;
   padding: 10px 10px 0;
   overflow: hidden;
+  // 展开/收起过渡动画
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  // 收起状态：宽度变为 0，左右内边距归零
+  &.is-collapsed {
+    width: 0;
+    padding: 10px 0 0;
+  }
 
   &-content {
     height: 100%;
+    // 固定最小宽度，避免收缩时文字挤压换行
+    min-width: 240px;
+    overflow: hidden;
 
-    .new-conversation-btn {
-      width: 100%;
-      padding: 18px 0;
+    .aside-header {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
 
-      .btn-icon {
-        margin-right: 5px;
+      .new-conversation-btn {
+        flex: 1;
+        padding: 18px 0;
+
+        .btn-icon {
+          margin-right: 5px;
+        }
+      }
+
+      .collapse-btn {
+        flex-shrink: 0;
+        padding: 18px 12px;
       }
     }
 
@@ -458,6 +505,9 @@ onMounted(async () => {
     background-color: var(--el-fill-color-extra-light);
     box-shadow: 0 0 1px 1px var(--el-border-color-lighter);
     color: var(--el-text-color);
+    // 固定最小宽度，避免收缩时文字挤压
+    min-width: 240px;
+    overflow: hidden;
 
     .toolbar-item {
       display: flex;
@@ -466,6 +516,7 @@ onMounted(async () => {
       margin: 0;
       cursor: pointer;
       color: var(--el-text-color-regular);
+      white-space: nowrap;
 
       .toolbar-text {
         margin-left: 5px;
