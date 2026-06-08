@@ -58,7 +58,7 @@
               <div class="conversation-actions" v-show="hoverConversationId === conversation.id">
                 <el-button class="action-btn" link @click.stop="handleTop(conversation)">
                   <el-icon title="置顶" v-if="!conversation.pinned"><Top /></el-icon>
-                  <el-icon title="置顶" v-if="conversation.pinned"><Bottom /></el-icon>
+                  <el-icon title="取消置顶" v-if="conversation.pinned"><Bottom /></el-icon>
                 </el-button>
                 <el-button class="action-btn" link @click.stop="handleEditConversation(conversation.id)">
                   <el-icon title="编辑">
