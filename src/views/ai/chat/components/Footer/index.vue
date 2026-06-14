@@ -3,7 +3,7 @@
     <form class="chat-form">
       <textarea
         class="chat-textarea"
-        v-model="chatStore.prompt"
+        v-model="promptModel"
         @keydown.enter.exact="handleEnter"
         @keydown.shift.enter="handleShiftEnter"
         @compositionstart="chatStore.isComposing = true"
@@ -58,6 +58,12 @@ import useChatStore from '@/store/modules/chat'
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 
+// 使用 computed get/set 实现 v-model 绑定到 conversationStates 中的 prompt
+const promptModel = computed({
+  get: () => chatStore.currentPrompt,
+  set: (val) => chatStore.setCurrentPrompt(val)
+})
+
 // 缓存开关状态到本地存储
 watch(() => chatStore.enableThinking, (val) => {
   proxy.$cache.local.setJSON('chat_enableThinking', val)
@@ -73,7 +79,7 @@ const handleEnter = (event) => {
     return
   }
 
-  const content = chatStore.prompt?.trim()
+  const content = chatStore.currentPrompt?.trim()
   if (content) {
     event.preventDefault()
     chatStore.sendMessage(content)
@@ -90,7 +96,7 @@ const handleShiftEnter = (event) => {
 
 /** 处理发送按钮点击 */
 const handleSendByButton = () => {
-  const content = chatStore.prompt?.trim()
+  const content = chatStore.currentPrompt?.trim()
   if (content.length < 1) {
     proxy.$modal.msgError('发送失败，原因：内容为空！')
     return

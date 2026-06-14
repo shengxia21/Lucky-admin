@@ -165,26 +165,21 @@ const searchConversation = () => {
 
 /** 点击对话 */
 const handleConversationClick = async (id) => {
-  // 对话进行中，不允许切换
-  if (chatStore.conversationInProgress) {
-    proxy.$modal.alert('对话中，不允许切换!')
-    return
-  }
-
   // 过滤出选中的对话
   const filterConversation = conversationList.value.filter((item) => item.id === id)
 
   // 更新选中的对话
   chatStore.setActiveConversation(filterConversation[0])
 
-  // 获取消息列表
-  await chatStore.getMessageList()
+  // 如果目标对话没有缓存的消息列表，则从 API 加载
+  if (!chatStore.conversationStates[id]) {
+    await chatStore.getMessageList()
+  }
+
+  // 等待 DOM 渲染完成后滚动到底部（有缓存时不走 API 请求，需主动等待渲染）
+  await nextTick()
   // 滚动到底部
   chatStore.scrollToBottom(true)
-
-  // 清空输入框
-  chatStore.prompt = ''
-  chatStore.uploadFiles = []
 }
 
 /** 获取对话列表 */
@@ -273,11 +268,6 @@ const createConversation = async () => {
 
 /** 删除聊天对话 */
 const deleteChatConversation = (conversation) => {
-  // 对话进行中，不允许删除
-  if (chatStore.conversationInProgress) {
-    proxy.$modal.alert('对话中，不允许删除!')
-    return
-  }
   // 删除的二次确认
   proxy.$modal.confirm(`是否确认删除对话 - ${conversation.title}?`).then(() => {
     return deleteChatConversationMy(conversation.id)
@@ -285,9 +275,12 @@ const deleteChatConversation = (conversation) => {
     proxy.$modal.msgSuccess('对话已删除')
     // 刷新列表
     await getChatConversationList()
-    // 如果删除的是当前选中的对话，则清空
+    // 如果删除的是当前选中的对话，则清空;否则移除缓存状态
     if (chatStore.activeConversationId === conversation.id) {
       chatStore.clearActiveConversation()
+    } else {
+      // 移除缓存状态
+      chatStore.removeConversationState(conversation.id)
     }
   }).catch(() => {})
 }
@@ -304,15 +297,12 @@ const handleRoleUse = async (role) => {
 
 /** 清空对话 */
 const handleClearConversation = () => {
-  // 对话进行中，不允许清空
-  if (chatStore.conversationInProgress) {
-    proxy.$modal.alert('对话中，不允许清空!')
-    return
-  }
   proxy.$modal.confirm('确认后对话会全部清空，置顶的对话除外。').then(() => {
     return deleteChatConversationMyByUnpinned()
   }).then(() => {
     proxy.$modal.msgSuccess('操作成功!')
+    // 清除所有对话的缓存状态，中止进行中的流
+    chatStore.clearAllConversationStates()
     // 清空当前选中的对话
     chatStore.clearActiveConversation()
     // 获取对话列表

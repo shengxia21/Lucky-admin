@@ -190,7 +190,7 @@ const onRefresh = (content) => {
 
 /** 编辑 */
 const onEdit = (content) => {
-  chatStore.prompt = content
+  chatStore.setCurrentPrompt(content)
 }
 
 /** 初始化 */

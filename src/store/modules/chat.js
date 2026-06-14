@@ -6,34 +6,27 @@ const useChatStore = defineStore('chat',{
     // 对话相关
     activeConversationId: null,
     activeConversation: null,
-    conversationInProgress: false,
-    conversationInAbortController: null,
 
-    // 消息列表相关
-    activeMessageList: [],
+    // 消息列表加载状态
     activeMessageListLoading: false,
 
-    // 消息接收相关
-    receiveMessageFullText: '',
-    receiveMessageDisplayedText: '',
-    receiveMessageFullReasoningText: '',
-    receiveMessageDisplayedReasoningText: '',
-
-    // 发送消息输入框相关
-    prompt: '',
+    // 发送消息输入框相关（全局设置，不区分对话）
     enableThinking: cache.local.getJSON('chat_enableThinking') ?? false,
     enableSearch: cache.local.getJSON('chat_enableSearch') ?? false,
-    uploadFiles: [],
     isComposing: false,
 
     // 消息滚动回调相关
     scrollTopCallback: null,
-    scrollBottomCallback: null
+    scrollBottomCallback: null,
+
+    // 每个对话的独立状态缓存，key 为 conversationId
+    conversationStates: {}
   }),
   getters: {
     messageList: (state) => {
-      if (state.activeMessageList.length > 0) {
-        return state.activeMessageList
+      const activeState = state.activeConversationId ? state.conversationStates[state.activeConversationId] : null
+      if (activeState?.messageList?.length > 0) {
+        return activeState.messageList
       }
       // 没有消息时，如果有 systemMessage 则展示它
       if (state.activeConversation?.systemMessage) {
@@ -47,6 +40,23 @@ const useChatStore = defineStore('chat',{
         ]
       }
       return []
+    },
+    // 纯消息列表（不含 systemMessage 兜底），供 Header 计数使用
+    activeMessageList: (state) => {
+      const activeState = state.activeConversationId ? state.conversationStates[state.activeConversationId] : null
+      return activeState?.messageList || []
+    },
+    conversationInProgress: (state) => {
+      const activeState = state.activeConversationId ? state.conversationStates[state.activeConversationId] : null
+      return activeState?.conversationInProgress || false
+    },
+    currentPrompt: (state) => {
+      const activeState = state.activeConversationId ? state.conversationStates[state.activeConversationId] : null
+      return activeState?.prompt || ''
+    },
+    currentUploadFiles: (state) => {
+      const activeState = state.activeConversationId ? state.conversationStates[state.activeConversationId] : null
+      return activeState?.uploadFiles || []
     }
   },
   actions: {
@@ -70,6 +80,35 @@ const useChatStore = defineStore('chat',{
         this.scrollBottomCallback(isIgnore)
       }
     },
+    /** 获取或创建对话的状态缓存 */
+    getOrCreateConversationState(id) {
+      if (!this.conversationStates[id]) {
+        this.conversationStates[id] = {
+          messageList: [],
+          receiveMessageFullText: '',
+          receiveMessageDisplayedText: '',
+          receiveMessageFullReasoningText: '',
+          receiveMessageDisplayedReasoningText: '',
+          conversationInProgress: false,
+          conversationInAbortController: null,
+          prompt: '',
+          uploadFiles: []
+        }
+      }
+      return this.conversationStates[id]
+    },
+    /** 设置当前对话的 prompt */
+    setCurrentPrompt(value) {
+      if (!this.activeConversationId) return
+      const state = this.getOrCreateConversationState(this.activeConversationId)
+      state.prompt = value
+    },
+    /** 设置当前对话的 uploadFiles */
+    setCurrentUploadFiles(files) {
+      if (!this.activeConversationId) return
+      const state = this.getOrCreateConversationState(this.activeConversationId)
+      state.uploadFiles = files
+    },
     // 设置选中的对话
     setActiveConversation(conversation) {
       this.activeConversationId = conversation?.id || null
@@ -77,20 +116,51 @@ const useChatStore = defineStore('chat',{
     },
     // 清空选中的对话
     clearActiveConversation() {
+      if (this.activeConversationId) {
+        const state = this.conversationStates[this.activeConversationId]
+        if (state?.conversationInAbortController) {
+          state.conversationInAbortController.abort()
+        }
+        delete this.conversationStates[this.activeConversationId]
+      }
       this.activeConversationId = null
       this.activeConversation = null
-      this.activeMessageList = []
+    },
+    /** 移除指定对话的缓存状态 */
+    removeConversationState(id) {
+      if (this.conversationStates[id]) {
+        if (this.conversationStates[id].conversationInAbortController) {
+          this.conversationStates[id].conversationInAbortController.abort()
+        }
+        delete this.conversationStates[id]
+      }
+    },
+    /** 清除所有对话的缓存状态 */
+    clearAllConversationStates() {
+      Object.keys(this.conversationStates).forEach(id => {
+        const state = this.conversationStates[id]
+        if (state.conversationInAbortController) {
+          state.conversationInAbortController.abort()
+        }
+      })
+      this.conversationStates = {}
     },
     // 删除消息列表中对应的消息
     deleteMessage(id) {
-      const index = this.activeMessageList.findIndex((msg) => msg.id === id)
+      const state = this.getOrCreateConversationState(this.activeConversationId)
+      const index = state.messageList.findIndex((msg) => msg.id === id)
       if (index !== -1) {
-        this.activeMessageList.splice(index, 1)
+        state.messageList.splice(index, 1)
       }
     },
     // 清空消息列表
     clearMessageList() {
-      this.activeMessageList = []
+      if (this.activeConversationId) {
+        const state = this.conversationStates[this.activeConversationId]
+        if (state) {
+          state.messageList = []
+        }
+      }
     },
     // 获取消息列表
     async getMessageList() {
@@ -103,7 +173,9 @@ const useChatStore = defineStore('chat',{
       try {
         this.activeMessageListLoading = true
         const response = await getChatMessageListByConversationId(this.activeConversationId)
-        this.activeMessageList = response.data
+        // 保存到缓存
+        const state = this.getOrCreateConversationState(this.activeConversationId)
+        state.messageList = response.data
       } finally {
         // 计算已耗时，若不足最小加载时长则等待补足
         const elapsed = Date.now() - startTime
@@ -115,97 +187,117 @@ const useChatStore = defineStore('chat',{
     },
     // 发送消息
     async sendMessage(content) {
+      // 记录当前对话 ID，后续回调使用此 ID 操作对应缓存，不受对话切换影响
+      const conversationId = this.activeConversationId
+      const state = this.getOrCreateConversationState(conversationId)
+
       // 准备附件 URL 数组
-      const attachmentUrls = [...this.uploadFiles]
+      const attachmentUrls = [...(state.uploadFiles || [])]
       // 清空输入框和文件列表
-      this.prompt = ''
-      this.uploadFiles = []
+      state.prompt = ''
+      state.uploadFiles = []
 
       // 创建 AbortController 实例，以便中止请求
-      this.conversationInAbortController = new AbortController()
-      // 标记对话进行中
-      this.conversationInProgress = true
+      state.conversationInAbortController = new AbortController()
+      state.conversationInProgress = true
+
       // 重置接收消息状态
-      this.receiveMessageFullText = ''
-      this.receiveMessageDisplayedText = ''
-      this.receiveMessageFullReasoningText = ''
-      this.receiveMessageDisplayedReasoningText = ''
+      state.receiveMessageFullText = ''
+      state.receiveMessageDisplayedText = ''
+      state.receiveMessageFullReasoningText = ''
+      state.receiveMessageDisplayedReasoningText = ''
 
       // 1.1 先添加两个假数据，等 stream 返回再替换
-      this.activeMessageList.push({
+      state.messageList.push({
         type: 'user',
         content: content,
         attachmentUrls: attachmentUrls || [],
         createTime: new Date()
       })
-      this.activeMessageList.push({
+      state.messageList.push({
         type: 'assistant',
         content: '思考中...',
         reasoningContent: '',
         createTime: new Date()
       })
+
       // 1.2 滚动到最下面
       this.scrollToBottom(true)
-      // 1.3 开始动画
-      this.startAnimation()
+      // 1.3 开始动画（传入对话 ID，使动画始终操作对应缓存）
+      this.startAnimation(conversationId)
 
-      // 2. 发送 event stream 请求
+      // 2. 发送 event stream 请求（使用记录的 conversationId，避免切换对话后发送到错误的目标）
       await sendChatMessageStream(
-        this.activeConversationId,
+        conversationId,
         content,
         this.enableThinking,
         this.enableSearch,
         attachmentUrls || [],
-        this.conversationInAbortController,
+        state.conversationInAbortController,
         async (response) => {
           const { content, reasoningContent } = JSON.parse(response.data)
+          // 始终写入该对话的缓存
+          const targetState = this.conversationStates[conversationId]
+          if (!targetState) return
 
           // 处理思考内容
           if (reasoningContent) {
-            this.receiveMessageFullReasoningText = this.receiveMessageFullReasoningText + reasoningContent
+            targetState.receiveMessageFullReasoningText = targetState.receiveMessageFullReasoningText + reasoningContent
           }
           // 处理输出内容
           if (content) {
-            this.receiveMessageFullText = this.receiveMessageFullText + content
+            targetState.receiveMessageFullText = targetState.receiveMessageFullText + content
           }
         },
         (error) => {
-          // 异常提示，并停止流式传输(后续修改为回调)
-          // proxy.$modal.alert(`对话异常！`)
-          this.stopStream()
+          // 停止该对话的流式传输
+          const targetState = this.conversationStates[conversationId]
+          if (targetState) {
+            targetState.conversationInProgress = false
+          }
           // 需要抛出异常，禁止重试
           throw error
         },
         () => {
-          // 流式传输完成，标记对话结束
-          this.conversationInProgress = false
+          // 流式传输完成，标记该对话结束
+          const targetState = this.conversationStates[conversationId]
+          if (targetState) {
+            targetState.conversationInProgress = false
+          }
         }
       )
     },
     // 开始动画
-    startAnimation() {
+    startAnimation(conversationId) {
+      // 获取该对话缓存的引用，动画直接操作缓存
+      const getState = () => this.conversationStates[conversationId]
+
       // 动画更新流式文本
       const animateResponseText = () => {
+        const state = getState()
+        // 对话缓存已被清除（如删除对话），结束动画
+        if (!state) return
+
         // 如果请求已被中止，结束动画
-        if (this.conversationInAbortController?.signal.aborted) {
+        if (state.conversationInAbortController?.signal.aborted) {
           // 显示所有正常消息剩余文本
-          this.receiveMessageDisplayedText = this.receiveMessageFullText
+          state.receiveMessageDisplayedText = state.receiveMessageFullText
           // 显示所有思考消息剩余文本
-          this.receiveMessageDisplayedReasoningText = this.receiveMessageFullReasoningText
+          state.receiveMessageDisplayedReasoningText = state.receiveMessageFullReasoningText
           updateLastMessageContent()
           return
         }
 
         // 思考内容是否渲染完成
-        let isReasoningComplete = this.receiveMessageFullReasoningText.length > 0 ? false : true
+        let isReasoningComplete = state.receiveMessageFullReasoningText.length > 0 ? false : true
 
         // 计算思考消息剩余文本
-        const remainingReasoningText = this.receiveMessageFullReasoningText.slice(this.receiveMessageDisplayedReasoningText.length)
+        const remainingReasoningText = state.receiveMessageFullReasoningText.slice(state.receiveMessageDisplayedReasoningText.length)
         if (remainingReasoningText.length > 0) {
           // 动态计算每次显示的字符数，根据剩余文本长度调整
           const chunkSize = Math.max(1, Math.ceil(remainingReasoningText.length / 60))
           const chunk = remainingReasoningText.slice(0, chunkSize)
-          this.receiveMessageDisplayedReasoningText += chunk
+          state.receiveMessageDisplayedReasoningText += chunk
           // 更新 message
           updateLastMessageContent()
         } else {
@@ -213,29 +305,31 @@ const useChatStore = defineStore('chat',{
         }
 
         // 计算正常消息剩余文本
-        const remainingText = this.receiveMessageFullText.slice(this.receiveMessageDisplayedText.length)
+        const remainingText = state.receiveMessageFullText.slice(state.receiveMessageDisplayedText.length)
         // 思考内容渲染完成并且正常消息有剩余文本，进行文本动画更新
         if (isReasoningComplete && remainingText.length > 0) {
           // 动态计算每次显示的字符数，根据剩余文本长度调整
           const chunkSize = Math.max(1, Math.ceil(remainingText.length / 60))
           const chunk = remainingText.slice(0, chunkSize)
-          this.receiveMessageDisplayedText += chunk
+          state.receiveMessageDisplayedText += chunk
           // 更新 message
           updateLastMessageContent()
         }
 
         // 如果对话还在进行中或者还有文本未显示，继续动画
-        if (this.conversationInProgress || remainingReasoningText.length > 0 || remainingText.length > 0) {
+        if (state.conversationInProgress || remainingReasoningText.length > 0 || remainingText.length > 0) {
           requestAnimationFrame(animateResponseText)
         }
       }
 
-      // 更新assistant消息，也就是最后一条消息的内容
+      // 更新 assistant 消息（最后一条消息）的内容
       const updateLastMessageContent = () => {
-        const lastMessage = this.activeMessageList[this.activeMessageList.length - 1]
+        const state = getState()
+        if (!state) return
+        const lastMessage = state.messageList[state.messageList.length - 1]
         if (lastMessage && lastMessage.type === 'assistant') {
-          lastMessage.content = this.receiveMessageDisplayedText
-          lastMessage.reasoningContent = this.receiveMessageDisplayedReasoningText
+          lastMessage.content = state.receiveMessageDisplayedText
+          lastMessage.reasoningContent = state.receiveMessageDisplayedReasoningText
           // 滚动到最下面
           this.scrollToBottom()
         }
@@ -246,10 +340,15 @@ const useChatStore = defineStore('chat',{
     },
     // 停止流式对话
     stopStream() {
-      if (this.conversationInAbortController) {
-        this.conversationInAbortController.abort()
+      if (this.activeConversationId) {
+        const state = this.conversationStates[this.activeConversationId]
+        if (state) {
+          if (state.conversationInAbortController) {
+            state.conversationInAbortController.abort()
+          }
+          state.conversationInProgress = false
+        }
       }
-      this.conversationInProgress = false
     }
   }
 })
