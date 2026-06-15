@@ -115,6 +115,7 @@ const toggleExpanded = () => {
   }
 
   .reasoning-markdown {
+    color: var(--el-text-color-regular);
     font-size: 14px;
     line-height: 1.6;
   }
