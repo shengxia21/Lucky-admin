@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 查询AI API 秘钥列表
 export function listKey(query) {
   return request({
-    url: '/ai/api-key/page',
+    url: '/ai/apiKey/list',
     method: 'get',
     params: query
   })
@@ -12,16 +12,15 @@ export function listKey(query) {
 // 查询AI API 秘钥详细
 export function getKey(id) {
   return request({
-    url: '/ai/api-key/get',
+    url: '/ai/apiKey/' + id,
     method: 'get',
-    params: { id: id }
   })
 }
 
 // 新增AI API 秘钥
 export function addKey(data) {
   return request({
-    url: '/ai/api-key/create',
+    url: '/ai/apiKey',
     method: 'post',
     data: data
   })
@@ -30,7 +29,7 @@ export function addKey(data) {
 // 修改AI API 秘钥
 export function updateKey(data) {
   return request({
-    url: '/ai/api-key/update',
+    url: '/ai/apiKey',
     method: 'put',
     data: data
   })
@@ -39,16 +38,15 @@ export function updateKey(data) {
 // 删除API 秘钥
 export function delKey(id) {
   return request({
-    url: '/ai/api-key/delete',
+    url: '/ai/apiKey/' + id,
     method: 'delete',
-    params: { id: id }
   })
 }
 
-// 获得 API 密钥列表
-export function getApiKeySimpleList() {
+// 获得 API 密钥下拉列表
+export function optionSelect() {
   return request({
-    url: '/ai/api-key/simple-list',
+    url: '/ai/apiKey/optionSelect',
     method: 'get'
   })
 }

@@ -10,37 +10,34 @@ export function drawImage(data) {
 }
 
 // 获取【我的】绘图分页
-export function getImagePageMy(query) {
+export function getMyImageList(query) {
   return request({
-    url: '/ai/image/my-page',
+    url: '/ai/image/my/list',
     method: 'get',
     params: query
   })
 }
 
 // 获取【我的】绘图记录
-export function getImageMy(id) {
+export function getMyImage(id) {
   return request({
-    url: '/ai/image/get-my',
+    url: '/ai/image/my/' + id,
     method: 'get',
-    params: { id: id }
   })
 }
 
 // 获取【我的】绘图记录列表
-export function getImageListMyByIds(ids) {
+export function getMyImageListByIds(ids) {
   return request({
-    url: '/ai/image/my-list-by-ids',
+    url: '/ai/image/my/list/' + ids.join(','),
     method: 'get',
-    params: { ids: ids.join(',') }
   })
 }
 
 // 删除【我的】绘图记录
-export function deleteImageMy(id) {
+export function deleteMyImage(id) {
   return request({
-    url: '/ai/image/delete-my',
+    url: '/ai/image/my/' + id,
     method: 'delete',
-    params: { id: id }
   })
 }

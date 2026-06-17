@@ -29,7 +29,7 @@
 
 <script setup>
 import useChatStore from '@/store/modules/chat'
-import { deleteChatMessageByConversationId } from '@/api/ai/chat/message'
+import { deleteMyChatMessageByConversationId } from '@/api/ai/chat/message'
 import { Delete, Top } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
@@ -41,7 +41,7 @@ const handlerMessageClear = async () => {
     return
   }
   await proxy.$modal.confirm('确认清空对话消息？')
-  await deleteChatMessageByConversationId(chatStore.activeConversationId)
+  await deleteMyChatMessageByConversationId(chatStore.activeConversationId)
   chatStore.clearMessageList()
 }
 

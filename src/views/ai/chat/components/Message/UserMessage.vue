@@ -54,7 +54,7 @@ import useUserStore from '@/store/modules/user'
 import useChatStore from '@/store/modules/chat'
 import userAvatarDefaultImg from '@/assets/images/profile.jpg'
 import { RefreshRight, Edit } from '@element-plus/icons-vue'
-import { deleteChatMessage } from '@/api/ai/chat/message'
+import { deleteMyChatMessage } from '@/api/ai/chat/message'
 
 const { proxy } = getCurrentInstance()
 const userStore = useUserStore()
@@ -73,7 +73,7 @@ const onDelete = async (id) => {
     proxy.$modal.alert('回答中，不能删除!')
     return
   }
-  await deleteChatMessage(id)
+  await deleteMyChatMessage(id)
   proxy.$modal.msgSuccess('删除成功！')
   chatStore.deleteMessage(id)
 }

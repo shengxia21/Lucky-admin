@@ -1,53 +1,51 @@
 import request from '@/utils/request'
 
 // 获得【我的】聊天对话
-export function getChatConversationMy(id) {
+export function getMyChatConversation(id) {
   return request({
-    url: '/ai/chat/conversation/get-my',
+    url: '/ai/chat/conversation/my/' + id,
     method: 'get',
-    params: { id: id }
   })
 }
 
 // 新增【我的】聊天对话
-export function createChatConversationMy(data) {
+export function addMyChatConversation(data) {
   return request({
-    url: '/ai/chat/conversation/create-my',
+    url: '/ai/chat/conversation/my',
     method: 'post',
     data: data
   })
 }
 
 // 更新【我的】聊天对话
-export function updateChatConversationMy(data) {
+export function updateMyChatConversation(data) {
   return request({
-    url: '/ai/chat/conversation/update-my',
+    url: '/ai/chat/conversation/my',
     method: 'put',
     data: data
   })
 }
 
 // 删除【我的】聊天对话
-export function deleteChatConversationMy(id) {
+export function deleteMyChatConversation(id) {
   return request({
-    url: '/ai/chat/conversation/delete-my',
+    url: '/ai/chat/conversation/my/' + id,
     method: 'delete',
-    params: { id: id }
   })
 }
 
-// 删除【我的】所有对话，置顶除外
-export function deleteChatConversationMyByUnpinned() {
+// 删除【我的】未置顶聊天对话
+export function deleteMyUnpinnedChatConversation() {
   return request({
-    url: '/ai/chat/conversation/delete-by-unpinned',
+    url: '/ai/chat/conversation/my/unpinned',
     method: 'delete'
   })
 }
 
 // 获得【我的】聊天对话列表
-export function getChatConversationMyList() {
+export function getMyChatConversationList() {
   return request({
-    url: '/ai/chat/conversation/my-list',
+    url: '/ai/chat/conversation/my/list',
     method: 'get'
   })
 }

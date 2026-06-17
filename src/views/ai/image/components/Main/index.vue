@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { getImagePageMy, getImageListMyByIds } from '@/api/ai/image'
+import { getMyImageList, getMyImageListByIds } from '@/api/ai/image'
 import { AiImageStatusEnum } from '@/utils/constants/aiConstant'
 import ImageCard from './ImageCard.vue'
 
@@ -56,7 +56,7 @@ const getImageList = async () => {
   try {
     // 1. 加载图片列表
     loading.value = true
-    const response = await getImagePageMy(queryParams)
+    const response = await getMyImageList(queryParams)
     imageList.value = response.rows
     total.value = response.total
     // 2. 计算需要轮询的图片
@@ -101,7 +101,7 @@ const refreshWatchImages = async () => {
     return
   }
 
-  const { data: list } = await getImageListMyByIds(imageIds)
+  const { data: list } = await getMyImageListByIds(imageIds)
   const newWatchImages = {}
   list.forEach((image) => {
     if (image.status === AiImageStatusEnum.IN_PROGRESS) {

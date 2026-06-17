@@ -37,7 +37,7 @@
 </template>
 
 <script setup>
-import { getImageMy } from '@/api/ai/image'
+import { getMyImage } from '@/api/ai/image'
 
 const showDrawer = ref(false)
 const detail = ref({})
@@ -68,7 +68,7 @@ watch(() => props.imageId, (newVal, _oldVal) => {
 
 const getImageDetail = async (imageId) => {
   loading.value = true
-  const { data } = await getImageMy(imageId)
+  const { data } = await getMyImage(imageId)
   detail.value = data
   loading.value = false
 }

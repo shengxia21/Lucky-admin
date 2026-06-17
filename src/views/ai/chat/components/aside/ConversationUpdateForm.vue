@@ -24,7 +24,7 @@
       <el-form-item label="模型" prop="modelId">
         <el-select v-model="form.modelId" placeholder="请选择模型">
           <el-option
-            v-for="model in models"
+            v-for="model in modelOption"
             :key="model.id"
             :label="model.name"
             :value="model.id"
@@ -65,8 +65,8 @@
 </template>
 
 <script setup>
-import { getModelSimpleList } from '@/api/ai/console/model'
-import { getChatConversationMy, updateChatConversationMy } from '@/api/ai/chat/conversation'
+import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
+import { getMyChatConversation, updateMyChatConversation } from '@/api/ai/chat/conversation'
 import { AiModelTypeEnum } from '@/utils/constants/aiConstant'
 
 const { proxy } = getCurrentInstance()
@@ -77,7 +77,7 @@ const emit = defineEmits(['success'])
 const open = ref(false)
 const loading = ref(false)
 const formRef = ref() // 表单 Ref
-const models = ref([]) // 聊天模型列表
+const modelOption = ref([]) // 聊天模型列表
 
 const data = reactive({
   form: {},
@@ -99,9 +99,9 @@ const openForm = async (id) => {
   open.value = true
   loading.value = true
   // 获得下拉数据
-  const { data: modelList } = await getModelSimpleList(AiModelTypeEnum.CHAT)
-  models.value = modelList
-  const { data: conversation } = await getChatConversationMy(id)
+  const { data: modelList } = await getModelOptionSelect(AiModelTypeEnum.CHAT)
+  modelOption.value = modelList
+  const { data: conversation } = await getMyChatConversation(id)
   form.value = {
     id: conversation.id,
     title: conversation.title,
@@ -119,7 +119,7 @@ const submitForm = () => {
   // 校验表单
   formRef.value.validate(valid => {
     if (valid) {
-      updateChatConversationMy(form.value).then(() => {
+      updateMyChatConversation(form.value).then(() => {
         proxy.$modal.msgSuccess('对话配置已更新')
         // 发送操作成功的事件
         emit('success', form.value.id)

@@ -103,9 +103,9 @@
 </template>
 
 <script setup>
-import { getChatConversationMyList, createChatConversationMy,
-  updateChatConversationMy, deleteChatConversationMy,
-  deleteChatConversationMyByUnpinned } from '@/api/ai/chat/conversation'
+import { getMyChatConversationList, addMyChatConversation,
+  updateMyChatConversation, deleteMyChatConversation,
+  deleteMyUnpinnedChatConversation } from '@/api/ai/chat/conversation'
 import roleAvatarDefaultImg from '@/assets/images/ai/gpt.svg'
 import RoleDrawer from '../Role/index.vue'
 import ConversationUpdateForm from './ConversationUpdateForm.vue'
@@ -188,7 +188,7 @@ const getChatConversationList = async () => {
     // 加载中
     loading.value = true
     // 1.1 获取对话数据
-    const { data: conversationListData } = await getChatConversationMyList()
+    const { data: conversationListData } = await getMyChatConversationList()
     conversationList.value = conversationListData.map(item => {
       return {
         ...item,
@@ -259,7 +259,7 @@ const getConversationGroupByCreateTime = (list) => {
 /** 新建对话 */
 const createConversation = async () => {
   // 1. 新建对话
-  const { data: conversationId } = await createChatConversationMy({})
+  const { data: conversationId } = await addMyChatConversation({})
   // 2. 刷新会话列表
   await getChatConversationList()
   // 3. 选中对话（内部已处理 store 更新和消息获取）
@@ -270,7 +270,7 @@ const createConversation = async () => {
 const deleteChatConversation = (conversation) => {
   // 删除的二次确认
   proxy.$modal.confirm(`是否确认删除对话 - ${conversation.title}?`).then(() => {
-    return deleteChatConversationMy(conversation.id)
+    return deleteMyChatConversation(conversation.id)
   }).then(async () => {
     proxy.$modal.msgSuccess('对话已删除')
     // 刷新列表
@@ -288,7 +288,7 @@ const deleteChatConversation = (conversation) => {
 /** 使用角色 */
 const handleRoleUse = async (role) => {
   // 1. 创建角色对话
-  const { data: conversationId } = await createChatConversationMy({ roleId: role.id })
+  const { data: conversationId } = await addMyChatConversation({ roleId: role.id })
   // 2. 刷新列表
   await getChatConversationList()
   // 3. 选中对话并获取消息
@@ -298,7 +298,7 @@ const handleRoleUse = async (role) => {
 /** 清空对话 */
 const handleClearConversation = () => {
   proxy.$modal.confirm('确认后对话会全部清空，置顶的对话除外。').then(() => {
-    return deleteChatConversationMyByUnpinned()
+    return deleteMyUnpinnedChatConversation()
   }).then(() => {
     proxy.$modal.msgSuccess('操作成功!')
     // 清除所有对话的缓存状态，中止进行中的流
@@ -314,7 +314,7 @@ const handleClearConversation = () => {
 const handleTop = async (conversation) => {
   // 更新对话置顶
   const pinned = !conversation.pinned
-  await updateChatConversationMy({ id: conversation.id, pinned: pinned })
+  await updateMyChatConversation({ id: conversation.id, pinned: pinned })
   proxy.$modal.msgSuccess('操作成功!')
   // 刷新对话
   await getChatConversationList()

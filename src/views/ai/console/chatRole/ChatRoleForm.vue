@@ -13,7 +13,7 @@
       <el-form-item label="绑定模型" prop="modelId" v-if="!isUser">
         <el-select v-model="form.modelId" placeholder="请选择模型" clearable>
           <el-option
-            v-for="model in models"
+            v-for="model in modelOption"
             :key="model.id"
             :label="model.name"
             :value="model.id"
@@ -32,7 +32,7 @@
       <el-form-item label="引用知识库" prop="knowledgeIds">
         <el-select v-model="form.knowledgeIds" placeholder="请选择知识库" clearable multiple>
           <el-option
-            v-for="item in knowledgeList"
+            v-for="item in knowledgeOption"
             :key="item.id"
             :label="item.name"
             :value="item.id"
@@ -41,10 +41,15 @@
       </el-form-item>
       <el-form-item label="引用工具" prop="toolIds">
         <el-select v-model="form.toolIds" placeholder="请选择工具" clearable multiple>
-          <el-option v-for="item in toolList" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option
+            v-for="item in toolOption"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
         </el-select>
       </el-form-item>
-      <el-form-item label="引用 MCP" prop="toolIds">
+      <el-form-item label="引用 MCP" prop="mcpClientNames">
         <el-select v-model="form.mcpClientNames" placeholder="请选择 MCP" clearable multiple>
           <el-option
             v-for="dict in ai_mcp_client_name"
@@ -87,7 +92,7 @@
 
 <script setup>
 import { getRole, addRole, updateRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
-import { getModelSimpleList } from "@/api/ai/console/model"
+import { optionSelect as getModelOptionSelect } from "@/api/ai/console/model"
 import { AiModelTypeEnum } from '@/utils/constants/aiConstant'
 
 const { proxy } = getCurrentInstance()
@@ -103,9 +108,9 @@ const isUser = computed(() => {
 const open = ref(false)
 const title = ref('')
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
-const models = ref([])  // 聊天模型列表
-const knowledgeList = ref([]) // 知识库列表
-const toolList = ref([]) // 工具列表
+const modelOption = ref([])  // 聊天模型下拉列表
+const knowledgeOption = ref([]) // 知识库下拉列表
+const toolOption = ref([]) // 工具下拉列表
 
 const data = reactive({
   form: {
@@ -148,11 +153,9 @@ function openDialog(type, id) {
     })
   }
   // 获得下拉数据
-  getModelSimpleList(AiModelTypeEnum.CHAT).then(response => {
-    models.value = response.data
+  getModelOptionSelect(AiModelTypeEnum.CHAT).then(response => {
+    modelOption.value = response.data
   })
-  // 获取知识库列表
-  // 获取工具列表
   open.value = true
 }
 

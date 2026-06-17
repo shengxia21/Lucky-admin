@@ -1,4 +1,4 @@
-import { getChatMessageListByConversationId, sendChatMessageStream } from '@/api/ai/chat/message'
+import { getMyChatMessageListByConversationId, sendChatMessageStream } from '@/api/ai/chat/message'
 import cache from '@/plugins/cache'
 
 const useChatStore = defineStore('chat',{
@@ -172,7 +172,7 @@ const useChatStore = defineStore('chat',{
       const minLoadingDuration = 500
       try {
         this.activeMessageListLoading = true
-        const response = await getChatMessageListByConversationId(this.activeConversationId)
+        const response = await getMyChatMessageListByConversationId(this.activeConversationId)
         // 保存到缓存
         const state = this.getOrCreateConversationState(this.activeConversationId)
         state.messageList = response.data

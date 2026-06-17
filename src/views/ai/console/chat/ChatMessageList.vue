@@ -16,7 +16,7 @@
         style="width: 200px;"
       >
         <el-option
-          v-for="item in userList"
+          v-for="item in userOption"
           :key="item.userId"
           :label="item.nickName"
           :value="item.userId"
@@ -40,15 +40,26 @@
   </el-form>
 
   <el-row :gutter="10" class="mb8">
+    <el-col :span="1.5">
+      <el-button
+        type="danger"
+        plain
+        icon="Delete"
+        :disabled="multiple"
+        @click="handleDelete"
+        v-hasPermission="['ai:chat-message:remove']"
+      >删除</el-button>
+    </el-col>
     <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
   </el-row>
 
-  <el-table v-loading="loading" :data="messageList" :show-overflow-tooltip="true">
+  <el-table v-loading="loading" :data="messageList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
+    <el-table-column type="selection" width="55" align="center" />
     <el-table-column label="消息编号" align="center" prop="id" width="120" fixed="left" />
     <el-table-column label="对话编号" align="center" prop="conversationId" width="120" fixed="left" />
     <el-table-column label="用户" align="center" prop="userId" width="140">
       <template #default="scope">
-        <span>{{ userList.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
+        <span>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
       </template>
     </el-table-column>
     <el-table-column label="消息类型" align="center" prop="type" width="100" />
@@ -63,7 +74,7 @@
     <el-table-column label="回复消息编号" align="center" prop="replyId" width="140" />
     <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="140" fixed="right">
       <template #default="scope">
-        <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-message:delete']">删除</el-button>
+        <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-message:remove']">删除</el-button>
       </template>
     </el-table-column>
   </el-table>
@@ -86,9 +97,11 @@ const { proxy } = getCurrentInstance()
 const messageList = ref([])
 const loading = ref(true)
 const showSearch = ref(true)
+const ids = ref([])
+const multiple = ref(true)
 const total = ref(0)
 const dateRange = ref([])
-const userList = ref([])
+const userOption = ref([])
 
 const data = reactive({
   queryParams: {
@@ -124,6 +137,12 @@ function resetQuery() {
   handleQuery()
 }
 
+/** 多选框选中数据 */
+function handleSelectionChange(selection) {
+  ids.value = selection.map(item => item.id)
+  multiple.value = !selection.length
+}
+
 /** 删除按钮操作 */
 function handleDelete(row) {
   const _ids = row.id || ids.value
@@ -135,13 +154,13 @@ function handleDelete(row) {
   }).catch(() => {})
 }
 
-/** 获取用户列表 */
-function getUserList() {
+/** 获取用户下拉列表 */
+function getUserOption() {
   getUserOptionSelect().then(response => {
-    userList.value = response.data
+    userOption.value = response.data
   })
 }
 
 getList()
-getUserList()
+getUserOption()
 </script>

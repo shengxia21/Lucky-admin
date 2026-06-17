@@ -94,7 +94,7 @@
 </template>
 
 <script setup>
-import { getModelSimpleList } from '@/api/ai/console/model'
+import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { AiModelTypeEnum, modelSizeMap } from '@/utils/constants/aiConstant'
 import { drawImage } from '@/api/ai/image'
 
@@ -199,7 +199,7 @@ const generateImage = async () => {
 /** 组件挂载的时候 */
 onMounted(async() => {
   // 获取模型列表
-  const response = await getModelSimpleList(AiModelTypeEnum.IMAGE)
+  const response = await getModelOptionSelect(AiModelTypeEnum.IMAGE)
   models.value = response.data
   // 初始化模型ID为第一个模型
   if (models.value.length > 0) {

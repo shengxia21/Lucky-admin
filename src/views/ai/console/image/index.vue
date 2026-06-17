@@ -9,7 +9,7 @@
           style="width: 200px;"
         >
           <el-option
-            v-for="item in userList"
+            v-for="item in userOption"
             :key="item.userId"
             :label="item.nickName"
             :value="item.userId"
@@ -36,16 +36,6 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="是否发布" prop="publicStatus">
-        <el-select v-model="queryParams.publicStatus" placeholder="请选择是否发布" clearable style="width: 200px;">
-          <el-option
-            v-for="dict in boolean_string"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
       <el-form-item label="创建时间" style="width: 308px">
         <el-date-picker
           v-model="dateRange"
@@ -56,6 +46,16 @@
           end-placeholder="结束日期"
         ></el-date-picker>
       </el-form-item>
+      <el-form-item label="是否发布" prop="publicStatus">
+        <el-select v-model="queryParams.publicStatus" placeholder="请选择是否发布" clearable style="width: 200px;">
+          <el-option
+            v-for="dict in boolean_string"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
@@ -63,10 +63,21 @@
     </el-form>
 
     <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button
+          type="danger"
+          plain
+          icon="Delete"
+          :disabled="multiple"
+          @click="handleDelete"
+          v-hasPermission="['ai:image:remove']"
+        >删除</el-button>
+      </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="imageList" :show-overflow-tooltip="true">
+    <el-table v-loading="loading" :data="imageList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
+      <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="编号" align="center" prop="id" width="180" fixed="left" />
       <el-table-column label="图片" align="center" prop="picUrl" width="110px" fixed="left">
         <template #default="{ row }">
@@ -75,7 +86,7 @@
       </el-table-column>
       <el-table-column label="用户" align="center" prop="userId" width="180">
         <template #default="scope">
-          <span>{{ userList.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
+          <span>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
         </template>
       </el-table-column>
       <el-table-column label="平台" align="center" prop="platform" width="120">
@@ -97,7 +108,7 @@
             :inactive-value="false"
             @change="handleUpdatePublicStatusChange(scope.row)"
             :disabled="scope.row.status !== AiImageStatusEnum.SUCCESS"
-            v-hasPermission="['ai:image:update']"
+            v-hasPermission="['ai:image:edit']"
           />
         </template>
       </el-table-column>
@@ -113,7 +124,7 @@
       <el-table-column label="任务编号" align="center" prop="taskId" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="100" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:image:delete']">删除</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:image:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -139,9 +150,11 @@ const { ai_image_status, ai_platform, boolean_string } = useDict('ai_image_statu
 const imageList = ref([])
 const loading = ref(true)
 const showSearch = ref(true)
+const ids = ref([])
+const multiple = ref(true)
 const total = ref(0)
 const dateRange = ref([])
-const userList = ref([])
+const userOption = ref([])
 
 const data = reactive({
   queryParams: {
@@ -179,11 +192,17 @@ function resetQuery() {
   handleQuery()
 }
 
+/** 多选框选中数据 */
+function handleSelectionChange(selection) {
+  ids.value = selection.map(item => item.id)
+  multiple.value = !selection.length
+}
+
 /** 删除按钮操作 */
 function handleDelete(row) {
-  const _id = row.id
-  proxy.$modal.confirm('是否确认删除AI 绘画编号为"' + _id + '"的数据项？').then(() => {
-    return delImage(_id)
+  const _ids = row.id || ids.value
+  proxy.$modal.confirm('是否确认删除AI 绘画编号为"' + _ids + '"的数据项？').then(() => {
+    return delImage(_ids)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
@@ -207,13 +226,13 @@ function handleUpdatePublicStatusChange(row) {
   })
 }
 
-/** 获取用户选择框列表 */
-function getUserList() {
+/** 获取用户下拉列表 */
+function getUserOption() {
   getUserOptionSelect().then(response => {
-    userList.value = response.data
+    userOption.value = response.data
   })
 }
 
 getList()
-getUserList()
+getUserOption()
 </script>

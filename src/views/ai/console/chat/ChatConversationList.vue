@@ -2,18 +2,18 @@
   <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
     <el-form-item label="用户编号" prop="userId">
       <el-select
-          v-model="queryParams.userId"
-          clearable
-          placeholder="请选择用户"
-          style="width: 200px;"
-        >
-          <el-option
-            v-for="item in userList"
-            :key="item.userId"
-            :label="item.nickName"
-            :value="item.userId"
-          />
-        </el-select>
+        v-model="queryParams.userId"
+        clearable
+        placeholder="请选择用户"
+        style="width: 200px;"
+      >
+        <el-option
+          v-for="item in userOption"
+          :key="item.userId"
+          :label="item.nickName"
+          :value="item.userId"
+        />
+      </el-select>
     </el-form-item>
     <el-form-item label="对话标题" prop="title">
       <el-input
@@ -40,15 +40,26 @@
   </el-form>
 
   <el-row :gutter="10" class="mb8">
+    <el-col :span="1.5">
+      <el-button
+        type="danger"
+        plain
+        icon="Delete"
+        :disabled="multiple"
+        @click="handleDelete"
+        v-hasPermission="['ai:chat-conversation:remove']"
+      >删除</el-button>
+    </el-col>
     <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
   </el-row>
 
-  <el-table v-loading="loading" :data="conversationList" :show-overflow-tooltip="true">
+  <el-table v-loading="loading" :data="conversationList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
+    <el-table-column type="selection" width="55" align="center" />
     <el-table-column label="对话编号" align="center" prop="id" width="180" fixed="left" />
     <el-table-column label="对话标题" align="center" prop="title" width="180" fixed="left" />
     <el-table-column label="用户" align="center" prop="userId" width="180">
       <template #default="scope">
-        <span>{{ userList.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
+        <span>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
       </template>
     </el-table-column>
     <el-table-column label="模型标识" align="center" prop="model" width="180" />
@@ -64,7 +75,7 @@
     <el-table-column label="上下文数量" align="center" prop="maxContexts" width="120" />
     <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="140" fixed="right">
       <template #default="scope">
-        <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-conversation:delete']">删除</el-button>
+        <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-conversation:remove']">删除</el-button>
       </template>
     </el-table-column>
   </el-table>
@@ -87,9 +98,11 @@ const { proxy } = getCurrentInstance()
 const conversationList = ref([])
 const loading = ref(true)
 const showSearch = ref(true)
+const ids = ref([])
+const multiple = ref(true)
 const total = ref(0)
 const dateRange = ref([])
-const userList = ref([])
+const userOption = ref([])
 
 const data = reactive({
   queryParams: {
@@ -125,24 +138,30 @@ function resetQuery() {
   handleQuery()
 }
 
+/** 多选框选中数据 */
+function handleSelectionChange(selection) {
+  ids.value = selection.map(item => item.id)
+  multiple.value = !selection.length
+}
+
 /** 删除按钮操作 */
 function handleDelete(row) {
-  const _id = row.id
-  proxy.$modal.confirm('是否确认删除AI 聊天对话编号为"' + _id + '"的数据项？').then(() => {
-    return delConversation(_id)
+  const _ids = row.id || ids.value
+  proxy.$modal.confirm('是否确认删除AI 聊天对话编号为"' + _ids + '"的数据项？').then(() => {
+    return delConversation(_ids)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
   }).catch(() => {})
 }
 
-/** 获取用户选择框列表 */
-function getUserList() {
+/** 获取用户下拉列表 */
+function getUserOption() {
   getUserOptionSelect().then(response => {
-    userList.value = response.data
+    userOption.value = response.data
   })
 }
 
 getList()
-getUserList()
+getUserOption()
 </script>

@@ -40,13 +40,34 @@
           plain
           icon="Plus"
           @click="openForm('create', null)"
-          v-hasPermission="['ai:chat-role:create']"
+          v-hasPermission="['ai:chat-role:add']"
         >新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="success"
+          plain
+          icon="Edit"
+          :disabled="single"
+          @click="openForm('update', ids)"
+          v-hasPermission="['ai:chat-role:edit']"
+        >修改</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="danger"
+          plain
+          icon="Delete"
+          :disabled="multiple"
+          @click="handleDelete"
+          v-hasPermission="['ai:chat-role:remove']"
+        >删除</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="roleList" :show-overflow-tooltip="true">
+    <el-table v-loading="loading" :data="roleList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
+      <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="角色名称" align="center" prop="name" />
       <el-table-column label="绑定模型" align="center" prop="modelName" />
       <el-table-column label="角色头像" align="center" prop="avatar">
@@ -82,8 +103,8 @@
       <el-table-column label="角色排序" align="center" prop="sort" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="180" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="openForm('update', scope.row.id)" v-hasPermission="['ai:chat-role:update']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-role:delete']">删除</el-button>
+          <el-button link type="primary" icon="Edit" @click="openForm('update', scope.row.id)" v-hasPermission="['ai:chat-role:edit']">修改</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-role:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -111,6 +132,9 @@ const { boolean_string, sys_normal_disable } = useDict('boolean_string', 'sys_no
 const roleList = ref([])
 const loading = ref(true)
 const showSearch = ref(true)
+const ids = ref([])
+const single = ref(true)
+const multiple = ref(true)
 const total = ref(0)
 const formRef = ref() // 表单弹窗引用
 
@@ -148,6 +172,13 @@ function resetQuery() {
   handleQuery()
 }
 
+/** 多选框选中数据 */
+function handleSelectionChange(selection) {
+  ids.value = selection.map(item => item.id)
+  single.value = selection.length != 1
+  multiple.value = !selection.length
+}
+
 /** 新增/修改按钮操作 */
 function openForm(type, id) {
   formRef.value.openDialog(type, id)
@@ -155,9 +186,9 @@ function openForm(type, id) {
 
 /** 删除按钮操作 */
 function handleDelete(row) {
-  const _id = row.id
-  proxy.$modal.confirm('是否确认删除AI 聊天角色编号为"' + _id + '"的数据项？').then(() => {
-    return delRole(_id)
+  const _ids = row.id || ids.value
+  proxy.$modal.confirm('是否确认删除AI 聊天角色编号为"' + _ids + '"的数据项？').then(() => {
+    return delRole(_ids)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")

@@ -42,13 +42,34 @@
           plain
           icon="Plus"
           @click="handleAdd"
-          v-hasPermission="['ai:api-key:create']"
+          v-hasPermission="['ai:api-key:add']"
         >新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="success"
+          plain
+          icon="Edit"
+          :disabled="single"
+          @click="handleUpdate"
+          v-hasPermission="['ai:api-key:edit']"
+        >修改</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="danger"
+          plain
+          icon="Delete"
+          :disabled="multiple"
+          @click="handleDelete"
+          v-hasPermission="['ai:api-key:remove']"
+        >删除</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="keyList" :show-overflow-tooltip="true">
+    <el-table v-loading="loading" :data="keyList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
+      <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="平台" align="center" prop="platform">
         <template #default="scope">
           <dict-tag :options="ai_platform" :value="scope.row.platform"/>
@@ -64,8 +85,8 @@
       </el-table-column>
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermission="['ai:api-key:update']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:api-key:delete']">删除</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermission="['ai:api-key:edit']">修改</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:api-key:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -130,6 +151,9 @@ const keyList = ref([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
+const ids = ref([])
+const single = ref(true)
+const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
 
@@ -201,6 +225,13 @@ function resetQuery() {
   handleQuery()
 }
 
+/** 多选框选中数据 */
+function handleSelectionChange(selection) {
+  ids.value = selection.map(item => item.id)
+  single.value = selection.length != 1
+  multiple.value = !selection.length
+}
+
 /** 新增按钮操作 */
 function handleAdd() {
   reset()
@@ -211,7 +242,7 @@ function handleAdd() {
 /** 修改按钮操作 */
 function handleUpdate(row) {
   reset()
-  const _id = row.id
+  const _id = row.id || ids.value
   getKey(_id).then(response => {
     form.value = response.data
     open.value = true
@@ -242,9 +273,9 @@ function submitForm() {
 
 /** 删除按钮操作 */
 function handleDelete(row) {
-  const _id = row.id
-  proxy.$modal.confirm('是否确认删除API 秘钥编号为"' + _id + '"的数据项？').then(() => {
-    return delKey(_id)
+  const _ids = row.id || ids.value
+  proxy.$modal.confirm('是否确认删除API 秘钥编号为"' + _ids + '"的数据项？').then(() => {
+    return delKey(_ids)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")

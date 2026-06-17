@@ -44,7 +44,7 @@ import MarkdownIt from '@/components/MarkdownIt/index.vue'
 import MessageReasoning from '@/views/ai/chat/components/Main/MessageReasoning.vue'
 import useChatStore from '@/store/modules/chat'
 import roleAvatarDefaultImg from '@/assets/images/ai/gpt.svg'
-import { deleteChatMessage } from '@/api/ai/chat/message'
+import { deleteMyChatMessage } from '@/api/ai/chat/message'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
@@ -62,7 +62,7 @@ const onDelete = async (id) => {
     proxy.$modal.alert('回答中，不能删除!')
     return
   }
-  await deleteChatMessage(id)
+  await deleteMyChatMessage(id)
   proxy.$modal.msgSuccess('删除成功！')
   chatStore.deleteMessage(id)
 }

@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 查询AI 聊天角色列表
 export function listRole(query) {
   return request({
-    url: '/ai/chat-role/page',
+    url: '/ai/chatRole/list',
     method: 'get',
     params: query
   })
@@ -12,16 +12,15 @@ export function listRole(query) {
 // 查询AI 聊天角色详细
 export function getRole(id) {
   return request({
-    url: '/ai/chat-role/get',
+    url: '/ai/chatRole/' + id,
     method: 'get',
-    params: { id: id }
   })
 }
 
 // 新增AI 聊天角色
 export function addRole(data) {
   return request({
-    url: '/ai/chat-role/create',
+    url: '/ai/chatRole',
     method: 'post',
     data: data
   })
@@ -30,7 +29,7 @@ export function addRole(data) {
 // 修改AI 聊天角色
 export function updateRole(data) {
   return request({
-    url: '/ai/chat-role/update',
+    url: '/ai/chatRole',
     method: 'put',
     data: data
   })
@@ -39,16 +38,15 @@ export function updateRole(data) {
 // 删除AI 聊天角色
 export function delRole(id) {
   return request({
-    url: '/ai/chat-role/delete',
+    url: '/ai/chatRole/' + id,
     method: 'delete',
-    params: { id: id }
   })
 }
 
 // 查询【我的】AI 聊天角色列表
 export function listMyRole(query) {
   return request({
-    url: '/ai/chat-role/my-page',
+    url: '/ai/chatRole/my/list',
     method: 'get',
     params: query
   })
@@ -57,16 +55,15 @@ export function listMyRole(query) {
 // 查询【我的】AI 聊天角色详细
 export function getMyRole(id) {
   return request({
-    url: '/ai/chat-role/get-my',
+    url: '/ai/chatRole/my/' + id,
     method: 'get',
-    params: { id: id }
   })
 }
 
 // 新增【我的】AI 聊天角色
 export function addMyRole(data) {
   return request({
-    url: '/ai/chat-role/create-my',
+    url: '/ai/chatRole/my',
     method: 'post',
     data: data
   })
@@ -75,7 +72,7 @@ export function addMyRole(data) {
 // 修改【我的】AI 聊天角色
 export function updateMyRole(data) {
   return request({
-    url: '/ai/chat-role/update-my',
+    url: '/ai/chatRole/my',
     method: 'put',
     data: data
   })
@@ -84,16 +81,15 @@ export function updateMyRole(data) {
 // 删除【我的】AI 聊天角色
 export function delMyRole(id) {
   return request({
-    url: '/ai/chat-role/delete-my',
+    url: '/ai/chatRole/my/' + id,
     method: 'delete',
-    params: { id: id }
   })
 }
 
 // 获取聊天角色分类列表
 export function getCategoryList() {
   return request({
-    url: '/ai/chat-role/category-list',
+    url: '/ai/chatRole/categoryList',
     method: 'get'
   })
 }

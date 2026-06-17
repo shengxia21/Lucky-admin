@@ -40,13 +40,34 @@
           plain
           icon="Plus"
           @click="handleAdd"
-          v-hasPermission="['ai:model:create']"
+          v-hasPermission="['ai:model:add']"
         >新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="success"
+          plain
+          icon="Edit"
+          :disabled="single"
+          @click="handleUpdate"
+          v-hasPermission="['ai:model:edit']"
+        >修改</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="danger"
+          plain
+          icon="Delete"
+          :disabled="multiple"
+          @click="handleDelete"
+          v-hasPermission="['ai:model:remove']"
+        >删除</el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="modelList" :show-overflow-tooltip="true">
+    <el-table v-loading="loading" :data="modelList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
+      <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="平台" align="center" prop="platform" min-width="120">
         <template #default="scope">
           <dict-tag :options="ai_platform" :value="scope.row.platform"/>
@@ -61,7 +82,7 @@
       <el-table-column label="模型标志" align="center" prop="model" min-width="200" />
       <el-table-column label="API 秘钥" align="center" prop="keyId" min-width="120">
         <template #default="scope">
-          <span>{{ apiKeyList.find((item) => item.id === scope.row.keyId)?.name }}</span>
+          <span>{{ apiKeyOption.find((item) => item.id === scope.row.keyId)?.name }}</span>
         </template>
       </el-table-column>
       <el-table-column label="排序" align="center" prop="sort" min-width="80" />
@@ -75,8 +96,8 @@
       <el-table-column label="上下文数量" align="center" prop="maxContexts" min-width="100" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" fixed="right" width="180">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermission="['ai:model:update']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:model:delete']">删除</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermission="['ai:model:edit']">修改</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:model:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -115,7 +136,7 @@
         <el-form-item label="API 秘钥" prop="keyId">
           <el-select v-model="form.keyId" placeholder="请选择 API 秘钥" clearable>
             <el-option
-              v-for="apiKey in apiKeyList"
+              v-for="apiKey in apiKeyOption"
               :key="apiKey.id"
               :label="apiKey.name"
               :value="apiKey.id"
@@ -181,7 +202,7 @@
 
 <script setup name="Model">
 import { listModel, getModel, delModel, addModel, updateModel } from "@/api/ai/console/model"
-import { getApiKeySimpleList } from "@/api/ai/console/apiKey"
+import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
 import { AiModelTypeEnum } from '@/utils/constants/aiConstant'
 
 const { proxy } = getCurrentInstance()
@@ -191,9 +212,12 @@ const modelList = ref([])
 const open = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
+const ids = ref([])
+const single = ref(true)
+const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
-const apiKeyList = ref([])
+const apiKeyOption = ref([])
 
 const data = reactive({
   form: {},
@@ -266,6 +290,13 @@ function resetQuery() {
   handleQuery()
 }
 
+/** 多选框选中数据 */
+function handleSelectionChange(selection) {
+  ids.value = selection.map(item => item.id)
+  single.value = selection.length != 1
+  multiple.value = !selection.length
+}
+
 /** 新增按钮操作 */
 function handleAdd() {
   reset()
@@ -276,7 +307,7 @@ function handleAdd() {
 /** 修改按钮操作 */
 function handleUpdate(row) {
   reset()
-  const _id = row.id
+  const _id = row.id || ids.value
   getModel(_id).then(response => {
     form.value = response.data
     open.value = true
@@ -307,9 +338,9 @@ function submitForm() {
 
 /** 删除按钮操作 */
 function handleDelete(row) {
-  const _id = row.id
-  proxy.$modal.confirm('是否确认删除AI 模型编号为"' + _id + '"的数据项？').then(function() {
-    return delModel(_id)
+  const _ids = row.id || ids.value
+  proxy.$modal.confirm('是否确认删除AI 模型编号为"' + _ids + '"的数据项？').then(function() {
+    return delModel(_ids)
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
@@ -317,12 +348,12 @@ function handleDelete(row) {
 }
 
 /** 获取 API 密钥列表 */
-function getApiKeyList() {
-  getApiKeySimpleList().then(response => {
-    apiKeyList.value = response.data
+function getApiKeyOption() {
+  getApiKeyOptionSelect().then(response => {
+    apiKeyOption.value = response.data
   })
 }
 
 getList()
-getApiKeyList()
+getApiKeyOption()
 </script>

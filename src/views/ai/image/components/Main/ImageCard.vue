@@ -68,7 +68,7 @@
 import ImageDetail from './ImageDetail.vue'
 import { Delete, Download, More, RefreshRight } from '@element-plus/icons-vue'
 import { AiImageStatusEnum } from '@/utils/constants/aiConstant'
-import { deleteImageMy } from '@/api/ai/image'
+import { deleteMyImage } from '@/api/ai/image'
 
 const { proxy } = getCurrentInstance()
 
@@ -99,7 +99,7 @@ const handleButtonClick = (type, imageDetail) => {
   // 删除
   else if (type === 'delete') {
     proxy.$modal.confirm(`是否删除照片?`).then(() => {
-      return deleteImageMy(imageDetail.id)
+      return deleteMyImage(imageDetail.id)
     }).then(() => {
       proxy.$modal.msgSuccess('删除成功')
       emits('onDeleteSuccess')
