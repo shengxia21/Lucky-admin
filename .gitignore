@@ -15,6 +15,7 @@ selenium-debug.log
 .vscode
 .trae
 .qoder
+.codebuddy
 .claude
 *.suo
 *.ntvs*
@@ -25,4 +26,6 @@ selenium-debug.log
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
+
+# claude 项目描述文档
 CLAUDE.md
