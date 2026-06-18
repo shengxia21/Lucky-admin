@@ -1,10 +1,10 @@
 <template>
-  <div class="role-list-wrapper">
-    <!-- 顶部操作栏：搜索和添加按钮 -->
-    <div class="toolbar-container">
+  <div class="role-list">
+    <!-- 搜索与添加 -->
+    <div class="role-list-toolbar">
       <el-input
         v-model="queryParams.name"
-        class="search-input"
+        class="role-list-search"
         size="default"
         placeholder="请输入搜索的内容"
         :suffix-icon="Search"
@@ -14,91 +14,86 @@
       <el-button
         v-if="roleType === 'my'"
         type="primary"
+        class="role-list-add-btn"
         @click="handleAddRole"
-        class="add-role-btn"
       >
-        <el-icon class="user-icon"><User /></el-icon>
+        <el-icon class="role-list-add-btn-icon"><User /></el-icon>
         添加角色
       </el-button>
     </div>
 
-    <!-- 分类列表（仅公共角色显示） -->
-    <div v-if="roleType === 'public'" class="category-list">
-      <div class="category-item" v-for="category in categoryList" :key="category">
-        <el-button
-          plain
-          round
-          size="small"
-          :type="category === activeCategory ? 'primary' : ''"
-          @click="handleCategoryClick(category)"
-        >
-          {{ category }}
-        </el-button>
-      </div>
+    <!-- 分类筛选（公共角色） -->
+    <div v-if="roleType === 'public'" class="role-list-category">
+      <el-button
+        v-for="category in categoryList"
+        :key="category"
+        plain
+        round
+        size="small"
+        :type="category === activeCategory ? 'primary' : ''"
+        @click="handleCategoryClick(category)"
+      >
+        {{ category }}
+      </el-button>
     </div>
 
-    <!-- 角色列表 -->
-    <div class="role-list-container" v-loading="loading">
+    <!-- 角色卡片列表 -->
+    <div class="role-list-content" v-loading="loading">
       <el-empty v-if="roleList.length === 0" description="暂无数据" />
-      <div v-else class="role-grid">
-        <div v-for="role in roleList" :key="role.id">
-          <!-- 角色卡片 -->
-          <div class="role-card">
-            <!-- 顶部操作区 -->
-            <div class="card-header">
-              <div v-if="roleType === 'my'">
-                <el-dropdown @command="handleMoreClick">
-                  <span class="more-btn">
-                    <el-icon><More /></el-icon>
-                  </span>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item :command="['edit', role]">
-                        <el-icon><Edit /></el-icon>编辑
-                      </el-dropdown-item>
-                      <el-dropdown-item :command="['delete', role]" style="color: var(--el-color-danger)">
-                        <el-icon><Delete /></el-icon>删除
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
-              </div>
-            </div>
+      <div
+        v-for="role in roleList"
+        v-else
+        :key="role.id"
+        class="role-list-card"
+      >
+        <!-- 更多操作 -->
+        <div v-if="roleType === 'my'" class="role-list-card-header">
+          <el-dropdown @command="handleMoreClick">
+            <span class="role-list-card-more">
+              <el-icon><More /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item :command="['edit', role]">
+                  <el-icon><Edit /></el-icon>编辑
+                </el-dropdown-item>
+                <el-dropdown-item :command="['delete', role]" style="color: var(--el-color-danger)">
+                  <el-icon><Delete /></el-icon>删除
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
 
-            <!-- 头像与基本信息 -->
-            <div class="card-body">
-              <image-preview :src="role.avatar" :width="75" :height="75" />
-
-              <div class="role-info">
-                <div class="role-name">{{ role.name }}</div>
-                <div class="role-desc" :title="role.description">
-                  {{ role.description }}
-                </div>
-              </div>
-            </div>
-
-            <!-- 系统消息 -->
-            <div class="card-footer">
-              <div class="system-msg-label">
-                <span>系统消息</span>
-              </div>
-              <div class="system-msg-content" :title="role.systemMessage">
-                {{ role.systemMessage }}
-              </div>
-            </div>
-
-            <!-- 底部操作按钮 -->
-            <div class="card-actions">
-              <el-button type="primary" size="default" round @click="handleUseClick(role)">
-                使用
-              </el-button>
+        <!-- 头像与信息 -->
+        <div class="role-list-card-body">
+          <image-preview :src="role.avatar" :width="75" :height="75" />
+          <div class="role-list-card-info">
+            <div class="role-list-card-name">{{ role.name }}</div>
+            <div class="role-list-card-desc" :title="role.description">
+              {{ role.description }}
             </div>
           </div>
+        </div>
+
+        <!-- 系统消息 -->
+        <div class="role-list-card-footer">
+          <div class="role-list-card-system-label">系统消息</div>
+          <div class="role-list-card-system-content" :title="role.systemMessage">
+            {{ role.systemMessage }}
+          </div>
+        </div>
+
+        <!-- 使用按钮 -->
+        <div class="role-list-card-actions">
+          <el-button type="primary" size="default" round @click="handleUseClick(role)">
+            使用
+          </el-button>
         </div>
       </div>
     </div>
 
-    <!-- 分页组件 -->
+    <!-- 分页 -->
     <pagination
       v-show="total > 0"
       :total="total"
@@ -115,11 +110,10 @@
 <script setup>
 import ChatRoleForm from '@/views/ai/console/chatRole/ChatRoleForm.vue'
 import { listMyRole, getCategoryList, delMyRole } from '@/api/ai/console/chatRole'
-import { Search } from '@element-plus/icons-vue'
+import { Search, User, More, Edit, Delete } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 
-// 定义属性
 const props = defineProps({
   roleType: {
     type: String,
@@ -128,10 +122,8 @@ const props = defineProps({
   }
 })
 
-// 定义事件
 const emits = defineEmits(['onUse'])
 
-// 状态定义
 const loading = ref(false)
 const total = ref(0)
 const roleList = ref([])
@@ -143,7 +135,6 @@ const queryParams = reactive({
   name: ''
 })
 
-// 表单引用
 const formRef = ref()
 
 /** 获取角色列表 */
@@ -161,7 +152,7 @@ const getList = () => {
   })
 }
 
-/** 获取分类列表（仅公共角色需要） */
+/** 获取分类列表（仅公共角色） */
 const getRoleCategoryList = () => {
   if (props.roleType === 'public') {
     getCategoryList().then(response => {
@@ -176,7 +167,7 @@ const handleSearch = () => {
   getList()
 }
 
-/** 处理分类点击 */
+/** 分类点击 */
 const handleCategoryClick = (category) => {
   activeCategory.value = category
   queryParams.pageNum = 1
@@ -188,7 +179,7 @@ const handleAddRole = () => {
   formRef.value.openDialog('my-create', null)
 }
 
-/** 操作：编辑、删除 */
+/** 更多操作：编辑、删除 */
 const handleMoreClick = (data) => {
   const type = data[0]
   const role = data[1]
@@ -224,7 +215,6 @@ const refresh = () => {
 
 defineExpose({ refresh })
 
-/** 初始化 */
 onMounted(() => {
   getList()
   getRoleCategoryList()
@@ -232,120 +222,138 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.role-list-wrapper {
+.role-list {
   display: flex;
   flex-direction: column;
   height: 100%;
   padding: 12px;
 
-  .toolbar-container {
+  &-toolbar {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     margin-bottom: 12px;
+  }
 
-    .search-input {
-      width: 240px;
-    }
+  &-search {
+    width: 240px;
+  }
 
-    .add-role-btn {
-      margin-left: 12px;
+  &-add-btn {
+    margin-left: 12px;
 
-      .user-icon {
-        margin-right: 5px;
-      }
+    &-icon {
+      margin-right: 5px;
     }
   }
 
-  .category-list {
+  &-category {
     display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
     margin-bottom: 15px;
-
-    .category-item {
-      margin-right: 10px;
-    }
   }
 
-  .role-list-container {
+  &-content {
     flex: 1;
+    min-height: 0;
     overflow: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-content: start;
+    padding: 0 10px 20px 0;
+  }
 
-    .role-grid {
-      display: grid;
-      gap: 16px;
-      margin-bottom: 20px;
+  &-card {
+    border-radius: var(--el-border-radius-base);
+    border: 1px solid var(--el-border-color-light);
+    background: var(--el-bg-color);
+    transition: box-shadow 0.2s;
+
+    &:hover {
+      box-shadow: var(--el-box-shadow-light);
     }
 
-    .role-card {
-      margin-right: 15px;
-      height: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--el-border-color-light);
+    &-header {
+      display: flex;
+      justify-content: flex-end;
+      padding: 12px 14px 0 0;
+    }
 
-      .card-header {
-        display: flex;
-        justify-content: flex-end;
-        padding: 12px 14px 0px 0px;
+    &-more {
+      cursor: pointer;
+      color: var(--el-text-color-secondary);
+      transition: color 0.2s;
 
-        .more-btn {
-          cursor: pointer;
-        }
+      &:hover {
+        color: var(--el-color-primary);
       }
+    }
 
-      .card-body {
-        display: flex;
-        gap: 14px;
-        padding: 0 14px 16px;
+    &-body {
+      display: flex;
+      gap: 14px;
+      padding: 16px 14px 16px;
+    }
 
-        .role-info {
-          flex: 1;
-          flex-direction: column;
+    &-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
 
-          .role-name {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 6px;
-          }
+    &-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+      margin-bottom: 6px;
+    }
 
-          .role-desc {
-            font-size: 13px;
-            color: var(--el-text-color-secondary);
-            line-height: 1.5;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            line-clamp: 2;
-            -webkit-box-orient: vertical;
-          }
-        }
-      }
+    &-desc {
+      font-size: 13px;
+      color: var(--el-text-color-secondary);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-      .card-footer {
-        padding: 0 14px 12px;
+    &-footer {
+      padding: 0 14px 12px;
+    }
 
-        .system-msg-label {
-          font-size: 12px;
-          font-weight: 500;
-          color: var(--el-text-color-secondary);
-          margin-bottom: 6px;
-        }
+    &-system-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--el-text-color-secondary);
+      margin-bottom: 6px;
+    }
 
-        .system-msg-content {
-          font-size: 13px;
-          color: var(--el-text-color-regular);
-          line-height: 1.6;
-          background: var(--el-fill-color-light);
-          padding: 10px 12px;
-          border-radius: 8px;
-        }
-      }
+    &-system-content {
+      font-size: 13px;
+      color: var(--el-text-color-regular);
+      line-height: 1.6;
+      background: var(--el-fill-color-light);
+      padding: 10px 12px;
+      border-radius: var(--el-border-radius-base);
+      height: 77px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
 
-      .card-actions {
-        padding: 5px 14px 14px;
-        display: flex;
-        justify-content: flex-end;
-      }
+    &-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding: 5px 14px 14px;
     }
   }
 }
