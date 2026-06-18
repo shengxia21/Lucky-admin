@@ -7,16 +7,18 @@
     <div class="chat-container">
       <!-- 收起状态下：左上角悬浮按钮，用于展开对话列表 -->
       <transition>
-        <el-tooltip v-if="collapsed" content="展开对话列表" placement="right">
-          <el-button
-            class="expand-float-btn"
-            circle
-            size="large"
-            @click="collapsed = false"
-          >
-            <el-icon><Expand /></el-icon>
-          </el-button>
-        </el-tooltip>
+        <div v-if="collapsed">
+          <el-tooltip content="展开对话列表" placement="right">
+            <el-button
+              class="expand-float-btn"
+              circle
+              size="large"
+              @click="collapsed = false"
+            >
+              <el-icon><Expand /></el-icon>
+            </el-button>
+          </el-tooltip>
+        </div>
       </transition>
 
       <!-- header：对话详情头 -->
