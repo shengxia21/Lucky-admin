@@ -1,55 +1,51 @@
 <template>
-  <el-footer class="chat-footer">
-    <form class="chat-form">
+  <footer class="chat-sender">
+    <div class="chat-sender__card">
       <textarea
-        class="chat-textarea"
+        ref="textareaRef"
+        class="chat-sender__textarea"
         v-model="promptModel"
         @keydown.enter.exact="handleEnter"
         @keydown.shift.enter="handleShiftEnter"
         @compositionstart="chatStore.isComposing = true"
         @compositionend="chatStore.isComposing = false"
         placeholder="问我任何问题...（Shift+Enter 换行，按下 Enter 发送）"
+        rows="1"
       ></textarea>
-      <!-- 操作按钮 -->
-      <div class="chat-controls">
-        <div class="chat-controls-left">
+      <div class="chat-sender__actions">
+        <div class="chat-sender__toggles">
           <el-button
             round
-            type="default"
-            :class="{ active: chatStore.enableThinking }"
+            :class="{ 'is-active': chatStore.enableThinking }"
             @click="chatStore.enableThinking = !chatStore.enableThinking"
           >
             深度思考
           </el-button>
           <el-button
             round
-            type="default"
-            :class="{ active: chatStore.enableSearch }"
+            :class="{ 'is-active': chatStore.enableSearch }"
             @click="chatStore.enableSearch = !chatStore.enableSearch"
           >
             联网搜索
           </el-button>
         </div>
         <el-button
+          v-if="!chatStore.conversationInProgress"
           type="primary"
-          size="default"
           @click="handleSendByButton"
-          :loading="chatStore.conversationInProgress"
-          v-if="chatStore.conversationInProgress == false"
         >
-          {{ chatStore.conversationInProgress ? '进行中' : '发送' }}
+          发送
         </el-button>
         <el-button
+          v-else
           type="danger"
-          size="default"
           @click="handleStop"
-          v-if="chatStore.conversationInProgress == true"
         >
           停止
         </el-button>
       </div>
-    </form>
-  </el-footer>
+    </div>
+  </footer>
 </template>
 
 <script setup>
@@ -78,7 +74,6 @@ const handleEnter = (event) => {
     event.preventDefault()
     return
   }
-
   const content = chatStore.currentPrompt?.trim()
   if (content) {
     event.preventDefault()
@@ -115,49 +110,58 @@ const handleStop = () => {
 </script>
 
 <style lang="scss" scoped>
-.chat-footer {
-  height: auto !important;
-  padding: 0 !important;
+.chat-sender {
+  padding: 10px 20px 20px;
 
-  .chat-form {
-    margin-top: 10px;
-    margin-left: 20px;
-    margin-right: 20px;
-    margin-bottom: 20px;
+  &__card {
     padding: 9px 10px;
     border: 1px solid var(--el-border-color);
-    border-radius: 10px;
+    border-radius: 12px;
     background-color: var(--el-bg-color);
+    transition: border-color 0.2s;
 
-    .chat-textarea {
-      width: 100%;
-      min-height: 60px;
-      max-height: 240px;
-      field-sizing: content;
-      border: none;
-      outline: none;
-      resize: none;
-      font-size: 15px;
-      font-family: inherit;
-      background-color: transparent;
+    &:focus-within {
+      border-color: var(--el-color-primary);
     }
+  }
 
-    .chat-controls {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+  &__textarea {
+    display: block;
+    width: 100%;
+    min-height: 60px;
+    max-height: 240px;
+    field-sizing: content;
+    padding: 0;
+    border: none;
+    outline: none;
+    resize: none;
+    font-size: 15px;
+    line-height: 1.6;
+    font-family: inherit;
+    color: var(--el-text-color-primary);
+    background-color: transparent;
 
-      .chat-controls-left {
-        display: flex;
-        align-items: center;
+    &::placeholder {
+      color: var(--el-text-color-placeholder);
+    }
+  }
 
-        .el-button.active {
-          --el-button-hover-border-color: var(--el-color-primary);
-          --el-button-hover-text-color: var(--el-color-primary);
-          border-color: var(--el-color-primary);
-          color: var(--el-color-primary);
-        }
-      }
+  &__actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+  }
+
+  &__toggles {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+
+    .el-button.is-active {
+      border-color: var(--el-color-primary);
+      color: var(--el-color-primary);
+      transition: border-color 0.2s, color 0.2s;
     }
   }
 }
