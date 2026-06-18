@@ -13,7 +13,8 @@ selenium-debug.log
 # Editor directories and files
 .idea
 .vscode
-.trae/
+.trae
+.qoder
 *.suo
 *.ntvs*
 *.njsproj
