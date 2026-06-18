@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :title="title" v-model="open" width="500px" append-to-body>
+  <el-dialog :title="title" v-model="open" width="700px" append-to-body>
     <el-form ref="roleRef" :model="form" :rules="rules" label-width="90px">
       <el-form-item label="角色名称" prop="name">
         <el-input v-model="form.name" placeholder="请输入角色名称" />
@@ -24,10 +24,10 @@
         <el-input v-model="form.category" placeholder="请输入角色类别" />
       </el-form-item>
       <el-form-item label="角色描述" prop="description">
-        <el-input v-model="form.description" type="textarea" placeholder="请输入角色描述" :rows="4" />
+        <el-input v-model="form.description" type="textarea" placeholder="请输入角色描述" :rows="6" />
       </el-form-item>
       <el-form-item label="角色设定" prop="systemMessage">
-        <el-input v-model="form.systemMessage" type="textarea" placeholder="请输入角色设定" :rows="4" />
+        <el-input v-model="form.systemMessage" type="textarea" placeholder="请输入角色设定" :rows="8" />
       </el-form-item>
       <el-form-item label="引用知识库" prop="knowledgeIds">
         <el-select v-model="form.knowledgeIds" placeholder="请选择知识库" clearable multiple>
