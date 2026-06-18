@@ -40,8 +40,8 @@ const clipboard = "nextElementSibling && (window.copyToClipboard(nextElementSibl
 
 const md = new MarkdownIt({
   highlight: (str, lang) => {
-    const langHtml = lang ? `<div style="position: absolute; left: 10px; top: 5px; color: #6b7280;">${lang}</div>` : ""
-    const copyHtml = `<div onclick="${clipboard}" style="position: absolute; right: 10px; top: 5px; color: #444;cursor: pointer;">复制</div>`
+    const langHtml = lang ? `<div style="position: absolute; left: 10px; top: 10px; color: var(--hljs-lang-color, #6b7280); font-size: 0.9em; user-select: none;">${lang}</div>` : ""
+    const copyHtml = `<div onclick="${clipboard}" style="position: absolute; right: 10px; top: 10px; color: var(--hljs-copy-color, #444); cursor: pointer; font-size: 0.9em; user-select: none;" onmouseenter="this.style.color='var(--hljs-copy-hover-color, #0969da)'" onmouseleave="this.style.color='var(--hljs-copy-color, #444)'">复制</div>`
     if (str && hljs.getLanguage(lang)) {
       return `<pre style="position: relative;">${langHtml}${copyHtml}<code class="hljs">${hljs.highlight(str || "", { language: lang, ignoreIllegals: true }).value}</code></pre>`
     }
