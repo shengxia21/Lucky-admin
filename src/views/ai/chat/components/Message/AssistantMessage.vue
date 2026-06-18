@@ -1,13 +1,11 @@
 <template>
-  <div class="message-left-container">
-    <div class="message-avatar">
+  <div class="chat-message chat-message--assistant">
+    <div class="chat-message__avatar">
       <el-avatar :src="roleAvatar" />
     </div>
-    <div class="message-content-left">
-      <div>
-        <el-text class="message-time">{{ parseTime(props.item.createTime) }}</el-text>
-      </div>
-      <div class="message-bubble-left">
+    <div class="chat-message__body">
+      <span class="chat-message__time">{{ parseTime(props.item.createTime) }}</span>
+      <div class="chat-message__bubble">
         <message-reasoning
           :reasoning-content="props.item.reasoningContent || ''"
           :content="props.item.content || ''"
@@ -17,22 +15,22 @@
           :content="props.item.content"
         />
       </div>
-      <div class="message-actions-left">
+      <div class="chat-message__actions">
         <el-button
-          class="message-action-btn"
+          class="chat-message__action-btn"
           link
           v-copyText="() => props.item.content"
           v-copyText:callback="copyTextSuccess"
         >
-          <img class="message-action-icon" src="@/assets/images/ai/copy.svg" />
+          <img class="chat-message__action-icon" src="@/assets/images/ai/copy.svg" />
         </el-button>
         <el-button
           v-if="props.item.id > 0"
-          class="message-action-btn"
+          class="chat-message__action-btn"
           link
           @click="onDelete(props.item.id)"
         >
-          <img class="message-action-icon" src="@/assets/images/ai/delete.svg" />
+          <img class="chat-message__action-icon" src="@/assets/images/ai/delete.svg" />
         </el-button>
       </div>
     </div>
@@ -77,27 +75,26 @@ const copyTextSuccess = () => {
 </script>
 
 <style lang="scss" scoped>
-.message-left-container {
+.chat-message--assistant {
   display: flex;
-  flex-direction: row;
-  margin-top: 50px;
+  margin-top: 25px;
 
-  .message-avatar {
+  .chat-message__avatar {
     flex-shrink: 0;
   }
 
-  .message-content-left {
+  .chat-message__body {
     display: flex;
     flex-direction: column;
-    text-align: left;
     margin: 0 15px;
 
-    .message-time {
-      text-align: left;
+    .chat-message__time {
+      font-size: 0.9rem;
       line-height: 30px;
+      text-align: left;
     }
 
-    .message-bubble-left {
+    .chat-message__bubble {
       display: flex;
       flex-direction: column;
       box-shadow: 0 0 0 1px var(--el-border-color-light);
@@ -105,22 +102,21 @@ const copyTextSuccess = () => {
       padding: 5px 10px;
     }
 
-    .message-actions-left {
+    .chat-message__actions {
       display: flex;
-      flex-direction: row;
       margin-top: 8px;
 
-      .message-action-btn {
+      .chat-message__action-btn {
         display: flex;
-        background: transparent;
         align-items: center;
+        background: transparent;
         cursor: pointer;
 
         &:hover {
           background-color: var(--el-fill-color-lighter);
         }
 
-        .message-action-icon {
+        .chat-message__action-icon {
           height: 20px;
         }
       }

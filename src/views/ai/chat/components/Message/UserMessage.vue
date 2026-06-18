@@ -1,44 +1,39 @@
 <template>
-  <div class="message-right-container">
-    <div class="message-avatar">
+  <div class="chat-message chat-message--user">
+    <div class="chat-message__avatar">
       <el-avatar :src="userAvatar" />
     </div>
-    <div class="message-content-right">
-      <div>
-        <el-text class="message-time">{{ parseTime(props.item.createTime) }}</el-text>
+    <div class="chat-message__body">
+      <span class="chat-message__time">{{ parseTime(props.item.createTime) }}</span>
+      <div v-if="props.item.content && props.item.content.trim()" class="chat-message__bubble">
+        {{ props.item.content }}
       </div>
-      <!-- 文本内容行 -->
-      <div class="message-text-right">
-        <div v-if="props.item.content && props.item.content.trim()" class="message-user-bubble">
-          {{ props.item.content }}
-        </div>
-      </div>
-      <div class="message-actions-right">
+      <div class="chat-message__actions">
         <el-button
-          class="message-action-btn"
+          class="chat-message__action-btn"
           link
           v-copyText="props.item.content"
           v-copyText:callback="copyTextSuccess"
         >
-          <img class="message-action-icon" src="@/assets/images/ai/copy.svg" />
+          <img class="chat-message__action-icon" src="@/assets/images/ai/copy.svg" />
         </el-button>
         <el-button
           v-if="props.item.id > 0"
-          class="message-action-btn"
+          class="chat-message__action-btn"
           link
           @click="onDelete(props.item.id)"
         >
-          <img class="message-action-icon" src="@/assets/images/ai/delete.svg" />
+          <img class="chat-message__action-icon" src="@/assets/images/ai/delete.svg" />
         </el-button>
         <el-button
-          class="message-action-btn"
+          class="chat-message__action-btn"
           link
           @click="onRefresh(props.item.content)"
         >
           <el-icon size="17"><RefreshRight /></el-icon>
         </el-button>
         <el-button
-          class="message-action-btn"
+          class="chat-message__action-btn"
           link
           @click="onEdit(props.item.content)"
         >
@@ -98,61 +93,53 @@ const copyTextSuccess = () => {
 </script>
 
 <style lang="scss" scoped>
-.message-right-container {
+.chat-message--user {
   display: flex;
   flex-direction: row-reverse;
-  justify-content: flex-start;
-  margin-top: 50px;
+  margin-top: 25px;
 
-  .message-avatar {
+  .chat-message__avatar {
     flex-shrink: 0;
   }
 
-  .message-content-right {
+  .chat-message__body {
     display: flex;
     flex-direction: column;
-    text-align: left;
     margin: 0 15px;
 
-    .message-time {
-      text-align: left;
+    .chat-message__time {
+      font-size: 0.9rem;
       line-height: 30px;
+      text-align: left;
     }
 
-    .message-text-right {
-      display: flex;
-      flex-direction: row-reverse;
-
-      .message-user-bubble {
-        font-size: 0.95rem;
-        color: var(--el-color-white);
-        display: inline;
-        background-color: var(--el-color-primary);
-        box-shadow: 0 0 0 1px var(--el-color-primary);
-        border-radius: 10px;
-        padding: 10px;
-        width: auto;
-        word-break: break-word;
-        white-space: pre-wrap;
-      }
+    .chat-message__bubble {
+      font-size: 0.95rem;
+      color: var(--el-color-white);
+      background-color: var(--el-color-primary);
+      box-shadow: 0 0 0 1px var(--el-color-primary);
+      border-radius: 10px;
+      padding: 10px;
+      word-break: break-word;
+      white-space: pre-wrap;
     }
 
-    .message-actions-right {
+    .chat-message__actions {
       display: flex;
       flex-direction: row-reverse;
       margin-top: 8px;
 
-      .message-action-btn {
+      .chat-message__action-btn {
         display: flex;
-        background: transparent;
         align-items: center;
+        background: transparent;
         cursor: pointer;
 
         &:hover {
           background-color: var(--el-fill-color-lighter);
         }
 
-        .message-action-icon {
+        .chat-message__action-icon {
           height: 20px;
           margin-right: 12px;
         }
