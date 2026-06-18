@@ -105,12 +105,13 @@ const copyTextSuccess = () => {
   .chat-message__body {
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
     margin: 0 15px;
 
     .chat-message__time {
       font-size: 0.9rem;
       line-height: 30px;
-      text-align: left;
+      text-align: right;
     }
 
     .chat-message__bubble {
