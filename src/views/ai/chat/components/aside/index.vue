@@ -110,7 +110,7 @@
 import { getMyChatConversationList, addMyChatConversation,
   updateMyChatConversation, deleteMyChatConversation,
   deleteMyUnpinnedChatConversation } from '@/api/ai/chat/conversation'
-import roleAvatarDefaultImg from '@/assets/images/ai/gpt.svg'
+import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
 import RoleDrawer from '../Role/index.vue'
 import ConversationUpdateForm from './ConversationUpdateForm.vue'
 import useChatStore from '@/store/modules/chat'

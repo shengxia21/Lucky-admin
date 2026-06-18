@@ -16,22 +16,26 @@
         />
       </div>
       <div class="chat-message__actions">
-        <el-button
-          class="chat-message__action-btn"
-          link
-          v-copyText="() => props.item.content"
-          v-copyText:callback="copyTextSuccess"
-        >
-          <img class="chat-message__action-icon" src="@/assets/images/ai/copy.svg" />
-        </el-button>
-        <el-button
-          v-if="props.item.id > 0"
-          class="chat-message__action-btn"
-          link
-          @click="onDelete(props.item.id)"
-        >
-          <img class="chat-message__action-icon" src="@/assets/images/ai/delete.svg" />
-        </el-button>
+        <el-tooltip content="复制" placement="top">
+          <el-button
+            class="chat-message__action-btn"
+            link
+            v-copyText="() => props.item.content"
+            v-copyText:callback="copyTextSuccess"
+          >
+            <el-icon size="17"><DocumentCopy /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="删除" placement="top">
+          <el-button
+            v-if="props.item.id > 0"
+            class="chat-message__action-btn"
+            link
+            @click="onDelete(props.item.id)"
+          >
+            <el-icon size="17"><Delete /></el-icon>
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
   </div>
@@ -41,7 +45,7 @@
 import MarkdownIt from '@/components/MarkdownIt/index.vue'
 import AssistantReasoning from './AssistantReasoning.vue'
 import useChatStore from '@/store/modules/chat'
-import roleAvatarDefaultImg from '@/assets/images/ai/gpt.svg'
+import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
 import { deleteMyChatMessage } from '@/api/ai/chat/message'
 
 const { proxy } = getCurrentInstance()
@@ -114,10 +118,6 @@ const copyTextSuccess = () => {
 
         &:hover {
           background-color: var(--el-fill-color-lighter);
-        }
-
-        .chat-message__action-icon {
-          height: 20px;
         }
       }
     }

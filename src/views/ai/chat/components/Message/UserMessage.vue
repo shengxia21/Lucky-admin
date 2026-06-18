@@ -9,36 +9,44 @@
         {{ props.item.content }}
       </div>
       <div class="chat-message__actions">
-        <el-button
-          class="chat-message__action-btn"
-          link
-          v-copyText="props.item.content"
-          v-copyText:callback="copyTextSuccess"
-        >
-          <img class="chat-message__action-icon" src="@/assets/images/ai/copy.svg" />
-        </el-button>
-        <el-button
-          v-if="props.item.id > 0"
-          class="chat-message__action-btn"
-          link
-          @click="onDelete(props.item.id)"
-        >
-          <img class="chat-message__action-icon" src="@/assets/images/ai/delete.svg" />
-        </el-button>
-        <el-button
-          class="chat-message__action-btn"
-          link
-          @click="onRefresh(props.item.content)"
-        >
-          <el-icon size="17"><RefreshRight /></el-icon>
-        </el-button>
-        <el-button
-          class="chat-message__action-btn"
-          link
-          @click="onEdit(props.item.content)"
-        >
-          <el-icon size="17"><Edit /></el-icon>
-        </el-button>
+        <el-tooltip content="复制" placement="bottom">
+          <el-button
+            class="chat-message__action-btn"
+            link
+            v-copyText="props.item.content"
+            v-copyText:callback="copyTextSuccess"
+          >
+            <el-icon size="17"><DocumentCopy /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="删除" placement="bottom">
+          <el-button
+            v-if="props.item.id > 0"
+            class="chat-message__action-btn"
+            link
+            @click="onDelete(props.item.id)"
+          >
+            <el-icon size="17"><Delete /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="重新发送" placement="bottom">
+          <el-button
+            class="chat-message__action-btn"
+            link
+            @click="onRefresh(props.item.content)"
+          >
+            <el-icon size="17"><RefreshRight /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="编辑" placement="bottom">
+          <el-button
+            class="chat-message__action-btn"
+            link
+            @click="onEdit(props.item.content)"
+          >
+            <el-icon size="17"><Edit /></el-icon>
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
   </div>
@@ -48,7 +56,6 @@
 import useUserStore from '@/store/modules/user'
 import useChatStore from '@/store/modules/chat'
 import userAvatarDefaultImg from '@/assets/images/profile.jpg'
-import { RefreshRight, Edit } from '@element-plus/icons-vue'
 import { deleteMyChatMessage } from '@/api/ai/chat/message'
 
 const { proxy } = getCurrentInstance()
@@ -129,20 +136,21 @@ const copyTextSuccess = () => {
       display: flex;
       flex-direction: row-reverse;
       margin-top: 8px;
+      gap: 2px;
 
       .chat-message__action-btn {
         display: flex;
         align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        margin: 0;
         background: transparent;
         cursor: pointer;
 
         &:hover {
           background-color: var(--el-fill-color-lighter);
-        }
-
-        .chat-message__action-icon {
-          height: 20px;
-          margin-right: 12px;
         }
       }
     }
