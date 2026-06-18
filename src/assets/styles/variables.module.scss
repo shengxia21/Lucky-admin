@@ -343,7 +343,24 @@ html.dark {
       color: var(--el-bg-color-overlay) !important;
     }
   }
-  .reasoning-content {
+
+  /* 深度思考面板 */
+  .assistant-reasoning__header {
+    background: linear-gradient(
+      to right,
+      var(--el-fill-color-lighter),
+      var(--el-fill-color)
+    ) !important;
+
+    &:hover {
+      background: linear-gradient(
+        to right,
+        var(--el-fill-color),
+        var(--el-fill-color-light)
+      ) !important;
+    }
+  }
+  .assistant-reasoning__content {
     background-color: var(--blockquote-border) !important;
   }
   .chat-textarea::placeholder {

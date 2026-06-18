@@ -6,7 +6,7 @@
     <div class="chat-message__body">
       <span class="chat-message__time">{{ parseTime(props.item.createTime) }}</span>
       <div class="chat-message__bubble">
-        <message-reasoning
+        <assistant-reasoning
           :reasoning-content="props.item.reasoningContent || ''"
           :content="props.item.content || ''"
         />
@@ -39,7 +39,7 @@
 
 <script setup>
 import MarkdownIt from '@/components/MarkdownIt/index.vue'
-import MessageReasoning from '@/views/ai/chat/components/Main/MessageReasoning.vue'
+import AssistantReasoning from './AssistantReasoning.vue'
 import useChatStore from '@/store/modules/chat'
 import roleAvatarDefaultImg from '@/assets/images/ai/gpt.svg'
 import { deleteMyChatMessage } from '@/api/ai/chat/message'
