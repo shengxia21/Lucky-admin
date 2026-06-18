@@ -1,93 +1,97 @@
 <template>
   <el-aside class="ai-chat-aside" :class="{ 'is-collapsed': collapsed }">
-    <!-- 左顶部：对话 -->
-    <div class="ai-chat-aside-content">
-      <div class="aside-header">
-        <el-button class="new-conversation-btn" type="primary" @click="createConversation">
-          <el-icon class="btn-icon"><Plus /></el-icon>
-          新建对话
+    <!-- 头部：新建对话 + 收起 -->
+    <div class="ai-chat-aside__header">
+      <el-button class="ai-chat-aside__new-btn" type="primary" @click="createConversation">
+        <el-icon><Plus /></el-icon>
+        <span>新建对话</span>
+      </el-button>
+      <el-tooltip content="收起对话列表" placement="bottom">
+        <el-button class="ai-chat-aside__collapse-btn" @click="handleCollapse">
+          <el-icon><Fold /></el-icon>
         </el-button>
-        <!-- 收起对话列表按钮 -->
-        <el-tooltip content="收起对话列表" placement="bottom">
-          <el-button class="collapse-btn" @click="handleCollapse">
-            <el-icon><Fold /></el-icon>
-          </el-button>
-        </el-tooltip>
-      </div>
+      </el-tooltip>
+    </div>
 
-      <!-- 左顶部：搜索对话 -->
-      <el-input
-        v-model="searchName"
-        size="large"
-        class="search-input"
-        placeholder="搜索历史记录"
-        @keyup="searchConversation"
-      >
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
+    <!-- 搜索 -->
+    <el-input
+      v-model="searchName"
+      size="large"
+      class="ai-chat-aside__search"
+      placeholder="搜索历史记录"
+      @keyup="searchConversation"
+    >
+      <template #prefix>
+        <el-icon><Search /></el-icon>
+      </template>
+    </el-input>
 
-      <!-- 左中间：对话列表 -->
-      <div class="conversation-list-container" v-loading="loading">
-        <!-- 按照 group 分组，展示聊天会话 list 列表 -->
-        <div v-for="conversationKey in Object.keys(conversationMap)" :key="conversationKey">
-          <div class="conversation-group-title" v-if="conversationMap[conversationKey].length">
-            <el-text class="group-title-text" size="small" tag="b">
-              {{ conversationKey }}
-            </el-text>
-          </div>
+    <!-- 对话列表 -->
+    <div class="ai-chat-aside__list" v-loading="loading">
+      <div v-for="conversationKey in Object.keys(conversationMap)" :key="conversationKey">
+        <div class="ai-chat-aside__group" v-if="conversationMap[conversationKey].length">
+          <el-text class="ai-chat-aside__group-text" size="small" tag="b">
+            {{ conversationKey }}
+          </el-text>
+        </div>
+        <div
+          v-for="conversation in conversationMap[conversationKey]"
+          :key="conversation.id"
+          class="ai-chat-aside__item-wrap"
+          @click="handleConversationClick(conversation.id)"
+          @mouseover="hoverConversationId = conversation.id"
+          @mouseout="hoverConversationId = ''"
+        >
           <div
-            class="conversation-item-container"
-            v-for="conversation in conversationMap[conversationKey]"
-            :key="conversation.id"
-            @click="handleConversationClick(conversation.id)"
-            @mouseover="hoverConversationId = conversation.id"
-            @mouseout="hoverConversationId = ''"
+            class="ai-chat-aside__item"
+            :class="{ 'ai-chat-aside__item--active': conversation.id == chatStore.activeConversationId }"
           >
-            <div
-              class="conversation-item"
-              :class="{ 'conversation-item-active': conversation.id == chatStore.activeConversationId }"
-            >
-              <div class="conversation-info">
-                <img class="conversation-avatar" :src="conversation.roleAvatar" />
-                <span class="conversation-title">
-                  {{ conversation.title }}
-                </span>
-              </div>
-              <div class="conversation-actions" v-show="hoverConversationId === conversation.id">
-                <el-button class="action-btn" link @click.stop="handleTop(conversation)">
-                  <el-icon title="置顶" v-if="!conversation.pinned"><Top /></el-icon>
-                  <el-icon title="取消置顶" v-if="conversation.pinned"><Bottom /></el-icon>
-                </el-button>
-                <el-button class="action-btn" link @click.stop="handleEditConversation(conversation.id)">
-                  <el-icon title="编辑">
-                    <el-icon><Edit /></el-icon>
-                  </el-icon>
-                </el-button>
-                <el-button class="action-btn" link @click.stop="deleteChatConversation(conversation)">
-                  <el-icon title="删除对话">
-                    <el-icon><Delete /></el-icon>
-                  </el-icon>
-                </el-button>
+            <div class="ai-chat-aside__item-info">
+              <img class="ai-chat-aside__item-avatar" :src="conversation.roleAvatar" />
+              <span class="ai-chat-aside__item-title">
+                {{ conversation.title }}
+              </span>
+              <div
+                class="ai-chat-aside__item-trigger"
+                :class="{ 'is-hidden': hoverConversationId !== conversation.id }"
+              >
+                <el-dropdown trigger="click" placement="bottom-end" popper-class="ai-chat-aside__popper" @command="(cmd) => handleItemCommand(cmd, conversation)">
+                  <el-button class="ai-chat-aside__more-btn" link @click.stop>
+                    <el-icon><MoreFilled /></el-icon>
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item :command="conversation.pinned ? 'unpin' : 'pin'">
+                        <el-icon><Top v-if="!conversation.pinned"/><Bottom v-if="conversation.pinned"/></el-icon>
+                        {{ conversation.pinned ? '取消置顶' : '置顶' }}
+                      </el-dropdown-item>
+                      <el-dropdown-item command="edit">
+                        <el-icon><Edit /></el-icon>
+                        编辑
+                      </el-dropdown-item>
+                      <el-dropdown-item command="delete">
+                        <el-icon><Delete /></el-icon>
+                        删除对话
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </div>
             </div>
           </div>
         </div>
-        <!-- 底部占位  -->
-        <div class="conversation-list-bottom"></div>
       </div>
     </div>
 
-    <!-- 左底部：工具栏 -->
-    <div class="ai-chat-toolbar" v-if="conversationList.length > 0">
-      <div class="toolbar-item" @click="handleRoleRepository">
+    <!-- 底部工具栏 -->
+    <div class="ai-chat-aside__toolbar" v-if="conversationList.length > 0">
+      <div class="ai-chat-aside__toolbar-item" @click="handleRoleRepository">
         <el-icon><User /></el-icon>
-        <el-text class="toolbar-text" size="small">角色仓库</el-text>
+        <el-text class="ai-chat-aside__toolbar-text" size="small">角色仓库</el-text>
       </div>
-      <div class="toolbar-item" @click="handleClearConversation">
+      <div class="ai-chat-aside__toolbar-item" @click="handleClearConversation">
         <el-icon><Delete /></el-icon>
-        <el-text class="toolbar-text" size="small">清空未置顶对话</el-text>
+        <el-text class="ai-chat-aside__toolbar-text" size="small">清空未置顶对话</el-text>
       </div>
     </div>
 
@@ -310,6 +314,22 @@ const handleClearConversation = () => {
   }).catch(() => {})
 }
 
+/** 下拉菜单命令分发 */
+const handleItemCommand = (command, conversation) => {
+  switch (command) {
+    case 'pin':
+    case 'unpin':
+      handleTop(conversation)
+      break
+    case 'edit':
+      handleEditConversation(conversation.id)
+      break
+    case 'delete':
+      deleteChatConversation(conversation)
+      break
+  }
+}
+
 /** 对话置顶 */
 const handleTop = async (conversation) => {
   // 更新对话置顶
@@ -342,175 +362,178 @@ onMounted(async () => {
 })
 </script>
 
-<style lang='scss' scoped>
+<style lang="scss" scoped>
 .ai-chat-aside {
-  width: 260px;
-  height: 100%;
-  position: relative;
+  // 布局
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  width: 260px;
+  height: 100%;
   padding: 10px 10px 0;
   overflow: hidden;
-  // 展开/收起过渡动画
+  background-color: var(--ai-aside-bg);
+  // 展开/收起过渡
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
-  // 收起状态：宽度变为 0，左右内边距归零
   &.is-collapsed {
     width: 0;
     padding: 10px 0 0;
   }
 
-  &-content {
-    height: 100%;
-    // 固定最小宽度，避免收缩时文字挤压换行
+  // ========== 头部 ==========
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     min-width: 240px;
     overflow: hidden;
+  }
 
-    .aside-header {
+  &__new-btn {
+    flex: 1;
+    padding: 18px 0;
+
+    .el-icon {
+      margin-right: 4px;
+    }
+  }
+
+  &__collapse-btn {
+    flex-shrink: 0;
+    padding: 18px 12px;
+  }
+
+  // ========== 搜索 ==========
+  &__search {
+    margin-top: 12px;
+    min-width: 240px;
+    overflow: hidden;
+  }
+
+  // ========== 对话列表 ==========
+  &__list {
+    flex: 1;
+    min-width: 240px;
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  &__group {
+    padding-top: 10px;
+    margin-top: 4px;
+
+    &-text {
+      margin: 0 4px;
+    }
+  }
+
+  &__item-wrap {
+    margin-top: 4px;
+  }
+
+  &__item {
+    $this: &; // 缓存父选择器，供嵌套内引用同级子元素
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: var(--el-border-radius-base);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background-color: var(--ai-aside-item-hover-bg);
+    }
+
+    &--active {
+      background-color: var(--ai-aside-item-active-bg);
+      border: 1px solid var(--ai-aside-item-active-border);
+
+      #{$this}-title {
+        color: var(--ai-aside-item-active-title-color);
+      }
+    }
+
+    &-info {
       display: flex;
-      flex-direction: row;
       align-items: center;
-
-      .new-conversation-btn {
-        flex: 1;
-        padding: 18px 0;
-
-        .btn-icon {
-          margin-right: 5px;
-        }
-      }
-
-      .collapse-btn {
-        flex-shrink: 0;
-        padding: 18px 12px;
-      }
+      min-width: 0;
+      flex: 1;
     }
 
-    .search-input {
-      margin-top: 20px;
+    &-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--el-border-radius-base);
+      flex-shrink: 0;
     }
 
-    .conversation-list-container {
-      overflow: auto;
-      height: 100%;
+    &-trigger {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
 
-      &::-webkit-scrollbar {
-        display: none;
-      }
-
-      .conversation-group-title {
-        margin-top: 5px;
-        padding-top: 10px;
-
-        .group-title-text {
-          margin: 0 4px;
-        }
-      }
-
-      .conversation-item-container {
-        margin-top: 5px;
-
-        .conversation-item {
-          position: relative;
-          display: flex;
-          flex-direction: row;
-          justify-content: space-between;
-          flex: 1;
-          padding: 0 5px;
-          cursor: pointer;
-          border-radius: 5px;
-          align-items: center;
-          line-height: 30px;
-
-          &:hover {
-            background-color: var(--el-fill-color-light);
-          }
-
-          &.conversation-item-active {
-            background-color: var(--el-color-primary-light-9);
-            border: 1px solid var(--el-color-primary-light-7);
-          }
-
-          .conversation-info {
-            display: flex;
-            flex-direction: row;
-            align-items: center;
-
-            .conversation-avatar {
-              width: 25px;
-              height: 25px;
-              border-radius: 5px;
-              display: flex;
-              flex-direction: row;
-              justify-content: center;
-            }
-
-            .conversation-title {
-              padding: 2px 10px;
-              max-width: 220px;
-              font-size: 14px;
-              font-weight: 400;
-              color: var(--el-text-color-regular);
-              overflow: hidden;
-              white-space: nowrap;
-              text-overflow: ellipsis;
-            }
-          }
-
-          .conversation-actions {
-            position: absolute;
-            right: 2px;
-            display: flex;
-            flex-direction: row;
-            justify-content: center;
-            color: var(--el-text-color-regular);
-            margin-right: 3px;
-
-            .action-btn {
-              margin: 0;
-            }
-          }
-        }
-      }
-
-      .conversation-list-bottom {
-        height: 160px;
-        width: 100%;
+      &.is-hidden {
+        opacity: 0;
+        pointer-events: none;
       }
     }
   }
 
-  .ai-chat-toolbar {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 0 20px;
-    line-height: 35px;
+  &__more-btn {
+    padding: 2px;
+    z-index: 1;
+  }
+
+  &__item-title {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--el-text-color-regular);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  // ========== 底部工具栏 ==========
+  &__toolbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: var(--el-fill-color-extra-light);
-    box-shadow: 0 0 1px 1px var(--el-border-color-lighter);
-    color: var(--el-text-color);
-    // 固定最小宽度，避免收缩时文字挤压
+    height: 36px;
+    padding: 0 20px;
+    margin: 0 -10px;
+    background-color: var(--ai-aside-toolbar-bg);
+    box-shadow: var(--ai-aside-toolbar-shadow);
+    color: var(--el-text-color-regular);
     min-width: 240px;
     overflow: hidden;
+    flex-shrink: 0;
 
-    .toolbar-item {
+    &-item {
       display: flex;
       align-items: center;
-      padding: 0;
-      margin: 0;
       cursor: pointer;
-      color: var(--el-text-color-regular);
       white-space: nowrap;
+      transition: opacity 0.2s ease;
 
-      .toolbar-text {
-        margin-left: 5px;
+      &:hover {
+        opacity: 0.8;
       }
+    }
+
+    &-text {
+      margin-left: 4px;
     }
   }
 }

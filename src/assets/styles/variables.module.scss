@@ -78,6 +78,15 @@ $--color-info: #909399;
   /* splitpanes default-theme 变量 */
   --splitpanes-default-bg: #ffffff;
 
+  /* AI 对话侧边栏 */
+  --ai-aside-bg: #ffffff;
+  --ai-aside-item-hover-bg: var(--el-fill-color-light);
+  --ai-aside-item-active-bg: var(--el-color-primary-light-9);
+  --ai-aside-item-active-border: var(--el-color-primary-light-7);
+  --ai-aside-item-active-title-color: var(--el-text-color-primary);
+  --ai-aside-toolbar-bg: var(--el-fill-color-extra-light);
+  --ai-aside-toolbar-shadow: 0 0 1px 1px var(--el-border-color-lighter);
+
 }
 
 // 暗黑模式变量
@@ -332,14 +341,14 @@ html.dark {
     border-top: 1px solid var(--el-bg-color) !important;
   }
 
-  /* AI对话样式覆盖 */
-  .ai-chat-aside {
-    background-color: var(--blockquote-bg) !important;
-
-    .conversation-item-active .conversation-title {
-      color: var(--el-bg-color-overlay) !important;
-    }
-  }
+  /* AI 对话侧边栏暗色变量 */
+  --ai-aside-bg: var(--el-bg-color);
+  --ai-aside-item-hover-bg: var(--el-bg-color-overlay);
+  --ai-aside-item-active-bg: var(--el-color-primary);
+  --ai-aside-item-active-border: var(--el-color-primary-light-3);
+  --ai-aside-item-active-title-color: #ffffff;
+  --ai-aside-toolbar-bg: var(--el-bg-color);
+  --ai-aside-toolbar-shadow: 0 0 1px 1px var(--el-border-color);
 
   /* 深度思考面板 */
   .assistant-reasoning__header {
