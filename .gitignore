@@ -15,6 +15,7 @@ selenium-debug.log
 .vscode
 .trae
 .qoder
+.claude
 *.suo
 *.ntvs*
 *.njsproj
@@ -24,3 +25,4 @@ selenium-debug.log
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
+CLAUDE.md
