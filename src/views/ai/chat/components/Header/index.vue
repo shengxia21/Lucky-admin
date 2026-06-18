@@ -1,28 +1,50 @@
 <template>
   <el-header class="chat-header">
-    <div class="chat-header-title">
-      {{ chatStore.activeConversation?.title ? chatStore.activeConversation?.title : '对话' }}
-      <span v-if="chatStore.activeMessageList.length">({{ chatStore.activeMessageList.length }})</span>
+    <div class="chat-header__left">
+      <span class="chat-header__title">
+        {{ chatStore.activeConversation?.title || '对话' }}
+      </span>
+      <span v-if="chatStore.activeMessageList.length" class="chat-header__count">
+        {{ chatStore.activeMessageList.length }}
+      </span>
     </div>
-    <div class="chat-header-actions" v-if="chatStore.activeConversation">
-      <el-tooltip content="模型名称" placement="top">
-        <el-tag size="small" type="primary" class="chat-header-tag">{{ chatStore.activeConversation?.modelName }}</el-tag>
-      </el-tooltip>
-      <el-tooltip content="温度参数" placement="top">
-        <el-tag size="small" type="success" class="chat-header-tag">温度: {{ chatStore.activeConversation?.temperature }}</el-tag>
-      </el-tooltip>
-      <el-tooltip content="模型单次回复的最大 Token 数" placement="top">
-        <el-tag size="small" type="warning" class="chat-header-tag">Token: {{ chatStore.activeConversation?.maxTokens }}</el-tag>
-      </el-tooltip>
-      <el-tooltip content="上下文数量" placement="top">
-        <el-tag size="small" type="danger" class="chat-header-tag">上下文: {{ chatStore.activeConversation?.maxContexts }}</el-tag>
-      </el-tooltip>
-      <el-button size="small" class="chat-header-icon-btn" @click="handlerMessageClear">
-        <el-icon class="chat-header-icon"><Delete /></el-icon>
-      </el-button>
-      <el-button size="small" class="chat-header-icon-btn" @click="handleGoTopMessage">
-        <el-icon class="chat-header-icon"><Top /></el-icon>
-      </el-button>
+
+    <div v-if="chatStore.activeConversation" class="chat-header__right">
+      <div class="chat-header__params">
+        <el-tooltip content="模型名称" placement="bottom">
+          <el-tag size="small" type="primary" class="chat-header__tag">
+            {{ chatStore.activeConversation?.modelName }}
+          </el-tag>
+        </el-tooltip>
+        <el-tooltip content="温度参数" placement="bottom">
+          <el-tag size="small" type="success" class="chat-header__tag">
+            温度: {{ chatStore.activeConversation?.temperature }}
+          </el-tag>
+        </el-tooltip>
+        <el-tooltip content="模型单次回复的最大 Token 数" placement="bottom">
+          <el-tag size="small" type="warning" class="chat-header__tag">
+            Token: {{ chatStore.activeConversation?.maxTokens }}
+          </el-tag>
+        </el-tooltip>
+        <el-tooltip content="上下文数量" placement="bottom">
+          <el-tag size="small" type="danger" class="chat-header__tag">
+            上下文: {{ chatStore.activeConversation?.maxContexts }}
+          </el-tag>
+        </el-tooltip>
+      </div>
+
+      <div class="chat-header__actions">
+        <el-tooltip content="清空对话消息" placement="bottom">
+          <el-button size="small" class="chat-header__btn" @click="handlerMessageClear" text>
+            <el-icon><Delete /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="滚动到顶部" placement="bottom-end">
+          <el-button size="small" class="chat-header__btn" @click="handleGoTopMessage" text>
+            <el-icon><Top /></el-icon>
+          </el-button>
+        </el-tooltip>
+      </div>
     </div>
   </el-header>
 </template>
@@ -30,7 +52,6 @@
 <script setup>
 import useChatStore from '@/store/modules/chat'
 import { deleteMyChatMessageByConversationId } from '@/api/ai/chat/message'
-import { Delete, Top } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
@@ -40,7 +61,11 @@ const handlerMessageClear = async () => {
   if (!chatStore.activeConversationId) {
     return
   }
-  await proxy.$modal.confirm('确认清空对话消息？')
+  try {
+    await proxy.$modal.confirm('确认清空对话消息？')
+  } catch {
+    return
+  }
   await deleteMyChatMessageByConversationId(chatStore.activeConversationId)
   chatStore.clearMessageList()
 }
@@ -56,30 +81,71 @@ const handleGoTopMessage = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: var(--el-bg-color-page);
+  gap: 16px;
+  height: auto;
+  padding: 8px 24px 8px 20px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  background-color: var(--el-bg-color);
 
-  &-title {
-    font-size: 18px;
-    font-weight: bold;
+  // 左侧：标题 + 消息数
+  &__left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
-  &-actions {
-    width: 600px;
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    white-space: nowrap;
+  }
+
+  &__count {
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+  }
+
+  // 右侧：参数标签 + 操作按钮
+  &__right {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    overflow: hidden;
+  }
 
-    .chat-header-tag {
-      margin-right: 6px;
-      padding: 11px;
-    }
+  // 参数标签区
+  &__params {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+    overflow: hidden;
+  }
 
-    .chat-header-icon-btn {
-      margin-left: 10px;
-      padding: 10px;
+  &__tag {
+    border-radius: var(--el-border-radius-base);
+    white-space: nowrap;
+  }
 
-      .chat-header-icon {
-        color: var(--el-text-color-placeholder);
-      }
+  // 操作按钮区
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  &__btn {
+    color: var(--el-text-color-placeholder);
+
+    &:hover {
+      color: var(--el-color-primary);
+      background-color: var(--el-fill-color-light);
     }
   }
 }
