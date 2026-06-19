@@ -8,7 +8,7 @@ const useChatStore = defineStore('chat',{
     activeConversation: null,
 
     // 消息列表加载状态
-    activeMessageListLoading: false,
+    messageLoading: false,
 
     // 发送消息输入框相关（全局设置，不区分对话）
     enableThinking: cache.local.getJSON('chat_enableThinking') ?? false,
@@ -167,22 +167,14 @@ const useChatStore = defineStore('chat',{
       if (this.activeConversationId === null) {
         return
       }
-      // 记录开始时间，确保加载动画至少展示 500ms，避免响应过快时一闪而过
-      const startTime = Date.now()
-      const minLoadingDuration = 500
       try {
-        this.activeMessageListLoading = true
+        this.messageLoading = true
         const response = await getMyChatMessageListByConversationId(this.activeConversationId)
         // 保存到缓存
         const state = this.getOrCreateConversationState(this.activeConversationId)
         state.messageList = response.data
       } finally {
-        // 计算已耗时，若不足最小加载时长则等待补足
-        const elapsed = Date.now() - startTime
-        if (elapsed < minLoadingDuration) {
-          await new Promise((resolve) => setTimeout(resolve, minLoadingDuration - elapsed))
-        }
-        this.activeMessageListLoading = false
+        this.messageLoading = false
       }
     },
     // 发送消息

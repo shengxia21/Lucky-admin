@@ -92,12 +92,12 @@ const handleShiftEnter = (event) => {
 /** 处理发送按钮点击 */
 const handleSendByButton = () => {
   const content = chatStore.currentPrompt?.trim()
-  if (content.length < 1) {
-    proxy.$modal.msgError('发送失败，原因：内容为空！')
+  if (chatStore.activeConversationId == null) {
+    proxy.$modal.msgError('还没创建或选择对话，不能发送!')
     return
   }
-  if (chatStore.activeConversationId == null) {
-    proxy.$modal.msgError('还没创建对话，不能发送!')
+  if (content.length < 1) {
+    proxy.$modal.msgError('发送失败，原因：内容为空！')
     return
   }
   chatStore.sendMessage(content)

@@ -2,7 +2,7 @@
   <el-header class="chat-header">
     <div class="chat-header-left">
       <span class="chat-header-title">
-        {{ chatStore.activeConversation?.title || '对话' }}
+        {{ chatStore.activeConversation?.title || '欢迎使用Lucky-AI' }}
       </span>
       <span v-if="chatStore.activeMessageList.length" class="chat-header-count">
         {{ chatStore.activeMessageList.length }}
