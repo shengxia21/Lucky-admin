@@ -1,65 +1,118 @@
 <template>
-  <el-card
-    class="image-list-container"
-    :body-style="{ height: '100%', position: 'relative' }"
-    shadow="never"
-  >
-    <template #header>
-      <div class="card-header">
-        <span>绘画任务</span>
-        <el-button @click="handleViewPublic">绘画作品</el-button>
-      </div>
-    </template>
-
+  <div class="image-main">
     <!-- 图片列表 -->
-    <div class="image-grid" v-loading="loading">
-      <image-card
+    <div class="image-main-list" v-loading="loading">
+      <div
         v-for="image in imageList"
         :key="image.id"
-        :detail="image"
-        @onDeleteSuccess="getImageList"
-        @onRegeneration="handleRegeneration"
-      />
+        class="image-main-card"
+      >
+        <!-- 状态 + 操作栏 -->
+        <div class="image-main-card-header">
+          <div class="image-main-card-status">
+            <el-tag v-if="image?.status === AiImageStatusEnum.IN_PROGRESS">
+              生成中
+            </el-tag>
+            <el-tag v-else-if="image?.status === AiImageStatusEnum.SUCCESS" type="success">
+              已完成
+            </el-tag>
+            <el-tag v-else-if="image?.status === AiImageStatusEnum.FAIL" type="danger">
+              异常
+            </el-tag>
+          </div>
+
+          <div class="image-main-card-actions">
+            <el-button text :icon="Download" @click="handleCardAction('download', image)" />
+            <el-button text :icon="RefreshRight" @click="handleCardAction('regeneration', image)" />
+            <el-button text :icon="Delete" @click="handleCardAction('delete', image)" />
+            <el-button text :icon="More" @click="handleCardAction('more', image)" />
+          </div>
+        </div>
+
+        <!-- 图片预览 -->
+        <div class="image-main-card-body" v-loading="image.status === AiImageStatusEnum.IN_PROGRESS">
+          <image-preview
+            v-if="image?.status !== AiImageStatusEnum.FAIL"
+            :src="image.picUrl"
+            width="100%"
+            height="100%"
+          />
+          <div v-else class="image-main-card-error">
+            {{ image?.errorMessage }}
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="pagination-div">
+    <!-- 分页 -->
+    <div class="image-main-footer">
       <pagination
-        v-show="total>0"
+        v-show="total > 0"
         :total="total"
         v-model:page="queryParams.pageNum"
         v-model:limit="queryParams.pageSize"
         @pagination="getImageList"
       />
     </div>
-  </el-card>
+
+    <!-- 图片详情的抽屉 -->
+    <el-drawer v-model="showDrawer" title="图片详细" @close="handleDrawerClose">
+      <div v-loading="detailLoading">
+        <div class="image-main-detail-preview">
+          <image-preview :src="detailData.picUrl" width="100%" height="100%" />
+        </div>
+        <el-descriptions title="基础信息" :column="1" :label-width="100" border>
+          <el-descriptions-item label="提交时间">
+            {{ parseTime(detailData.createTime) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="生成时间">
+            {{ parseTime(detailData.finishTime) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="模型">
+            {{ detailData.model }}({{ detailData.height }}x{{ detailData.width }})
+          </el-descriptions-item>
+          <el-descriptions-item label="提示词">
+            <div class="image-main-detail-text">{{ detailData.prompt }}</div>
+          </el-descriptions-item>
+          <el-descriptions-item label="图片地址">
+            <div class="image-main-detail-url">{{ detailData.picUrl }}</div>
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+    </el-drawer>
+  </div>
 </template>
 
 <script setup>
-import { getMyImageList, getMyImageListByIds } from '@/api/ai/image'
-import { AiImageStatusEnum } from '@/utils/constants/aiConstant'
-import ImageCard from './ImageCard.vue'
+import { getMyImageList, getMyImageListByIds, getMyImage, deleteMyImage } from '@/api/ai/image'
+import { AiImageStatusEnum } from '@/utils/aiConstant'
+import { Delete, Download, More, RefreshRight } from '@element-plus/icons-vue'
+
+const { proxy } = getCurrentInstance()
 
 const total = ref(0)
 const imageList = ref([])
 const loading = ref(false)
-// 图片轮询相关的参数（正在生成中的）
-const inProgressImageMap = ref({}) // 监听的 image 映射，一般是生成中（需要轮询），key 为 image 编号，value 为 image
-const inProgressTimer = ref() // 生成中的 image 定时器，轮询生成进展
+const inProgressImageMap = ref({})
+const inProgressTimer = ref()
 
 const queryParams = reactive({
   pageNum: 1,
   pageSize: 10
 })
 
-// 获取图片列表
+// 图片详情相关
+const showDrawer = ref(false)
+const detailData = ref({})
+const detailLoading = ref(false)
+
 const getImageList = async () => {
   try {
-    // 1. 加载图片列表
     loading.value = true
     const response = await getMyImageList(queryParams)
     imageList.value = response.rows
     total.value = response.total
-    // 2. 计算需要轮询的图片
+
     const waitImages = {}
     imageList.value.forEach((item) => {
       if (item.status === AiImageStatusEnum.IN_PROGRESS) {
@@ -67,24 +120,21 @@ const getImageList = async () => {
       }
     })
     inProgressImageMap.value = waitImages
-    // 3. 启动轮询
+
     if (Object.keys(waitImages).length > 0) {
       startPolling()
     }
   } finally {
-    // 关闭正在"加载中"的 Loading
     loading.value = false
   }
 }
 
-// 启动轮询
 const startPolling = () => {
   if (!inProgressTimer.value) {
     inProgressTimer.value = setInterval(refreshWatchImages, 1000 * 5)
   }
 }
 
-// 停止轮询
 const stopPolling = () => {
   if (inProgressTimer.value) {
     clearInterval(inProgressTimer.value)
@@ -92,11 +142,9 @@ const stopPolling = () => {
   }
 }
 
-// 轮询生成中的 image 列表
 const refreshWatchImages = async () => {
   const imageIds = Object.keys(inProgressImageMap.value).map(Number)
   if (imageIds.length === 0) {
-    // 没有正在生成中的图片，轮询结束
     stopPolling()
     return
   }
@@ -109,27 +157,56 @@ const refreshWatchImages = async () => {
     } else {
       const index = imageList.value.findIndex((oldImage) => image.id === oldImage.id)
       if (index >= 0) {
-        // 更新 imageList
         imageList.value[index] = image
       }
     }
   })
   inProgressImageMap.value = newWatchImages
 
-  // 避免重复轮询，提前结束
   if (Object.keys(newWatchImages).length === 0) {
     stopPolling()
   }
 }
 
-// 处理查看公共图片
-const handleViewPublic = () => {
-  console.log('handleViewPublic')
+const handleRegeneration = () => {
+  proxy.$modal.msg('该功能还在开发中，请耐心等待')
 }
 
-// 处理重新生成
-const handleRegeneration = (imageDetail) => {
-  console.log('handleRegeneration', imageDetail)
+const handleCardAction = (type, imageDetail) => {
+  if (type === 'more') {
+    showDrawer.value = true
+    getImageDetail(imageDetail.id)
+  } else if (type === 'delete') {
+    proxy.$modal.confirm('是否删除照片?').then(() => {
+      return deleteMyImage(imageDetail.id)
+    }).then(() => {
+      proxy.$modal.msgSuccess('删除成功')
+      getImageList()
+    }).catch(() => {})
+  } else if (type === 'download') {
+    if (imageDetail.status === AiImageStatusEnum.IN_PROGRESS) {
+      proxy.$modal.msgError('照片还未生成完成，无法下载')
+      return
+    }
+    if (imageDetail.status === AiImageStatusEnum.FAIL) {
+      proxy.$modal.msgError('照片生成失败，无法下载')
+      return
+    }
+    proxy.$download.resource(imageDetail.picUrl)
+  } else if (type === 'regeneration') {
+    handleRegeneration(imageDetail)
+  }
+}
+
+const getImageDetail = async (imageId) => {
+  detailLoading.value = true
+  const { data } = await getMyImage(imageId)
+  detailData.value = data
+  detailLoading.value = false
+}
+
+const handleDrawerClose = () => {
+  showDrawer.value = false
 }
 
 defineExpose({ getImageList })
@@ -139,47 +216,98 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  // 组件卸载时，清除定时器
   stopPolling()
 })
 </script>
 
 <style lang="scss" scoped>
-.image-list-container {
+.image-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: 100%;
+  background-color: var(--el-bg-color-page);
 
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .image-grid {
+  .image-main-list {
     display: flex;
     flex-wrap: wrap;
-    height: 100%;
+    align-content: flex-start;
+    gap: 1rem;
+    flex: 1;
     overflow: auto;
-    padding: 0.5rem;
-    padding-bottom: 140px;
+    padding: 1rem;
+    padding-bottom: 80px;
+  }
 
-    & > div {
-      margin-right: 1rem;
-      margin-bottom: 1rem;
+  .image-main-card {
+    width: 20rem;
+    height: 23.5rem;
+    padding: 1rem;
+    border-radius: var(--el-border-radius-base);
+    background-color: var(--el-bg-color);
+    border: 1px solid var(--el-border-color);
+    transition: box-shadow 0.2s;
+
+    &:hover {
+      box-shadow: var(--el-box-shadow-light);
+    }
+
+    .image-main-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .image-main-card-actions {
+        display: flex;
+
+        .el-button {
+          padding: 6px;
+          margin: 0;
+        }
+      }
+    }
+
+    .image-main-card-body {
+      margin-top: 1rem;
+      height: 280px;
+      border-radius: var(--el-border-radius-base);
+      overflow: hidden;
+      background-color: var(--el-bg-color-page);
+    }
+
+    .image-main-card-error {
+      color: var(--el-color-danger);
+      margin-top: 0.5rem;
+      font-size: 0.875rem;
+      word-break: break-all;
     }
   }
 
-  .pagination-div {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    padding-bottom: 23px;
-    height: 50px;
-    width: 100%;
-    z-index: 999;
-    background-color: white;
+  .image-main-footer {
     display: flex;
+    align-items: center;
     justify-content: center;
+    padding-bottom: 15px;
+    width: 100%;
+    flex-shrink: 0;
+    background-color: var(--el-bg-color);
+  }
+
+  .image-main-detail-preview {
+    margin-bottom: 1.25rem;
+    height: 25rem;
+    border-radius: var(--el-border-radius-base);
+    overflow: hidden;
+  }
+
+  .image-main-detail-text {
+    word-break: break-word;
+  }
+
+  .image-main-detail-url {
+    word-break: break-all;
+    font-size: 0.75rem;
   }
 }
 </style>

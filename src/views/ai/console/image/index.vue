@@ -142,7 +142,7 @@
 <script setup name="ImageManager">
 import { listImage, updateImage, delImage } from "@/api/ai/console/image"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
-import { AiImageStatusEnum } from '@/utils/constants/aiConstant'
+import { AiImageStatusEnum } from '@/utils/aiConstant'
 
 const { proxy } = getCurrentInstance()
 const { ai_image_status, ai_platform, boolean_string } = useDict('ai_image_status', 'ai_platform', 'boolean_string')

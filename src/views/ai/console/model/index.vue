@@ -203,7 +203,7 @@
 <script setup name="Model">
 import { listModel, getModel, delModel, addModel, updateModel } from "@/api/ai/console/model"
 import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
-import { AiModelTypeEnum } from '@/utils/constants/aiConstant'
+import { AiModelTypeEnum } from '@/utils/aiConstant'
 
 const { proxy } = getCurrentInstance()
 const { ai_model_type, ai_platform, sys_normal_disable } = useDict('ai_model_type', 'ai_platform', 'sys_normal_disable')

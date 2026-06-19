@@ -1,22 +1,25 @@
 <template>
   <div class="image-page">
-    <div class="left-sidebar">
-      <image-aside ref="commonRef" @onDrawComplete="handleDrawComplete" />
+    <div class="image-page-sidebar">
+      <image-aside ref="asideRef" @onDrawComplete="handleDrawComplete" />
     </div>
-    <div class="main-content">
+    <div class="image-page-content">
+      <!-- 顶部导航 -->
+      <image-header class="image-page-header" />
       <image-main ref="imageMainRef" />
     </div>
   </div>
 </template>
 
 <script setup name="Image">
+import ImageHeader from './components/Header/index.vue'
 import ImageAside from './components/Aside/index.vue'
 import ImageMain from './components/Main/index.vue'
 
-const imageAsideRef = ref()
+const asideRef = ref()
 const imageMainRef = ref()
 
-/** 生成图片完成后,刷新图片列表 */
+/** 生成图片完成后，刷新图片列表 */
 const handleDrawComplete = () => {
   imageMainRef.value.getImageList()
 }
@@ -27,14 +30,23 @@ const handleDrawComplete = () => {
   display: flex;
   width: 100%;
   height: 100%;
+  background-color: var(--el-bg-color-page);
 
-  .left-sidebar {
+  .image-page-sidebar {
     width: 390px;
+    flex-shrink: 0;
+    background-color: var(--el-bg-color);
   }
 
-  .main-content {
+  .image-page-content {
+    display: flex;
+    flex-direction: column;
     flex: 1;
-    background-color: white;
+    overflow: hidden;
+
+    .image-page-header {
+      flex-shrink: 0;
+    }
   }
 }
 </style>
