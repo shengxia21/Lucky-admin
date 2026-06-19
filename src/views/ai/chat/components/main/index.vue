@@ -2,26 +2,10 @@
   <el-main class="chat-main">
     <div class="chat-main-body">
       <div ref="messageContainer" class="chat-main-body-scroll">
-        <el-skeleton :loading="chatStore.messageLoading" animated :throttle="100">
-          <template #template>
-            <div class="chat-main-loading">
-              <el-skeleton-item variant="text" class="chat-main-loading-short" />
-              <el-skeleton-item
-                v-for="i in skeletonRows"
-                :key="i"
-                variant="text"
-                class="chat-main-loading-row"
-              />
-              <el-skeleton-item variant="text" class="chat-main-loading-medium" />
-            </div>
-          </template>
-          <template #default>
-            <div v-for="(item, index) in chatStore.messageList" :key="index" class="chat-main-message">
-              <assistant-message v-if="item.type !== 'user'" :item="item" />
-              <user-message v-else :item="item" />
-            </div>
-          </template>
-        </el-skeleton>
+        <div v-for="(item, index) in chatStore.messageList" :key="index" class="chat-main-message">
+          <assistant-message v-if="item.type !== 'user'" :item="item" />
+          <user-message v-else :item="item" />
+        </div>
       </div>
       <!-- 回到底部 -->
       <transition name="el-fade-in">
@@ -42,17 +26,6 @@ import { ArrowDownBold } from '@element-plus/icons-vue'
 const chatStore = useChatStore()
 const messageContainer = ref(null)
 const isScrolling = ref(false)
-const skeletonRows = ref(10)
-
-/** 计算 skeleton 行数以铺满容器 */
-const calcSkeletonRows = () => {
-  if (messageContainer.value) {
-    const height = messageContainer.value.clientHeight
-    const rowHeight = 40
-    const rows = Math.floor(height / rowHeight)
-    skeletonRows.value = Math.max(1, rows - 1)
-  }
-}
 
 /** 回到顶部 */
 const handleGoTop = () => {
@@ -85,7 +58,6 @@ const handleScroll = () => {
 }
 
 onMounted(() => {
-  nextTick(calcSkeletonRows)
   messageContainer.value?.addEventListener('scroll', handleScroll)
   chatStore.setScrollTopCallback(() => handleGoTop())
   chatStore.setScrollBottomCallback((isIgnore) => scrollToBottom(isIgnore))
@@ -115,27 +87,6 @@ onMounted(() => {
       .chat-main-message {
         display: flex;
         flex-direction: column;
-      }
-
-      .chat-main-loading {
-        padding: 30px 15px;
-
-        .chat-main-loading-short {
-          width: 25%;
-          height: 16px;
-          margin-bottom: 14px;
-        }
-
-        .chat-main-loading-row {
-          width: 100%;
-          height: 16px;
-          margin-bottom: 12px;
-        }
-
-        .chat-main-loading-medium {
-          width: 55%;
-          height: 16px;
-        }
       }
     }
 
