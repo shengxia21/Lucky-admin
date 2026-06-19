@@ -22,10 +22,18 @@
           </div>
 
           <div class="image-main-card-actions">
-            <el-button text :icon="Download" @click="handleCardAction('download', image)" />
-            <el-button text :icon="RefreshRight" @click="handleCardAction('regeneration', image)" />
-            <el-button text :icon="Delete" @click="handleCardAction('delete', image)" />
-            <el-button text :icon="More" @click="handleCardAction('more', image)" />
+            <el-tooltip content="下载" placement="top">
+              <el-button text :icon="Download" @click="handleCardAction('download', image)" />
+            </el-tooltip>
+            <el-tooltip content="重新生成" placement="top">
+              <el-button text :icon="RefreshRight" @click="handleCardAction('regeneration', image)" />
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button text :icon="Delete" @click="handleCardAction('delete', image)" />
+            </el-tooltip>
+            <el-tooltip content="详情" placement="top">
+              <el-button text :icon="More" @click="handleCardAction('more', image)" />
+            </el-tooltip>
           </div>
         </div>
 
