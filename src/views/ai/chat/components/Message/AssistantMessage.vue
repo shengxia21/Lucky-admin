@@ -26,9 +26,8 @@
             <el-icon size="17"><DocumentCopy /></el-icon>
           </el-button>
         </el-tooltip>
-        <el-tooltip content="删除" placement="top">
+        <el-tooltip v-if="props.item.id > 0" content="删除" placement="top">
           <el-button
-            v-if="props.item.id > 0"
             class="chat-message-action-btn"
             link
             @click="onDelete(props.item.id)"
