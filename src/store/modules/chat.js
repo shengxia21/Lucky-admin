@@ -4,11 +4,7 @@ import cache from '@/plugins/cache'
 const useChatStore = defineStore('chat',{
   state: () => ({
     // 对话相关
-    activeConversationId: null,
     activeConversation: null,
-
-    // 消息列表加载状态
-    messageLoading: false,
 
     // 发送消息输入框相关（全局设置，不区分对话）
     enableThinking: cache.local.getJSON('chat_enableThinking') ?? false,
@@ -23,6 +19,9 @@ const useChatStore = defineStore('chat',{
     conversationStates: {}
   }),
   getters: {
+    // 从 activeConversation 中派生当前对话 ID
+    activeConversationId: (state) => state.activeConversation?.id ?? null,
+    // 消息列表（含 systemMessage 兜底）
     messageList: (state) => {
       const activeState = state.activeConversationId ? state.conversationStates[state.activeConversationId] : null
       if (activeState?.messageList?.length > 0) {
@@ -119,7 +118,6 @@ const useChatStore = defineStore('chat',{
     },
     // 设置选中的对话
     setActiveConversation(conversation) {
-      this.activeConversationId = conversation?.id || null
       this.activeConversation = conversation || null
     },
     // 清空选中的对话
@@ -131,7 +129,6 @@ const useChatStore = defineStore('chat',{
         }
         delete this.conversationStates[this.activeConversationId]
       }
-      this.activeConversationId = null
       this.activeConversation = null
     },
     /** 移除指定对话的缓存状态 */
@@ -175,15 +172,10 @@ const useChatStore = defineStore('chat',{
       if (this.activeConversationId === null) {
         return
       }
-      try {
-        this.messageLoading = true
-        const response = await getMyChatMessageListByConversationId(this.activeConversationId)
-        // 保存到缓存
-        const state = this.getOrCreateConversationState(this.activeConversationId)
-        state.messageList = response.data
-      } finally {
-        this.messageLoading = false
-      }
+      const response = await getMyChatMessageListByConversationId(this.activeConversationId)
+      // 保存到缓存
+      const state = this.getOrCreateConversationState(this.activeConversationId)
+      state.messageList = response.data
     },
     // 发送消息
     async sendMessage(content) {
