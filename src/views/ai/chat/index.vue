@@ -21,14 +21,19 @@
         </div>
       </transition>
 
-      <!-- header：对话详情头 -->
-      <chat-header />
+      <!-- 无会话时：展示欢迎页 -->
+      <chat-welcome v-if="!activeConversationId" />
 
-      <!-- main：消息列表 -->
-      <chat-main />
+      <template v-else>
+        <!-- header：对话详情头 -->
+        <chat-header />
 
-      <!-- footer：消息发送区域 -->
-      <chat-footer />
+        <!-- main：消息列表 -->
+        <chat-main />
+
+        <!-- footer：消息发送区域 -->
+        <chat-footer />
+      </template>
     </div>
   </el-container>
 </template>
@@ -38,9 +43,14 @@ import ChatAside from './components/Aside/index.vue'
 import ChatHeader from './components/Header/index.vue'
 import ChatMain from './components/Main/index.vue'
 import ChatFooter from './components/Footer/index.vue'
+import ChatWelcome from './components/Welcome/index.vue'
 import useSettingStore from '@/store/modules/settings'
+import useChatStore from '@/store/modules/chat'
 
 const settingStore = useSettingStore()
+const chatStore = useChatStore()
+
+const { activeConversationId } = storeToRefs(chatStore)
 
 // 是否收起对话列表（true 收起，false 展开）
 const collapsed = ref(false)

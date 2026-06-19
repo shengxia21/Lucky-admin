@@ -39,7 +39,15 @@ const useChatStore = defineStore('chat',{
           }
         ]
       }
-      return []
+      // 没有消息也没有 systemMessage 时，返回欢迎语
+      return [
+        {
+          id: 0,
+          type: 'system',
+          content: '你好！我是 Lucky-AI 助手，有什么问题尽管问我，我会尽力为你解答。',
+          createTime: new Date()
+        }
+      ]
     },
     // 纯消息列表（不含 systemMessage 兜底），供 Header 计数使用
     activeMessageList: (state) => {
