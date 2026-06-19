@@ -1,14 +1,14 @@
 <template>
   <div class="message-list">
-    <div ref="messageContainer" class="message-list__container">
-      <div v-for="(item, index) in chatStore.messageList" :key="index" class="message-list__item">
+    <div ref="messageContainer" class="message-list-container">
+      <div v-for="(item, index) in chatStore.messageList" :key="index" class="message-list-item">
         <assistant-message v-if="item.type !== 'user'" :item="item" />
         <user-message v-else :item="item" />
       </div>
     </div>
     <!-- 回到底部 -->
     <transition name="el-fade-in">
-      <div v-if="isScrolling" class="message-list__back-bottom" @click="handleGoBottom">
+      <div v-if="isScrolling" class="message-list-back-bottom" @click="handleGoBottom">
         <el-button :icon="ArrowDownBold" circle />
       </div>
     </transition>
@@ -68,19 +68,19 @@ onMounted(() => {
   height: 100%;
   overflow: hidden;
 
-  &__container {
+  .message-list-container {
     height: 100%;
     overflow-y: auto;
     padding: 0 20px;
+
+    .message-list-item {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
   }
 
-  &__item {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  &__back-bottom {
+  .message-list-back-bottom {
     position: absolute;
     z-index: 10;
     bottom: 5px;

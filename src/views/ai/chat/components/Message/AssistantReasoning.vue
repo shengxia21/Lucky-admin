@@ -1,16 +1,16 @@
 <template>
   <div v-if="shouldShowComponent" class="assistant-reasoning">
     <!-- 推理过程标题栏 -->
-    <div class="assistant-reasoning__header" @click="toggleExpanded">
-      <div class="assistant-reasoning__header-left">
-        <el-icon :size="16" class="assistant-reasoning__icon">
+    <div class="assistant-reasoning-header" @click="toggleExpanded">
+      <div class="assistant-reasoning-header-left">
+        <el-icon :size="16" class="assistant-reasoning-icon">
           <ChatDotSquare />
         </el-icon>
-        <span class="assistant-reasoning__title">{{ titleText }}</span>
+        <span class="assistant-reasoning-title">{{ titleText }}</span>
       </div>
       <el-icon
         :size="14"
-        class="assistant-reasoning__arrow"
+        class="assistant-reasoning-arrow"
         :class="{ 'is-expanded': isExpanded }"
       >
         <ArrowDown />
@@ -19,9 +19,9 @@
 
     <!-- 推理内容区域 -->
     <el-collapse-transition>
-      <div v-show="isExpanded" class="assistant-reasoning__content">
+      <div v-show="isExpanded" class="assistant-reasoning-content">
         <markdown-it
-          class="assistant-reasoning__markdown"
+          class="assistant-reasoning-markdown"
           :content="reasoningContent"
         />
       </div>
@@ -69,8 +69,7 @@ const toggleExpanded = () => {
   margin-top: 8px;
   margin-bottom: 12px;
 
-  // 标题栏
-  &__header {
+  .assistant-reasoning-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -94,47 +93,45 @@ const toggleExpanded = () => {
         var(--el-color-primary-light-7)
       );
     }
-  }
 
-  &__header-left {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+    .assistant-reasoning-header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
 
-  &__icon {
-    color: var(--el-color-primary);
-  }
+      .assistant-reasoning-icon {
+        color: var(--el-color-primary);
+      }
 
-  &__title {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--el-text-color-regular);
-  }
+      .assistant-reasoning-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--el-text-color-regular);
+      }
+    }
 
-  // 箭头
-  &__arrow {
-    color: var(--el-text-color-secondary);
-    transition: transform 0.25s ease;
+    .assistant-reasoning-arrow {
+      color: var(--el-text-color-secondary);
+      transition: transform 0.25s ease;
 
-    &.is-expanded {
-      transform: rotate(180deg);
+      &.is-expanded {
+        transform: rotate(180deg);
+      }
     }
   }
 
-  // 内容区
-  &__content {
+  .assistant-reasoning-content {
     padding: 4px 10px;
     background-color: var(--el-bg-color-overlay);
     border: 1px solid var(--el-border-color-lighter);
     border-top: 0;
     border-radius: 0 0 8px 8px;
-  }
 
-  &__markdown {
-    color: var(--el-text-color-regular);
-    font-size: 14px;
-    line-height: 1.6;
+    .assistant-reasoning-markdown {
+      color: var(--el-text-color-regular);
+      font-size: 14px;
+      line-height: 1.6;
+    }
   }
 }
 </style>

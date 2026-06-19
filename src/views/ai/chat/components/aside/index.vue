@@ -1,13 +1,13 @@
 <template>
   <el-aside class="ai-chat-aside" :class="{ 'is-collapsed': collapsed }">
     <!-- 头部：新建对话 + 收起 -->
-    <div class="ai-chat-aside__header">
-      <el-button class="ai-chat-aside__new-btn" type="primary" @click="createConversation">
+    <div class="ai-chat-aside-header">
+      <el-button class="ai-chat-aside-new-btn" type="primary" @click="createConversation">
         <el-icon><Plus /></el-icon>
         <span>新建对话</span>
       </el-button>
       <el-tooltip content="收起对话列表" placement="bottom">
-        <el-button class="ai-chat-aside__collapse-btn" @click="handleCollapse">
+        <el-button class="ai-chat-aside-collapse-btn" @click="handleCollapse">
           <el-icon><Fold /></el-icon>
         </el-button>
       </el-tooltip>
@@ -17,7 +17,7 @@
     <el-input
       v-model="searchName"
       size="large"
-      class="ai-chat-aside__search"
+      class="ai-chat-aside-search"
       placeholder="搜索历史记录"
       @keyup="searchConversation"
     >
@@ -27,36 +27,36 @@
     </el-input>
 
     <!-- 对话列表 -->
-    <div class="ai-chat-aside__list" v-loading="loading">
+    <div class="ai-chat-aside-list" v-loading="loading">
       <div v-for="conversationKey in Object.keys(conversationMap)" :key="conversationKey">
-        <div class="ai-chat-aside__group" v-if="conversationMap[conversationKey].length">
-          <el-text class="ai-chat-aside__group-text" size="small" tag="b">
+        <div class="ai-chat-aside-group" v-if="conversationMap[conversationKey].length">
+          <el-text class="ai-chat-aside-group-text" size="small" tag="b">
             {{ conversationKey }}
           </el-text>
         </div>
         <div
           v-for="conversation in conversationMap[conversationKey]"
           :key="conversation.id"
-          class="ai-chat-aside__item-wrap"
+          class="ai-chat-aside-item-wrap"
           @click="handleConversationClick(conversation.id)"
           @mouseover="hoverConversationId = conversation.id"
           @mouseout="hoverConversationId = ''"
         >
           <div
-            class="ai-chat-aside__item"
-            :class="{ 'ai-chat-aside__item--active': conversation.id == chatStore.activeConversationId }"
+            class="ai-chat-aside-item"
+            :class="{ 'ai-chat-aside-item--active': conversation.id == chatStore.activeConversationId }"
           >
-            <div class="ai-chat-aside__item-info">
-              <img class="ai-chat-aside__item-avatar" :src="conversation.roleAvatar" />
-              <span class="ai-chat-aside__item-title">
+            <div class="ai-chat-aside-item-info">
+              <img class="ai-chat-aside-item-avatar" :src="conversation.roleAvatar" />
+              <span class="ai-chat-aside-item-title">
                 {{ conversation.title }}
               </span>
               <div
-                class="ai-chat-aside__item-trigger"
+                class="ai-chat-aside-item-trigger"
                 :class="{ 'is-hidden': hoverConversationId !== conversation.id }"
               >
-                <el-dropdown trigger="click" placement="bottom-end" popper-class="ai-chat-aside__popper" @command="(cmd) => handleItemCommand(cmd, conversation)">
-                  <el-button class="ai-chat-aside__more-btn" link @click.stop>
+                <el-dropdown trigger="click" placement="bottom-end" popper-class="ai-chat-aside-popper" @command="(cmd) => handleItemCommand(cmd, conversation)">
+                  <el-button class="ai-chat-aside-more-btn" link @click.stop>
                     <el-icon><MoreFilled /></el-icon>
                   </el-button>
                   <template #dropdown>
@@ -84,14 +84,14 @@
     </div>
 
     <!-- 底部工具栏 -->
-    <div class="ai-chat-aside__toolbar" v-if="conversationList.length > 0">
-      <div class="ai-chat-aside__toolbar-item" @click="handleRoleRepository">
+    <div class="ai-chat-aside-toolbar" v-if="conversationList.length > 0">
+      <div class="ai-chat-aside-toolbar-item" @click="handleRoleRepository">
         <el-icon><User /></el-icon>
-        <el-text class="ai-chat-aside__toolbar-text" size="small">角色仓库</el-text>
+        <el-text class="ai-chat-aside-toolbar-text" size="small">角色仓库</el-text>
       </div>
-      <div class="ai-chat-aside__toolbar-item" @click="handleClearConversation">
+      <div class="ai-chat-aside-toolbar-item" @click="handleClearConversation">
         <el-icon><Delete /></el-icon>
-        <el-text class="ai-chat-aside__toolbar-text" size="small">清空未置顶对话</el-text>
+        <el-text class="ai-chat-aside-toolbar-text" size="small">清空未置顶对话</el-text>
       </div>
     </div>
 
@@ -364,7 +364,6 @@ onMounted(async () => {
 
 <style lang="scss" scoped>
 .ai-chat-aside {
-  // 布局
   display: flex;
   flex-direction: column;
   width: 260px;
@@ -372,7 +371,6 @@ onMounted(async () => {
   padding: 10px 10px 0;
   overflow: hidden;
   background-color: var(--ai-aside-bg);
-  // 展开/收起过渡
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -382,37 +380,37 @@ onMounted(async () => {
   }
 
   // ========== 头部 ==========
-  &__header {
+  .ai-chat-aside-header {
     display: flex;
     align-items: center;
     gap: 4px;
     min-width: 240px;
     overflow: hidden;
-  }
 
-  &__new-btn {
-    flex: 1;
-    padding: 18px 0;
+    .ai-chat-aside-new-btn {
+      flex: 1;
+      padding: 18px 0;
 
-    .el-icon {
-      margin-right: 4px;
+      .el-icon {
+        margin-right: 4px;
+      }
+    }
+
+    .ai-chat-aside-collapse-btn {
+      flex-shrink: 0;
+      padding: 18px 12px;
     }
   }
 
-  &__collapse-btn {
-    flex-shrink: 0;
-    padding: 18px 12px;
-  }
-
   // ========== 搜索 ==========
-  &__search {
+  .ai-chat-aside-search {
     margin-top: 12px;
     min-width: 240px;
     overflow: hidden;
   }
 
   // ========== 对话列表 ==========
-  &__list {
+  .ai-chat-aside-list {
     flex: 1;
     min-width: 240px;
     overflow-y: auto;
@@ -421,92 +419,93 @@ onMounted(async () => {
     &::-webkit-scrollbar {
       display: none;
     }
-  }
 
-  &__group {
-    padding-top: 10px;
-    margin-top: 4px;
+    .ai-chat-aside-group {
+      padding-top: 10px;
+      margin-top: 4px;
 
-    &-text {
-      margin: 0 4px;
-    }
-  }
-
-  &__item-wrap {
-    margin-top: 4px;
-  }
-
-  &__item {
-    $this: &; // 缓存父选择器，供嵌套内引用同级子元素
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 36px;
-    padding: 0 8px;
-    border-radius: var(--el-border-radius-base);
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-
-    &:hover {
-      background-color: var(--ai-aside-item-hover-bg);
-    }
-
-    &--active {
-      background-color: var(--ai-aside-item-active-bg);
-      border: 1px solid var(--ai-aside-item-active-border);
-
-      #{$this}-title {
-        color: var(--ai-aside-item-active-title-color);
+      .ai-chat-aside-group-text {
+        margin: 0 4px;
       }
     }
 
-    &-info {
-      display: flex;
-      align-items: center;
-      min-width: 0;
-      flex: 1;
-    }
+    .ai-chat-aside-item-wrap {
+      margin-top: 4px;
 
-    &-avatar {
-      width: 24px;
-      height: 24px;
-      border-radius: var(--el-border-radius-base);
-      flex-shrink: 0;
-    }
+      .ai-chat-aside-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 36px;
+        padding: 0 8px;
+        border-radius: var(--el-border-radius-base);
+        cursor: pointer;
+        transition: background-color 0.2s ease;
 
-    &-trigger {
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-      transition: opacity 0.15s ease;
+        &:hover {
+          background-color: var(--ai-aside-item-hover-bg);
+        }
 
-      &.is-hidden {
-        opacity: 0;
-        pointer-events: none;
+        &.ai-chat-aside-item--active {
+          background-color: var(--ai-aside-item-active-bg);
+          border: 1px solid var(--ai-aside-item-active-border);
+
+          .ai-chat-aside-item-info {
+            .ai-chat-aside-item-title {
+              color: var(--ai-aside-item-active-title-color);
+            }
+          }
+        }
+
+        .ai-chat-aside-item-info {
+          display: flex;
+          align-items: center;
+          min-width: 0;
+          flex: 1;
+
+          .ai-chat-aside-item-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: var(--el-border-radius-base);
+            flex-shrink: 0;
+          }
+
+          .ai-chat-aside-item-title {
+            flex: 1;
+            min-width: 0;
+            padding: 0 8px;
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--el-text-color-regular);
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+          }
+
+          .ai-chat-aside-item-trigger {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            transition: opacity 0.15s ease;
+
+            &.is-hidden {
+              opacity: 0;
+              pointer-events: none;
+            }
+
+            .ai-chat-aside-more-btn {
+              padding: 2px;
+              z-index: 1;
+            }
+          }
+        }
       }
     }
-  }
-
-  &__more-btn {
-    padding: 2px;
-    z-index: 1;
-  }
-
-  &__item-title {
-    flex: 1;
-    min-width: 0;
-    padding: 0 8px;
-    font-size: 14px;
-    font-weight: 400;
-    color: var(--el-text-color-regular);
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
 
   // ========== 底部工具栏 ==========
-  &__toolbar {
+  .ai-chat-aside-toolbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -520,7 +519,7 @@ onMounted(async () => {
     overflow: hidden;
     flex-shrink: 0;
 
-    &-item {
+    .ai-chat-aside-toolbar-item {
       display: flex;
       align-items: center;
       cursor: pointer;
@@ -530,10 +529,10 @@ onMounted(async () => {
       &:hover {
         opacity: 0.8;
       }
-    }
 
-    &-text {
-      margin-left: 4px;
+      .ai-chat-aside-toolbar-text {
+        margin-left: 4px;
+      }
     }
   }
 }

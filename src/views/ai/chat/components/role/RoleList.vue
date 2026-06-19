@@ -228,33 +228,33 @@ onMounted(() => {
   height: 100%;
   padding: 12px;
 
-  &-toolbar {
+  .role-list-toolbar {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     margin-bottom: 12px;
-  }
 
-  &-search {
-    width: 240px;
-  }
+    .role-list-search {
+      width: 240px;
+    }
 
-  &-add-btn {
-    margin-left: 12px;
+    .role-list-add-btn {
+      margin-left: 12px;
 
-    &-icon {
-      margin-right: 5px;
+      .role-list-add-btn-icon {
+        margin-right: 5px;
+      }
     }
   }
 
-  &-category {
+  .role-list-category {
     display: flex;
     flex-wrap: wrap;
     gap: 1px;
     margin-bottom: 15px;
   }
 
-  &-content {
+  .role-list-content {
     flex: 1;
     min-height: 0;
     overflow: auto;
@@ -263,97 +263,97 @@ onMounted(() => {
     gap: 16px;
     align-content: start;
     padding: 0 10px 20px 0;
-  }
 
-  &-card {
-    border-radius: var(--el-border-radius-base);
-    border: 1px solid var(--el-border-color-light);
-    background: var(--el-bg-color);
-    transition: box-shadow 0.2s;
-
-    &:hover {
-      box-shadow: var(--el-box-shadow-light);
-    }
-
-    &-header {
-      display: flex;
-      justify-content: flex-end;
-      padding: 12px 14px 0 0;
-    }
-
-    &-more {
-      cursor: pointer;
-      color: var(--el-text-color-secondary);
-      transition: color 0.2s;
+    .role-list-card {
+      border-radius: var(--el-border-radius-base);
+      border: 1px solid var(--el-border-color-light);
+      background: var(--el-bg-color);
+      transition: box-shadow 0.2s;
 
       &:hover {
-        color: var(--el-color-primary);
+        box-shadow: var(--el-box-shadow-light);
       }
-    }
 
-    &-body {
-      display: flex;
-      gap: 14px;
-      padding: 16px 14px 16px;
-    }
+      .role-list-card-header {
+        display: flex;
+        justify-content: flex-end;
+        padding: 12px 14px 0 0;
 
-    &-info {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
+        .role-list-card-more {
+          cursor: pointer;
+          color: var(--el-text-color-secondary);
+          transition: color 0.2s;
 
-    &-name {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-      margin-bottom: 6px;
-    }
+          &:hover {
+            color: var(--el-color-primary);
+          }
+        }
+      }
 
-    &-desc {
-      font-size: 13px;
-      color: var(--el-text-color-secondary);
-      line-height: 1.5;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+      .role-list-card-body {
+        display: flex;
+        gap: 14px;
+        padding: 16px 14px 16px;
 
-    &-footer {
-      padding: 0 14px 12px;
-    }
+        .role-list-card-info {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
 
-    &-system-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--el-text-color-secondary);
-      margin-bottom: 6px;
-    }
+          .role-list-card-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--el-text-color-primary);
+            margin-bottom: 6px;
+          }
 
-    &-system-content {
-      font-size: 13px;
-      color: var(--el-text-color-regular);
-      line-height: 1.6;
-      background: var(--el-fill-color-light);
-      padding: 10px 12px;
-      border-radius: var(--el-border-radius-base);
-      height: 77px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
-      -webkit-box-orient: vertical;
-    }
+          .role-list-card-desc {
+            font-size: 13px;
+            color: var(--el-text-color-secondary);
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        }
+      }
 
-    &-actions {
-      display: flex;
-      justify-content: flex-end;
-      padding: 5px 14px 14px;
+      .role-list-card-footer {
+        padding: 0 14px 12px;
+
+        .role-list-card-system-label {
+          font-size: 12px;
+          font-weight: 500;
+          color: var(--el-text-color-secondary);
+          margin-bottom: 6px;
+        }
+
+        .role-list-card-system-content {
+          font-size: 13px;
+          color: var(--el-text-color-regular);
+          line-height: 1.6;
+          background: var(--el-fill-color-light);
+          padding: 10px 12px;
+          border-radius: var(--el-border-radius-base);
+          height: 77px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          display: -webkit-box;
+          -webkit-line-clamp: 3;
+          line-clamp: 3;
+          -webkit-box-orient: vertical;
+        }
+      }
+
+      .role-list-card-actions {
+        display: flex;
+        justify-content: flex-end;
+        padding: 5px 14px 14px;
+      }
     }
   }
 }

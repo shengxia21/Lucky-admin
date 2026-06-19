@@ -1,11 +1,11 @@
 <template>
   <div class="chat-message chat-message--assistant">
-    <div class="chat-message__avatar">
+    <div class="chat-message-avatar">
       <el-avatar :src="roleAvatar" />
     </div>
-    <div class="chat-message__body">
-      <span class="chat-message__time">{{ parseTime(props.item.createTime) }}</span>
-      <div class="chat-message__bubble">
+    <div class="chat-message-body">
+      <span class="chat-message-time">{{ parseTime(props.item.createTime) }}</span>
+      <div class="chat-message-bubble">
         <assistant-reasoning
           :reasoning-content="props.item.reasoningContent || ''"
           :content="props.item.content || ''"
@@ -15,10 +15,10 @@
           :content="props.item.content"
         />
       </div>
-      <div class="chat-message__actions">
+      <div class="chat-message-actions">
         <el-tooltip content="复制" placement="top">
           <el-button
-            class="chat-message__action-btn"
+            class="chat-message-action-btn"
             link
             v-copyText="() => props.item.content"
             v-copyText:callback="copyTextSuccess"
@@ -29,7 +29,7 @@
         <el-tooltip content="删除" placement="top">
           <el-button
             v-if="props.item.id > 0"
-            class="chat-message__action-btn"
+            class="chat-message-action-btn"
             link
             @click="onDelete(props.item.id)"
           >
@@ -80,49 +80,49 @@ const copyTextSuccess = () => {
 
 <style lang="scss" scoped>
 .chat-message {
-  &--assistant {
+  &.chat-message--assistant {
     display: flex;
     margin-top: 25px;
-  }
 
-  &__avatar {
-    flex-shrink: 0;
-  }
+    .chat-message-avatar {
+      flex-shrink: 0;
+    }
 
-  &__body {
-    display: flex;
-    flex-direction: column;
-    margin: 0 15px;
-    min-width: 0;
-  }
+    .chat-message-body {
+      display: flex;
+      flex-direction: column;
+      margin: 0 15px;
+      min-width: 0;
 
-  &__time {
-    font-size: 0.9rem;
-    line-height: 30px;
-    text-align: left;
-  }
+      .chat-message-time {
+        font-size: 0.9rem;
+        line-height: 30px;
+        text-align: left;
+      }
 
-  &__bubble {
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 0 0 1px var(--el-border-color-light);
-    border-radius: 10px;
-    padding: 5px 10px;
-  }
+      .chat-message-bubble {
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 0 1px var(--el-border-color-light);
+        border-radius: 10px;
+        padding: 5px 10px;
+      }
 
-  &__actions {
-    display: flex;
-    margin-top: 8px;
-  }
+      .chat-message-actions {
+        display: flex;
+        margin-top: 8px;
 
-  &__action-btn {
-    display: flex;
-    align-items: center;
-    background: transparent;
-    cursor: pointer;
+        .chat-message-action-btn {
+          display: flex;
+          align-items: center;
+          background: transparent;
+          cursor: pointer;
 
-    &:hover {
-      background-color: var(--el-fill-color-lighter);
+          &:hover {
+            background-color: var(--el-fill-color-lighter);
+          }
+        }
+      }
     }
   }
 }

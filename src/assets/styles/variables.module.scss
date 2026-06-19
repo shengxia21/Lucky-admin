@@ -351,12 +351,13 @@ html.dark {
   --ai-aside-toolbar-shadow: 0 0 1px 1px var(--el-border-color);
 
   /* 深度思考面板 */
-  .assistant-reasoning__header {
+  .assistant-reasoning-header {
     background: linear-gradient(
       to right,
       var(--el-fill-color-lighter),
       var(--el-fill-color)
     ) !important;
+    border-color: var(--el-border-color) !important;
 
     &:hover {
       background: linear-gradient(
@@ -365,9 +366,18 @@ html.dark {
         var(--el-fill-color-light)
       ) !important;
     }
+
+    .assistant-reasoning-title {
+      color: var(--el-text-color-regular) !important;
+    }
   }
-  .assistant-reasoning__content {
-    background-color: var(--blockquote-border) !important;
+  .assistant-reasoning-content {
+    background-color: var(--el-bg-color-overlay) !important;
+    border-color: var(--el-border-color) !important;
+
+    .assistant-reasoning-markdown {
+      color: var(--el-text-color-regular) !important;
+    }
   }
 
   /* AI 绘画的分页组件 */

@@ -1,9 +1,9 @@
 <template>
   <footer class="chat-sender">
-    <div class="chat-sender__card">
+    <div class="chat-sender-card">
       <textarea
         ref="textareaRef"
-        class="chat-sender__textarea"
+        class="chat-sender-textarea"
         v-model="promptModel"
         @keydown.enter.exact="handleEnter"
         @keydown.shift.enter="handleShiftEnter"
@@ -12,8 +12,8 @@
         placeholder="问我任何问题...（Shift+Enter 换行，按下 Enter 发送）"
         rows="1"
       ></textarea>
-      <div class="chat-sender__actions">
-        <div class="chat-sender__toggles">
+      <div class="chat-sender-actions">
+        <div class="chat-sender-toggles">
           <el-button
             round
             :class="{ 'is-active': chatStore.enableThinking }"
@@ -113,7 +113,7 @@ const handleStop = () => {
 .chat-sender {
   padding: 10px 20px 20px;
 
-  &__card {
+  .chat-sender-card {
     padding: 9px 10px;
     border: 1px solid var(--el-border-color);
     border-radius: 12px;
@@ -123,45 +123,45 @@ const handleStop = () => {
     &:focus-within {
       border-color: var(--el-color-primary);
     }
-  }
 
-  &__textarea {
-    display: block;
-    width: 100%;
-    min-height: 60px;
-    max-height: 240px;
-    field-sizing: content;
-    padding: 0;
-    border: none;
-    outline: none;
-    resize: none;
-    font-size: 15px;
-    line-height: 1.6;
-    font-family: inherit;
-    color: var(--el-text-color-primary);
-    background-color: transparent;
+    .chat-sender-textarea {
+      display: block;
+      width: 100%;
+      min-height: 60px;
+      max-height: 240px;
+      field-sizing: content;
+      padding: 0;
+      border: none;
+      outline: none;
+      resize: none;
+      font-size: 15px;
+      line-height: 1.6;
+      font-family: inherit;
+      color: var(--el-text-color-primary);
+      background-color: transparent;
 
-    &::placeholder {
-      color: var(--el-text-color-placeholder);
+      &::placeholder {
+        color: var(--el-text-color-placeholder);
+      }
     }
-  }
 
-  &__actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 10px;
-  }
+    .chat-sender-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
 
-  &__toggles {
-    display: flex;
-    align-items: center;
-    gap: 1px;
+      .chat-sender-toggles {
+        display: flex;
+        align-items: center;
+        gap: 1px;
 
-    .el-button.is-active {
-      border-color: var(--el-color-primary);
-      color: var(--el-color-primary);
-      transition: border-color 0.2s, color 0.2s;
+        .el-button.is-active {
+          border-color: var(--el-color-primary);
+          color: var(--el-color-primary);
+          transition: border-color 0.2s, color 0.2s;
+        }
+      }
     }
   }
 }
