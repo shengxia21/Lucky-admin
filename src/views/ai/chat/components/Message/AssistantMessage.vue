@@ -79,47 +79,50 @@ const copyTextSuccess = () => {
 </script>
 
 <style lang="scss" scoped>
-.chat-message--assistant {
-  display: flex;
-  margin-top: 25px;
+.chat-message {
+  &--assistant {
+    display: flex;
+    margin-top: 25px;
+  }
 
-  .chat-message__avatar {
+  &__avatar {
     flex-shrink: 0;
   }
 
-  .chat-message__body {
+  &__body {
     display: flex;
     flex-direction: column;
     margin: 0 15px;
+    min-width: 0;
+  }
 
-    .chat-message__time {
-      font-size: 0.9rem;
-      line-height: 30px;
-      text-align: left;
-    }
+  &__time {
+    font-size: 0.9rem;
+    line-height: 30px;
+    text-align: left;
+  }
 
-    .chat-message__bubble {
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 0 0 1px var(--el-border-color-light);
-      border-radius: 10px;
-      padding: 5px 10px;
-    }
+  &__bubble {
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 0 1px var(--el-border-color-light);
+    border-radius: 10px;
+    padding: 5px 10px;
+  }
 
-    .chat-message__actions {
-      display: flex;
-      margin-top: 8px;
+  &__actions {
+    display: flex;
+    margin-top: 8px;
+  }
 
-      .chat-message__action-btn {
-        display: flex;
-        align-items: center;
-        background: transparent;
-        cursor: pointer;
+  &__action-btn {
+    display: flex;
+    align-items: center;
+    background: transparent;
+    cursor: pointer;
 
-        &:hover {
-          background-color: var(--el-fill-color-lighter);
-        }
-      }
+    &:hover {
+      background-color: var(--el-fill-color-lighter);
     }
   }
 }

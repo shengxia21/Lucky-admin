@@ -72,7 +72,8 @@ const containerHeight = computed(() => {
 
   .chat-container {
     height: 100%;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     position: relative;

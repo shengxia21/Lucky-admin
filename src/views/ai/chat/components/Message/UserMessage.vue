@@ -100,59 +100,62 @@ const copyTextSuccess = () => {
 </script>
 
 <style lang="scss" scoped>
-.chat-message--user {
-  display: flex;
-  flex-direction: row-reverse;
-  margin-top: 25px;
+.chat-message {
+  &--user {
+    display: flex;
+    flex-direction: row-reverse;
+    margin-top: 25px;
+  }
 
-  .chat-message__avatar {
+  &__avatar {
     flex-shrink: 0;
   }
 
-  .chat-message__body {
+  &__body {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     margin: 0 15px;
+    min-width: 0;
+  }
 
-    .chat-message__time {
-      font-size: 0.9rem;
-      line-height: 30px;
-      text-align: right;
-    }
+  &__time {
+    font-size: 0.9rem;
+    line-height: 30px;
+    text-align: right;
+  }
 
-    .chat-message__bubble {
-      font-size: 0.95rem;
-      color: var(--el-color-white);
-      background-color: var(--el-color-primary);
-      box-shadow: 0 0 0 1px var(--el-color-primary);
-      border-radius: 10px;
-      padding: 10px;
-      word-break: break-word;
-      white-space: pre-wrap;
-    }
+  &__bubble {
+    font-size: 0.95rem;
+    color: var(--el-color-white);
+    background-color: var(--el-color-primary);
+    box-shadow: 0 0 0 1px var(--el-color-primary);
+    border-radius: 10px;
+    padding: 10px;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
 
-    .chat-message__actions {
-      display: flex;
-      flex-direction: row-reverse;
-      margin-top: 8px;
-      gap: 2px;
+  &__actions {
+    display: flex;
+    flex-direction: row-reverse;
+    margin-top: 8px;
+    gap: 2px;
+  }
 
-      .chat-message__action-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 26px;
-        height: 26px;
-        padding: 0;
-        margin: 0;
-        background: transparent;
-        cursor: pointer;
+  &__action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
 
-        &:hover {
-          background-color: var(--el-fill-color-lighter);
-        }
-      }
+    &:hover {
+      background-color: var(--el-fill-color-lighter);
     }
   }
 }

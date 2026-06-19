@@ -1,11 +1,13 @@
 <template>
   <el-main class="chat-main">
-    <div class="chat-content-wrapper">
-      <!-- 情况一：消息加载中 -->
-      <message-loading v-if="chatStore.activeMessageListLoading" />
-      <!-- 情况四：消息列表不为空 -->
-      <message-list v-if="!chatStore.activeMessageListLoading && chatStore.messageList.length > 0 && chatStore.activeConversation" />
-    </div>
+    <!-- 加载中 -->
+    <message-loading v-if="isLoading" />
+    <!-- 无选中对话 -->
+    <el-empty v-else-if="!hasActiveConversation" description="请选择或创建一个对话" />
+    <!-- 消息列表 -->
+    <message-list v-else-if="hasMessages" />
+    <!-- 空消息 -->
+    <el-empty v-else description="暂无消息" />
   </el-main>
 </template>
 
@@ -15,25 +17,18 @@ import MessageLoading from './MessageLoading.vue'
 import MessageList from './MessageList.vue'
 
 const chatStore = useChatStore()
+
+const isLoading = computed(() => chatStore.activeMessageListLoading)
+const hasActiveConversation = computed(() => !!chatStore.activeConversation)
+const hasMessages = computed(() => chatStore.messageList.length > 0)
 </script>
 
 <style lang="scss" scoped>
 .chat-main {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
   padding: 0;
-  position: relative;
   height: 100%;
-  width: 100%;
-
-  .chat-content-wrapper {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    overflow-y: hidden;
-    padding: 0;
-    margin: 0;
-  }
+  overflow: hidden;
 }
 </style>
