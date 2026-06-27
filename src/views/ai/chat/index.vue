@@ -1,16 +1,16 @@
 <template>
-  <el-container class="window-container">
+  <el-container class="chat-layout">
     <!-- 左侧：对话列表 -->
     <chat-aside v-model:collapsed="collapsed" />
 
     <!-- 右侧：对话详情 -->
-    <div class="chat-container">
+    <div class="chat-content">
       <!-- 收起状态下：左上角悬浮按钮，用于展开对话列表 -->
       <transition>
         <div v-if="collapsed">
           <el-tooltip content="展开对话列表" placement="right">
             <el-button
-              class="expand-float-btn"
+              class="chat-expand-btn"
               circle
               size="large"
               @click="collapsed = false"
@@ -77,10 +77,10 @@ const containerHeight = computed(() => {
 </script>
 
 <style lang="scss" scoped>
-.window-container {
+.chat-layout {
   height: v-bind(containerHeight);
 
-  .chat-container {
+  .chat-content {
     height: 100%;
     flex: 1;
     min-width: 0;
@@ -89,7 +89,7 @@ const containerHeight = computed(() => {
     position: relative;
 
     // 悬浮展开按钮：左上角，距离顶部 10%
-    .expand-float-btn {
+    .chat-expand-btn {
       position: absolute;
       top: 10%;
       left: 16px;
