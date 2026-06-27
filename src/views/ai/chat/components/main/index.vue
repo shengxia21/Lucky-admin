@@ -62,6 +62,11 @@ onMounted(() => {
   chatStore.setScrollTopCallback(() => handleGoTop())
   chatStore.setScrollBottomCallback((isIgnore) => scrollToBottom(isIgnore))
 })
+
+// 组件卸载时移除事件监听器，防止内存泄漏
+onUnmounted(() => {
+  messageContainer.value?.removeEventListener('scroll', handleScroll)
+})
 </script>
 
 <style lang="scss" scoped>
