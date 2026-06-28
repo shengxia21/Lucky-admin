@@ -264,8 +264,6 @@ function toggleFullscreen() {
       }
     })
     isFullscreen.value = true
-    // 更新全屏状态
-    settingsStore.setFullscreen(true)
   } else {
     mainContainer.classList.remove('fullscreen-mode')
     document.body.style.overflow = ''
@@ -277,8 +275,6 @@ function toggleFullscreen() {
     hiddenElements.value = []
     document.querySelector('.tags-action-btn').blur()
     isFullscreen.value = false
-    // 更新全屏状态
-    settingsStore.setFullscreen(false)
   }
 }
 

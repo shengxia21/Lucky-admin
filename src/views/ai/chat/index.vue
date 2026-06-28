@@ -44,41 +44,19 @@ import ChatHeader from './components/Header/index.vue'
 import ChatMain from './components/Main/index.vue'
 import ChatFooter from './components/Footer/index.vue'
 import ChatWelcome from './components/Welcome/index.vue'
-import useSettingStore from '@/store/modules/settings'
 import useChatStore from '@/store/modules/chat'
 
-const settingStore = useSettingStore()
 const chatStore = useChatStore()
 
 const { activeConversationId } = storeToRefs(chatStore)
 
 // 是否收起对话列表（true 收起，false 展开）
 const collapsed = ref(false)
-
-const containerHeight = computed(() => {
-  const { tagsView, footerVisible, isFullscreen } = settingStore
-
-  // 全屏状态下的高度
-  if (isFullscreen && footerVisible) {
-    return 'calc(100vh - 70px)'
-  } else if (isFullscreen) {
-    return 'calc(100vh - 34px)'
-  }
-
-  if (tagsView && footerVisible) {
-    return 'calc(100vh - 120px)'
-  } else if (!tagsView && footerVisible) {
-    return 'calc(100vh - 86px)'
-  } else if (tagsView && !footerVisible) {
-    return 'calc(100vh - 84px)'
-  }
-  return 'calc(100vh - 52px)'
-})
 </script>
 
 <style lang="scss" scoped>
 .chat-layout {
-  height: v-bind(containerHeight);
+  height: 100%;
 
   .chat-content {
     height: 100%;
