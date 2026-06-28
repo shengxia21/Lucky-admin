@@ -1,4 +1,5 @@
-import { getMyChatMessageListByConversationId, sendChatMessageStream } from '@/api/ai/chat/message'
+import { sendChatStream } from '@/api/ai/chat/index'
+import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
 import cache from '@/plugins/cache'
 
 const useChatStore = defineStore('chat',{
@@ -219,7 +220,7 @@ const useChatStore = defineStore('chat',{
       this.startAnimation(conversationId)
 
       // 2. 发送 event stream 请求（使用记录的 conversationId，避免切换对话后发送到错误的目标）
-      await sendChatMessageStream(
+      await sendChatStream(
         conversationId,
         content,
         this.enableThinking,
