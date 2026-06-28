@@ -90,6 +90,7 @@ const copyTextSuccess = () => {
     .chat-message-body {
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
       margin: 0 15px;
       min-width: 0;
 
