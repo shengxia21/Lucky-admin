@@ -2,42 +2,24 @@
   <div class="markdown-it" v-html="renderedMarkdown"></div>
 </template>
 
-<script setup>
+<script>
 import { useClipboard } from '@vueuse/core'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import "highlight.js/styles/github.css"
 import vue from 'highlight.js/lib/languages/xml'
 import html from "highlight.js/lib/languages/xml"
+
+// 注册 hljs 语言
 hljs.registerLanguage("vue", vue)
 hljs.registerLanguage("html", html)
 
-const { proxy } = getCurrentInstance()
 const { copy, isSupported } = useClipboard();
 
-// 定义组件属性
-const props = defineProps({
-  content: {
-    type: String,
-    required: true
-  }
-})
-
-function copyToClipboard(str) {
-  if (isSupported) {
-    copy(str);
-    proxy.$modal.msgSuccess("复制成功");
-  } else {
-    proxy.$modal.msgError("您的浏览器不支持剪贴板API");
-  }
-}
-
-if (typeof window !== "undefined") {
-  window.copyToClipboard = copyToClipboard;
-}
-
+// 复制按钮的 onclick 脚本片段
 const clipboard = "nextElementSibling && (window.copyToClipboard(nextElementSibling.innerText))";
 
+// 创建 markdown-it 实例
 const md = new MarkdownIt({
   highlight: (str, lang) => {
     const langHtml = lang ? `<div style="position: absolute; left: 10px; top: 10px; color: var(--hljs-lang-color, #6b7280); font-size: 0.9em; user-select: none;">${lang}</div>` : ""
@@ -46,6 +28,41 @@ const md = new MarkdownIt({
       return `<pre style="position: relative;">${langHtml}${copyHtml}<code class="hljs">${hljs.highlight(str || "", { language: lang, ignoreIllegals: true }).value}</code></pre>`
     }
     return `<pre style="position: relative;">${langHtml}${copyHtml}<code class="hljs">${str}</code></pre>`
+  }
+})
+
+// 缓存 $modal 引用，避免组件实例卸载后全局复制函数失效
+let $modal = null
+
+/** 复制文本到剪贴板 */
+function copyToClipboard(str) {
+  if (isSupported) {
+    copy(str);
+    $modal?.msgSuccess("复制成功");
+  } else {
+    $modal?.msgError("您的浏览器不支持剪贴板API");
+  }
+}
+
+// 全局挂载复制函数，所有实例共享同一个引用
+if (typeof window !== "undefined") {
+  window.copyToClipboard = copyToClipboard;
+}
+</script>
+
+<script setup>
+const { proxy } = getCurrentInstance()
+
+// 首次实例化时缓存 $modal 引用供全局复制函数使用
+if (!$modal) {
+  $modal = proxy.$modal
+}
+
+// 定义组件属性
+const props = defineProps({
+  content: {
+    type: String,
+    required: true
   }
 })
 
