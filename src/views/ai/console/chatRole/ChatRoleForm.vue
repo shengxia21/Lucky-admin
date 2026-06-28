@@ -93,7 +93,7 @@
 <script setup>
 import { getRole, addRole, updateRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
 import { optionSelect as getModelOptionSelect } from "@/api/ai/console/model"
-import { AiModelTypeEnum } from '@/utils/aiConstant'
+import { AiModelTypeEnum } from '@/views/ai/aiConstant'
 
 const { proxy } = getCurrentInstance()
 const { boolean_string, sys_normal_disable, ai_mcp_client_name } = useDict('boolean_string', 'sys_normal_disable', 'ai_mcp_client_name')

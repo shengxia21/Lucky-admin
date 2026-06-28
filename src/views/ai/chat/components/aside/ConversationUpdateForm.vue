@@ -67,7 +67,7 @@
 <script setup>
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { getMyChatConversation, updateMyChatConversation } from '@/api/ai/chat/conversation'
-import { AiModelTypeEnum } from '@/utils/aiConstant'
+import { AiModelTypeEnum } from '@/views/ai/aiConstant'
 
 const { proxy } = getCurrentInstance()
 
