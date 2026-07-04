@@ -71,7 +71,6 @@
       </template>
     </el-table-column>
     <el-table-column label="角色" align="center" prop="roleName" width="140" />
-    <el-table-column label="回复消息编号" align="center" prop="replyId" width="140" />
     <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="140" fixed="right">
       <template #default="scope">
         <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-message:remove']">删除</el-button>
