@@ -78,13 +78,12 @@
 
     <el-table v-loading="loading" :data="imageList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="编号" align="center" prop="id" width="180" fixed="left" />
       <el-table-column label="图片" align="center" prop="picUrl" width="110px" fixed="left">
         <template #default="{ row }">
           <image-preview :src="row.picUrl" :width="80" :height="80" />
         </template>
       </el-table-column>
-      <el-table-column label="用户" align="center" prop="userId" width="180">
+      <el-table-column label="用户" align="center" prop="userId" width="180" fixed="left">
         <template #default="scope">
           <span>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
         </template>
@@ -113,15 +112,19 @@
         </template>
       </el-table-column>
       <el-table-column label="提示词" align="center" prop="prompt" width="180" />
+      <el-table-column label="宽度" align="center" prop="width" />
+      <el-table-column label="高度" align="center" prop="height" />
       <el-table-column label="创建时间" align="center" prop="createTime" width="180px">
         <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="宽度" align="center" prop="width" />
-      <el-table-column label="高度" align="center" prop="height" />
-      <el-table-column label="错误信息" align="center" prop="errorMessage" />
-      <el-table-column label="任务编号" align="center" prop="taskId" />
+      <el-table-column label="完成时间" align="center" prop="finishTime" width="180px">
+        <template #default="scope">
+          <span>{{ parseTime(scope.row.finishTime) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="错误信息" align="center" prop="errorMessage" width="180px" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="100" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:image:remove']">删除</el-button>
