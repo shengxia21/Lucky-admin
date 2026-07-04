@@ -1,5 +1,5 @@
 <template>
-  <div class="generate-sidebar">
+  <div class="image-aside">
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top" require-asterisk-position="right">
       <!-- 模型选择 -->
       <el-form-item label="生成模型" prop="modelId">
@@ -28,7 +28,7 @@
 
       <!-- 尺寸选择 -->
       <el-form-item label="图片分辨率" prop="size">
-        <div class="size-presets">
+        <div class="image-aside-size-presets">
           <el-button
             v-for="size in modelSize"
             :key="size.value"
@@ -38,14 +38,14 @@
             {{ size.label }}
           </el-button>
         </div>
-        <div class="size-custom">
+        <div class="image-aside-size-custom">
           <el-input
             v-model="form.width"
             type="number"
             placeholder="宽度"
             :min="1"
           />
-          <span class="size-divider">×</span>
+          <span class="image-aside-size-divider">×</span>
           <el-input
             v-model="form.height"
             type="number"
@@ -167,7 +167,7 @@ onMounted(async() => {
 </script>
 
 <style lang="scss" scoped>
-.generate-sidebar {
+.image-aside {
   padding: 1.25rem;
   height: 100%;
   overflow: auto;
@@ -178,7 +178,7 @@ onMounted(async() => {
     display: none; /* Chrome/Safari */
   }
 
-  .size-presets {
+  .image-aside-size-presets {
     > button {
       width: 100px;
       margin-left: 0;
@@ -187,7 +187,7 @@ onMounted(async() => {
     }
   }
 
-  .size-custom {
+  .image-aside-size-custom {
     display: flex;
     align-items: center;
     margin-top: 16px;
@@ -196,7 +196,7 @@ onMounted(async() => {
       width: 145px;
     }
 
-    .size-divider {
+    .image-aside-size-divider {
       margin: 0 10px;
       color: #909399;
       font-size: 16px;
