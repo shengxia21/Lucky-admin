@@ -55,22 +55,23 @@
 
   <el-table v-loading="loading" :data="messageList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
     <el-table-column type="selection" width="55" align="center" />
-    <el-table-column label="消息编号" align="center" prop="id" width="120" fixed="left" />
-    <el-table-column label="对话编号" align="center" prop="conversationId" width="120" fixed="left" />
-    <el-table-column label="用户" align="center" prop="userId" width="140">
+    <el-table-column label="用户" align="center" prop="userId" width="140" fixed="left">
       <template #default="scope">
         <span>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
       </template>
     </el-table-column>
-    <el-table-column label="消息类型" align="center" prop="type" width="100" />
+    <el-table-column label="消息类型" align="center" prop="type" width="100" fixed="left" />
     <el-table-column label="模型标识" align="center" prop="model" width="180" />
+    <el-table-column label="角色设定" align="center" prop="systemMessage" width="200" />
     <el-table-column label="消息内容" align="center" prop="content" width="300" />
+    <el-table-column label="提示词 Token 数量" align="center" prop="promptTokens" width="140" />
+    <el-table-column label="生成 Token 数量" align="center" prop="completionTokens" width="140" />
+    <el-table-column label="总 Token 数量" align="center" prop="totalTokens" width="140" />
     <el-table-column label="创建时间" align="center" prop="createTime" width="180">
       <template #default="scope">
         <span>{{ parseTime(scope.row.createTime) }}</span>
       </template>
     </el-table-column>
-    <el-table-column label="角色" align="center" prop="roleName" width="140" />
     <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="140" fixed="right">
       <template #default="scope">
         <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-message:remove']">删除</el-button>
