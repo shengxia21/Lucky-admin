@@ -1,10 +1,10 @@
 <template>
-  <div class="role-list">
+  <div class="chat-role-list">
     <!-- 搜索与添加 -->
-    <div class="role-list-toolbar">
+    <div class="chat-role-list-toolbar">
       <el-input
         v-model="queryParams.name"
-        class="role-list-search"
+        class="chat-role-list-search"
         size="default"
         placeholder="请输入搜索的内容"
         :suffix-icon="Search"
@@ -14,16 +14,16 @@
       <el-button
         v-if="roleType === 'my'"
         type="primary"
-        class="role-list-add-btn"
+        class="chat-role-list-add-btn"
         @click="handleAddRole"
       >
-        <el-icon class="role-list-add-btn-icon"><User /></el-icon>
+        <el-icon class="chat-role-list-add-btn-icon"><User /></el-icon>
         添加角色
       </el-button>
     </div>
 
     <!-- 分类筛选（公共角色） -->
-    <div v-if="roleType === 'public'" class="role-list-category">
+    <div v-if="roleType === 'public'" class="chat-role-list-category">
       <el-button
         v-for="category in categoryList"
         :key="category"
@@ -38,18 +38,18 @@
     </div>
 
     <!-- 角色卡片列表 -->
-    <div class="role-list-content" v-loading="loading">
+    <div class="chat-role-list-content" v-loading="loading">
       <el-empty v-if="roleList.length === 0" description="暂无数据" />
       <div
         v-for="role in roleList"
         v-else
         :key="role.id"
-        class="role-list-card"
+        class="chat-role-list-card"
       >
         <!-- 更多操作 -->
-        <div v-if="roleType === 'my'" class="role-list-card-header">
+        <div v-if="roleType === 'my'" class="chat-role-list-card-header">
           <el-dropdown @command="handleMoreClick">
-            <span class="role-list-card-more">
+            <span class="chat-role-list-card-more">
               <el-icon><More /></el-icon>
             </span>
             <template #dropdown>
@@ -66,26 +66,26 @@
         </div>
 
         <!-- 头像与信息 -->
-        <div class="role-list-card-body">
+        <div class="chat-role-list-card-body">
           <image-preview :src="role.avatar" :width="75" :height="75" />
-          <div class="role-list-card-info">
-            <div class="role-list-card-name">{{ role.name }}</div>
-            <div class="role-list-card-desc" :title="role.description">
+          <div class="chat-role-list-card-info">
+            <div class="chat-role-list-card-name">{{ role.name }}</div>
+            <div class="chat-role-list-card-desc" :title="role.description">
               {{ role.description }}
             </div>
           </div>
         </div>
 
         <!-- 系统消息 -->
-        <div class="role-list-card-footer">
-          <div class="role-list-card-system-label">系统消息</div>
-          <div class="role-list-card-system-content" :title="role.systemMessage">
+        <div class="chat-role-list-card-footer">
+          <div class="chat-role-list-card-system-label">系统消息</div>
+          <div class="chat-role-list-card-system-content" :title="role.systemMessage">
             {{ role.systemMessage }}
           </div>
         </div>
 
         <!-- 使用按钮 -->
-        <div class="role-list-card-actions">
+        <div class="chat-role-list-card-actions">
           <el-button type="primary" size="default" round @click="handleUseClick(role)">
             使用
           </el-button>
@@ -222,39 +222,39 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.role-list {
+.chat-role-list {
   display: flex;
   flex-direction: column;
   height: 100%;
   padding: 12px;
 
-  .role-list-toolbar {
+  .chat-role-list-toolbar {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     margin-bottom: 12px;
 
-    .role-list-search {
+    .chat-role-list-search {
       width: 240px;
     }
 
-    .role-list-add-btn {
+    .chat-role-list-add-btn {
       margin-left: 12px;
 
-      .role-list-add-btn-icon {
+      .chat-role-list-add-btn-icon {
         margin-right: 5px;
       }
     }
   }
 
-  .role-list-category {
+  .chat-role-list-category {
     display: flex;
     flex-wrap: wrap;
     gap: 1px;
     margin-bottom: 15px;
   }
 
-  .role-list-content {
+  .chat-role-list-content {
     flex: 1;
     min-height: 0;
     overflow: auto;
@@ -264,7 +264,7 @@ onMounted(() => {
     align-content: start;
     padding: 0 10px 20px 0;
 
-    .role-list-card {
+    .chat-role-list-card {
       border-radius: var(--el-border-radius-base);
       border: 1px solid var(--el-border-color-light);
       background: var(--el-bg-color);
@@ -274,12 +274,12 @@ onMounted(() => {
         box-shadow: var(--el-box-shadow-light);
       }
 
-      .role-list-card-header {
+      .chat-role-list-card-header {
         display: flex;
         justify-content: flex-end;
         padding: 12px 14px 0 0;
 
-        .role-list-card-more {
+        .chat-role-list-card-more {
           cursor: pointer;
           color: var(--el-text-color-secondary);
           transition: color 0.2s;
@@ -290,25 +290,25 @@ onMounted(() => {
         }
       }
 
-      .role-list-card-body {
+      .chat-role-list-card-body {
         display: flex;
         gap: 14px;
         padding: 16px 14px 16px;
 
-        .role-list-card-info {
+        .chat-role-list-card-info {
           flex: 1;
           display: flex;
           flex-direction: column;
           min-width: 0;
 
-          .role-list-card-name {
+          .chat-role-list-card-name {
             font-size: 16px;
             font-weight: 600;
             color: var(--el-text-color-primary);
             margin-bottom: 6px;
           }
 
-          .role-list-card-desc {
+          .chat-role-list-card-desc {
             font-size: 13px;
             color: var(--el-text-color-secondary);
             line-height: 1.5;
@@ -322,24 +322,22 @@ onMounted(() => {
         }
       }
 
-      .role-list-card-footer {
+      .chat-role-list-card-footer {
         padding: 0 14px 12px;
 
-        .role-list-card-system-label {
+        .chat-role-list-card-system-label {
           font-size: 12px;
           font-weight: 500;
           color: var(--el-text-color-secondary);
           margin-bottom: 6px;
         }
 
-        .role-list-card-system-content {
+        .chat-role-list-card-system-content {
           font-size: 13px;
           color: var(--el-text-color-regular);
-          line-height: 1.6;
           background: var(--el-fill-color-light);
           padding: 10px 12px;
           border-radius: var(--el-border-radius-base);
-          height: 77px;
           overflow: hidden;
           text-overflow: ellipsis;
           display: -webkit-box;
@@ -349,7 +347,7 @@ onMounted(() => {
         }
       }
 
-      .role-list-card-actions {
+      .chat-role-list-card-actions {
         display: flex;
         justify-content: flex-end;
         padding: 5px 14px 14px;

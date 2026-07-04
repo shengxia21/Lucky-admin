@@ -1,9 +1,9 @@
 <template>
-  <footer class="chat-sender">
-    <div class="chat-sender-card">
+  <footer class="chat-footer">
+    <div class="chat-footer-card">
       <textarea
         ref="textareaRef"
-        class="chat-sender-textarea"
+        class="chat-footer-textarea"
         v-model="promptModel"
         @keydown.enter.exact="handleEnter"
         @keydown.shift.enter="handleShiftEnter"
@@ -12,8 +12,8 @@
         placeholder="问我任何问题...（Shift+Enter 换行，按下 Enter 发送）"
         rows="1"
       ></textarea>
-      <div class="chat-sender-actions">
-        <div class="chat-sender-toggles">
+      <div class="chat-footer-actions">
+        <div class="chat-footer-toggles">
           <el-button
             round
             :class="{ 'is-active': chatStore.enableThinking }"
@@ -110,10 +110,10 @@ const handleStop = () => {
 </script>
 
 <style lang="scss" scoped>
-.chat-sender {
+.chat-footer {
   padding: 10px 20px 20px;
 
-  .chat-sender-card {
+  .chat-footer-card {
     padding: 9px 10px;
     border: 1px solid var(--el-border-color);
     border-radius: 12px;
@@ -124,7 +124,7 @@ const handleStop = () => {
       border-color: var(--el-color-primary);
     }
 
-    .chat-sender-textarea {
+    .chat-footer-textarea {
       display: block;
       width: 100%;
       min-height: 60px;
@@ -145,13 +145,13 @@ const handleStop = () => {
       }
     }
 
-    .chat-sender-actions {
+    .chat-footer-actions {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-top: 10px;
 
-      .chat-sender-toggles {
+      .chat-footer-toggles {
         display: flex;
         align-items: center;
         gap: 1px;

@@ -1,6 +1,6 @@
 <template>
   <el-drawer v-model="open" title="角色仓库" size="754px">
-    <el-tabs v-model="activeTab" @tab-click="handleTabsClick" class="role-repo-tabs">
+    <el-tabs v-model="activeTab" @tab-click="handleTabsClick" class="chat-role-tabs">
       <el-tab-pane label="我的角色" name="my-role">
         <role-list ref="myRoleListRef" role-type="my" @on-use="handleRoleUse" />
       </el-tab-pane>
@@ -47,7 +47,7 @@ defineExpose({ openDrawer })
 </script>
 
 <style lang="scss" scoped>
-.role-repo-tabs {
+.chat-role-tabs {
   height: 100%;
 
   :deep(.el-tabs__header) {

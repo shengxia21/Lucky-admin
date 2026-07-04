@@ -79,13 +79,13 @@ $--color-info: #909399;
   --splitpanes-default-bg: #ffffff;
 
   /* AI 对话侧边栏 */
-  --ai-aside-bg: #ffffff;
-  --ai-aside-item-hover-bg: var(--el-fill-color-light);
-  --ai-aside-item-active-bg: var(--el-color-primary-light-9);
-  --ai-aside-item-active-border: var(--el-color-primary-light-7);
-  --ai-aside-item-active-title-color: var(--el-text-color-primary);
-  --ai-aside-toolbar-bg: var(--el-fill-color-extra-light);
-  --ai-aside-toolbar-shadow: 0 0 1px 1px var(--el-border-color-lighter);
+  --chat-aside-bg: #ffffff;
+  --chat-aside-item-hover-bg: var(--el-fill-color-light);
+  --chat-aside-item-active-bg: var(--el-color-primary-light-9);
+  --chat-aside-item-active-border: var(--el-color-primary-light-7);
+  --chat-aside-item-active-title-color: var(--el-text-color-primary);
+  --chat-aside-toolbar-bg: var(--el-fill-color-extra-light);
+  --chat-aside-toolbar-shadow: 0 0 1px 1px var(--el-border-color-lighter);
 
 }
 
@@ -342,16 +342,16 @@ html.dark {
   }
 
   /* AI 对话侧边栏暗色变量 */
-  --ai-aside-bg: var(--el-bg-color);
-  --ai-aside-item-hover-bg: var(--el-bg-color-overlay);
-  --ai-aside-item-active-bg: var(--el-color-primary);
-  --ai-aside-item-active-border: var(--el-color-primary-light-3);
-  --ai-aside-item-active-title-color: #ffffff;
-  --ai-aside-toolbar-bg: var(--el-bg-color);
-  --ai-aside-toolbar-shadow: 0 0 1px 1px var(--el-border-color);
+  --chat-aside-bg: var(--el-bg-color);
+  --chat-aside-item-hover-bg: var(--el-bg-color-overlay);
+  --chat-aside-item-active-bg: var(--el-color-primary);
+  --chat-aside-item-active-border: var(--el-color-primary-light-3);
+  --chat-aside-item-active-title-color: #ffffff;
+  --chat-aside-toolbar-bg: var(--el-bg-color);
+  --chat-aside-toolbar-shadow: 0 0 1px 1px var(--el-border-color);
 
   /* 深度思考面板 */
-  .assistant-reasoning-header {
+  .chat-reasoning-header {
     background: linear-gradient(
       to right,
       var(--el-fill-color-lighter),
@@ -367,15 +367,15 @@ html.dark {
       ) !important;
     }
 
-    .assistant-reasoning-title {
+    .chat-reasoning-title {
       color: var(--el-text-color-regular) !important;
     }
   }
-  .assistant-reasoning-content {
+  .chat-reasoning-content {
     background-color: var(--el-bg-color-overlay) !important;
     border-color: var(--el-border-color) !important;
 
-    .assistant-reasoning-markdown {
+    .chat-reasoning-markdown {
       color: var(--el-text-color-regular) !important;
     }
   }

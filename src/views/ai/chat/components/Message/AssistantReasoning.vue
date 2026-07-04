@@ -1,16 +1,16 @@
 <template>
-  <div v-if="shouldShowComponent" class="assistant-reasoning">
+  <div v-if="shouldShowComponent" class="chat-reasoning">
     <!-- 推理过程标题栏 -->
-    <div class="assistant-reasoning-header" @click="toggleExpanded">
-      <div class="assistant-reasoning-header-left">
-        <el-icon :size="16" class="assistant-reasoning-icon">
+    <div class="chat-reasoning-header" @click="toggleExpanded">
+      <div class="chat-reasoning-header-left">
+        <el-icon :size="16" class="chat-reasoning-icon">
           <ChatDotSquare />
         </el-icon>
-        <span class="assistant-reasoning-title">{{ titleText }}</span>
+        <span class="chat-reasoning-title">{{ titleText }}</span>
       </div>
       <el-icon
         :size="14"
-        class="assistant-reasoning-arrow"
+        class="chat-reasoning-arrow"
         :class="{ 'is-expanded': isExpanded }"
       >
         <ArrowDown />
@@ -19,9 +19,9 @@
 
     <!-- 推理内容区域 -->
     <el-collapse-transition>
-      <div v-show="isExpanded" class="assistant-reasoning-content">
+      <div v-show="isExpanded" class="chat-reasoning-content">
         <markdown-it
-          class="assistant-reasoning-markdown"
+          class="chat-reasoning-markdown"
           :content="reasoningContent"
         />
       </div>
@@ -65,11 +65,11 @@ const toggleExpanded = () => {
 </script>
 
 <style lang="scss" scoped>
-.assistant-reasoning {
+.chat-reasoning {
   margin-top: 8px;
   margin-bottom: 12px;
 
-  .assistant-reasoning-header {
+  .chat-reasoning-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -94,23 +94,23 @@ const toggleExpanded = () => {
       );
     }
 
-    .assistant-reasoning-header-left {
+    .chat-reasoning-header-left {
       display: flex;
       align-items: center;
       gap: 6px;
 
-      .assistant-reasoning-icon {
+      .chat-reasoning-icon {
         color: var(--el-color-primary);
       }
 
-      .assistant-reasoning-title {
+      .chat-reasoning-title {
         font-size: 14px;
         font-weight: 500;
         color: var(--el-text-color-regular);
       }
     }
 
-    .assistant-reasoning-arrow {
+    .chat-reasoning-arrow {
       color: var(--el-text-color-secondary);
       transition: transform 0.25s ease;
 
@@ -120,14 +120,14 @@ const toggleExpanded = () => {
     }
   }
 
-  .assistant-reasoning-content {
+  .chat-reasoning-content {
     padding: 4px 10px;
     background-color: var(--el-bg-color-overlay);
     border: 1px solid var(--el-border-color-lighter);
     border-top: 0;
     border-radius: 0 0 8px 8px;
 
-    .assistant-reasoning-markdown {
+    .chat-reasoning-markdown {
       color: var(--el-text-color-regular);
       font-size: 14px;
       line-height: 1.6;
