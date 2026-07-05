@@ -67,7 +67,7 @@
 <script setup>
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { getMyChatConversation, updateMyChatConversation } from '@/api/ai/chat/conversation'
-import { AiModelTypeEnum } from '@/views/ai/aiConstant'
+import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
 
 const { proxy } = getCurrentInstance()
 
@@ -84,7 +84,6 @@ const data = reactive({
   rules: {
     title: [{ required: true, message: '对话标题不能为空', trigger: 'blur' }],
     modelId: [{ required: true, message: '模型不能为空', trigger: 'blur' }],
-    status: [{ required: true, message: '状态不能为空', trigger: 'blur' }],
     temperature: [{ required: true, message: '温度参数不能为空', trigger: 'blur' }],
     maxTokens: [{ required: true, message: '回复数 Token 数不能为空', trigger: 'blur' }],
     maxContexts: [{ required: true, message: '上下文数量不能为空', trigger: 'blur' }]
@@ -98,20 +97,24 @@ const openForm = async (id) => {
   reset()
   open.value = true
   loading.value = true
-  // 获得下拉数据
-  const { data: modelList } = await getModelOptionSelect(AiModelTypeEnum.CHAT)
-  modelOption.value = modelList
-  const { data: conversation } = await getMyChatConversation(id)
-  form.value = {
-    id: conversation.id,
-    title: conversation.title,
-    systemMessage: conversation.systemMessage,
-    modelId: conversation.modelId,
-    temperature: conversation.temperature,
-    maxTokens: conversation.maxTokens,
-    maxContexts: conversation.maxContexts
+  try {
+    // 获得下拉数据
+    const { data: modelList } = await getModelOptionSelect(AiModelTypeEnum.CHAT)
+    modelOption.value = modelList
+    const { data: conversation } = await getMyChatConversation(id)
+    form.value = {
+      id: conversation.id,
+      title: conversation.title,
+      systemMessage: conversation.systemMessage,
+      modelId: conversation.modelId,
+      temperature: conversation.temperature,
+      maxTokens: conversation.maxTokens,
+      maxContexts: conversation.maxContexts
+    }
+  } finally {
+    // 无论成功失败都恢复加载状态，避免弹窗卡死在 loading
+    loading.value = false
   }
-  loading.value = false
 }
 
 /** 提交表单 */

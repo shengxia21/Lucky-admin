@@ -80,7 +80,7 @@
 
 <script setup>
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
-import { AiModelTypeEnum, modelSize } from '@/views/ai/aiConstant'
+import { AiModelTypeEnum, modelSize } from '@/views/ai/utils/aiConstant'
 import { drawImage } from '@/api/ai/image'
 
 const { proxy } = getCurrentInstance()
