@@ -1,4 +1,4 @@
-import { sendChatStream } from '@/api/ai/chat/index'
+﻿import { sendChatStream } from '@/api/ai/chat/index'
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
 import cache from '@/plugins/cache'
 
@@ -116,6 +116,14 @@ const useChatStore = defineStore('chat',{
       if (!this.activeConversationId) return
       const state = this.getOrCreateConversationState(this.activeConversationId)
       state.uploadFiles = files
+    },
+    /** 切换深度思考开关 */
+    toggleEnableThinking() {
+      this.enableThinking = !this.enableThinking
+    },
+    /** 切换联网搜索开关 */
+    toggleEnableSearch() {
+      this.enableSearch = !this.enableSearch
     },
     // 设置选中的对话
     setActiveConversation(conversation) {

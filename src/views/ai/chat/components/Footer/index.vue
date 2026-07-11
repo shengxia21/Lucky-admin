@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <footer class="chat-footer">
     <div class="chat-footer-card">
       <textarea
@@ -17,14 +17,14 @@
           <el-button
             round
             :class="{ 'is-active': chatStore.enableThinking }"
-            @click="chatStore.enableThinking = !chatStore.enableThinking"
+            @click="chatStore.toggleEnableThinking()"
           >
             深度思考
           </el-button>
           <el-button
             round
             :class="{ 'is-active': chatStore.enableSearch }"
-            @click="chatStore.enableSearch = !chatStore.enableSearch"
+            @click="chatStore.toggleEnableSearch()"
           >
             联网搜索
           </el-button>
