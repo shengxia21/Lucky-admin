@@ -17,6 +17,7 @@ selenium-debug.log
 .qoder
 .codebuddy
 .claude
+.agents
 *.suo
 *.ntvs*
 *.njsproj
@@ -27,5 +28,6 @@ package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
-# claude 项目描述文档
+# 项目描述文档
 CLAUDE.md
+AGENTS.md
