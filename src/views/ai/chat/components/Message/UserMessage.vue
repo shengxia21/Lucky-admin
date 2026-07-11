@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="chat-message chat-message--user">
     <div class="chat-message-avatar">
       <el-avatar :src="userAvatar" />
@@ -54,12 +54,12 @@
 <script setup>
 import useUserStore from '@/store/modules/user'
 import useChatStore from '@/store/modules/chat'
+import { useMessageActions } from '../../composables/useMessageActions.js'
 import userAvatarDefaultImg from '@/assets/images/profile.jpg'
-import { deleteMyChatMessage } from '@/api/ai/chat/message'
 
-const { proxy } = getCurrentInstance()
 const userStore = useUserStore()
 const chatStore = useChatStore()
+const { onDelete, copyTextSuccess } = useMessageActions()
 
 const props = defineProps({
   item: {
@@ -67,17 +67,6 @@ const props = defineProps({
     required: true
   }
 })
-
-// 删除消息
-const onDelete = async (id) => {
-  if (chatStore.conversationInProgress) {
-    proxy.$modal.alert('回答中，不能删除!')
-    return
-  }
-  await deleteMyChatMessage(id)
-  proxy.$modal.msgSuccess('删除成功！')
-  chatStore.deleteMessage(id)
-}
 
 // 刷新消息
 const onRefresh = (content) => {
@@ -91,11 +80,6 @@ const onEdit = (content) => {
 
 /** 用户头像 */
 const userAvatar = computed(() => userStore.avatar || userAvatarDefaultImg)
-
-/** 复制成功提示 */
-const copyTextSuccess = () => {
-  proxy.$modal.msgSuccess('复制成功！')
-}
 </script>
 
 <style lang="scss" scoped>

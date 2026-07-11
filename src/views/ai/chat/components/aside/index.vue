@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-aside class="chat-aside" :class="{ 'is-collapsed': collapsed }">
     <!-- 头部：新建对话 + 收起 -->
     <div class="chat-aside-header">
@@ -113,6 +113,7 @@ import { getMyChatConversationList, addMyChatConversation,
 import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
 import RoleDrawer from '../Role/index.vue'
 import ConversationUpdateForm from './ConversationUpdateForm.vue'
+import { groupByCreateTime } from '../../composables/useConversationGroup.js'
 import useChatStore from '@/store/modules/chat'
 
 const { proxy } = getCurrentInstance()
@@ -157,13 +158,13 @@ const handleRoleRepository = () => {
 const searchConversation = () => {
   // 恢复数据
   if (!searchName.value.trim().length) {
-    conversationMap.value = getConversationGroupByCreateTime(conversationList.value)
+    conversationMap.value = groupByCreateTime(conversationList.value)
   } else {
     // 过滤
     const filterValues = conversationList.value.filter((item) => {
       return item.title.includes(searchName.value.trim())
     })
-    conversationMap.value = getConversationGroupByCreateTime(filterValues)
+    conversationMap.value = groupByCreateTime(filterValues)
   }
 }
 
@@ -210,55 +211,13 @@ const getChatConversationList = async () => {
       return
     }
     // 2. 对话根据时间分组(置顶、今天、一天前、三天前、七天前、30 天前)
-    conversationMap.value = getConversationGroupByCreateTime(conversationList.value)
+    conversationMap.value = groupByCreateTime(conversationList.value)
   } finally {
     // 加载完成
     loading.value = false
   }
 }
 
-/** 按照 creteTime 创建时间，进行分组 */
-const getConversationGroupByCreateTime = (list) => {
-  // 排序、指定、时间分组(今天、一天前、三天前、七天前、30天前)
-  const groupMap = {
-    '置顶': [],
-    '今天': [],
-    '一天前': [],
-    '三天前': [],
-    '七天前': [],
-    '三十天前': []
-  }
-  // 当前时间的时间戳
-  const now = Date.now()
-  // 定义时间间隔常量（单位：毫秒）
-  const oneDay = 24 * 60 * 60 * 1000
-  const threeDays = 3 * oneDay
-  const sevenDays = 7 * oneDay
-  const thirtyDays = 30 * oneDay
-  
-  for (const conversation of list) {
-    // 置顶
-    if (conversation.pinned) {
-      groupMap['置顶'].push(conversation)
-      continue
-    }
-    // 计算时间差（单位：毫秒）
-    const diff = now - new Date(conversation.createTime).getTime()
-    // 根据时间间隔判断
-    if (diff < oneDay) {
-      groupMap['今天'].push(conversation)
-    } else if (diff < threeDays) {
-      groupMap['一天前'].push(conversation)
-    } else if (diff < sevenDays) {
-      groupMap['三天前'].push(conversation)
-    } else if (diff < thirtyDays) {
-      groupMap['七天前'].push(conversation)
-    } else {
-      groupMap['三十天前'].push(conversation)
-    }
-  }
-  return groupMap
-}
 
 /** 新建对话 */
 const createConversation = async () => {

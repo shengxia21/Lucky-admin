@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="chat-message chat-message--assistant">
     <div class="chat-message-avatar">
       <el-avatar :src="roleAvatar" />
@@ -43,12 +43,12 @@
 <script setup>
 import MarkdownIt from '@/components/MarkdownIt/index.vue'
 import AssistantReasoning from './AssistantReasoning.vue'
-import useChatStore from '@/store/modules/chat'
+import { useMessageActions } from '../../composables/useMessageActions.js'
 import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
-import { deleteMyChatMessage } from '@/api/ai/chat/message'
+import useChatStore from '@/store/modules/chat'
 
-const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
+const { onDelete, copyTextSuccess } = useMessageActions()
 
 const props = defineProps({
   item: {
@@ -57,24 +57,8 @@ const props = defineProps({
   }
 })
 
-// 删除消息
-const onDelete = async (id) => {
-  if (chatStore.conversationInProgress) {
-    proxy.$modal.alert('回答中，不能删除!')
-    return
-  }
-  await deleteMyChatMessage(id)
-  proxy.$modal.msgSuccess('删除成功！')
-  chatStore.deleteMessage(id)
-}
-
 /** 角色头像 */
 const roleAvatar = computed(() => chatStore.activeConversation?.roleAvatar || roleAvatarDefaultImg)
-
-/** 复制成功提示 */
-const copyTextSuccess = () => {
-  proxy.$modal.msgSuccess('复制成功！')
-}
 </script>
 
 <style lang="scss" scoped>
