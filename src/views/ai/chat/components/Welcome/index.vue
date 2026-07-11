@@ -3,7 +3,7 @@
     <div class="chat-welcome-content">
       <img :src="logo" class="chat-welcome-logo" alt="Lucky-AI" />
       <h1 class="chat-welcome-title">你好，欢迎使用Lucky-AI</h1>
-      <p class="chat-welcome-desc">点击左侧新建对话以使用我</p>
+      <p class="chat-welcome-desc">点击左侧新建对话，有任何问题都可以向我提问</p>
     </div>
   </div>
 </template>
