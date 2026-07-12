@@ -132,7 +132,7 @@ const emit = defineEmits(['update:collapsed'])
 
 // 定义属性
 const searchName = ref('') // 对话搜索
-const hoverConversationId = ref(null) // 悬浮上去的对话
+const hoverConversationId = ref('') // 悬浮上去的对话
 const conversationList = ref([]) // 对话列表
 const conversationMap = ref({}) // 对话分组 (置顶、今天、三天前、一星期前、一个月前)
 const loading = ref(false) // 加载中
@@ -170,11 +170,10 @@ const searchConversation = () => {
 
 /** 点击对话 */
 const handleConversationClick = async (id) => {
-  // 过滤出选中的对话
-  const filterConversation = conversationList.value.filter((item) => item.id === id)
-
+  // 查找选中的对话
+  const conversation = conversationList.value.find((item) => item.id === id)
   // 更新选中的对话
-  chatStore.setActiveConversation(filterConversation[0])
+  chatStore.setActiveConversation(conversation)
 
   // 如果目标对话没有缓存的消息列表，则从 API 加载
   if (!chatStore.conversationStates[id]) {

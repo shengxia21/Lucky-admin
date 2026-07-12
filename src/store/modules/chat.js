@@ -193,7 +193,7 @@ const useChatStore = defineStore('chat',{
       const state = this.getOrCreateConversationState(conversationId)
 
       // 准备附件 URL 数组
-      const attachmentUrls = [...(state.uploadFiles || [])]
+      const attachmentUrls = [...state.uploadFiles]
       // 清空输入框和文件列表
       state.prompt = ''
       state.uploadFiles = []
@@ -233,7 +233,7 @@ const useChatStore = defineStore('chat',{
         content,
         this.enableThinking,
         this.enableSearch,
-        attachmentUrls || [],
+        attachmentUrls,
         state.conversationInAbortController,
         async (response) => {
           const { content, reasoningContent } = JSON.parse(response.data)
@@ -256,7 +256,7 @@ const useChatStore = defineStore('chat',{
           if (targetState) {
             targetState.conversationInProgress = false
           }
-          // 需要抛出异常，禁止重试
+          // 需要抛出异常，禁止 fetchEventSource 重试
           throw error
         },
         () => {
@@ -289,8 +289,8 @@ const useChatStore = defineStore('chat',{
           return
         }
 
-        // 思考内容是否渲染完成
-        let isReasoningComplete = state.receiveMessageFullReasoningText.length > 0 ? false : true
+        // 思考内容是否渲染完成（无思考内容时直接视为完成）
+        let isReasoningComplete = state.receiveMessageFullReasoningText.length === 0
 
         // 计算思考消息剩余文本
         const remainingReasoningText = state.receiveMessageFullReasoningText.slice(state.receiveMessageDisplayedReasoningText.length)

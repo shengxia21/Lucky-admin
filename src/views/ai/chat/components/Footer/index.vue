@@ -68,16 +68,34 @@ watch(() => chatStore.enableSearch, (val) => {
   proxy.$cache.local.setJSON('chat_enableSearch', val)
 })
 
+/**
+ * 校验并发送消息
+ * @param {boolean} silent 校验不通过时是否静默（Enter 键静默，按钮点击提示）
+ * @returns {boolean} 是否已触发发送
+ */
+const validateAndSend = (silent = false) => {
+  if (chatStore.activeConversationId == null) {
+    if (!silent) proxy.$modal.msgError('还没创建或选择对话，不能发送!')
+    return false
+  }
+  const content = chatStore.currentPrompt?.trim()
+  if (!content) {
+    if (!silent) proxy.$modal.msgError('发送失败，内容不能为空！')
+    return false
+  }
+  chatStore.sendMessage(content)
+  return true
+}
+
 /** 处理 Enter 键发送 */
 const handleEnter = (event) => {
   if (chatStore.isComposing || chatStore.conversationInProgress) {
     event.preventDefault()
     return
   }
-  const content = chatStore.currentPrompt?.trim()
-  if (content) {
+  // 校验通过后阻止默认换行并发送（空内容静默返回，允许换行）
+  if (validateAndSend(true)) {
     event.preventDefault()
-    chatStore.sendMessage(content)
   }
 }
 
@@ -91,16 +109,7 @@ const handleShiftEnter = (event) => {
 
 /** 处理发送按钮点击 */
 const handleSendByButton = () => {
-  const content = chatStore.currentPrompt?.trim()
-  if (chatStore.activeConversationId == null) {
-    proxy.$modal.msgError('还没创建或选择对话，不能发送!')
-    return
-  }
-  if (content.length < 1) {
-    proxy.$modal.msgError('发送失败，原因：内容为空！')
-    return
-  }
-  chatStore.sendMessage(content)
+  validateAndSend(false)
 }
 
 /** 处理停止按钮点击 */
