@@ -91,9 +91,6 @@
           <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
         </template>
       </el-table-column>
-      <el-table-column label="温度参数" align="center" prop="temperature" min-width="80" />
-      <el-table-column label="回复数 Token 数" align="center" prop="maxTokens" min-width="140" />
-      <el-table-column label="上下文数量" align="center" prop="maxContexts" min-width="100" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" fixed="right" width="180">
         <template #default="scope">
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermission="['ai:model:edit']">修改</el-button>
@@ -149,34 +146,6 @@
         <el-form-item label="模型标识" prop="model">
           <el-input v-model="form.model" placeholder="请输入模型标识" />
         </el-form-item>
-        <el-form-item label="温度参数" prop="temperature"
-          v-if="form.type === AiModelTypeEnum.CHAT">
-          <el-input-number
-            v-model="form.temperature"
-            placeholder="请输入温度参数"
-            :min="0"
-            :max="2"
-            :precision="2"
-          />
-        </el-form-item>
-        <el-form-item label="回复数 Token 数" prop="maxTokens"
-          v-if="form.type === AiModelTypeEnum.CHAT">
-          <el-input-number
-            v-model="form.maxTokens"
-            placeholder="请输入回复数 Token 数"
-            :min="0"
-            :max="8192"
-          />
-        </el-form-item>
-        <el-form-item label="上下文数量" prop="maxContexts"
-          v-if="form.type === AiModelTypeEnum.CHAT">
-          <el-input-number
-            v-model="form.maxContexts"
-            placeholder="请输入上下文数量"
-            :min="0"
-            :max="20"
-          />
-        </el-form-item>
         <el-form-item label="排序" prop="sort">
           <el-input-number v-model="form.sort" placeholder="请输入模型排序" />
         </el-form-item>
@@ -203,7 +172,6 @@
 <script setup name="Model">
 import { listModel, getModel, delModel, addModel, updateModel } from "@/api/ai/console/model"
 import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
-import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
 
 const { proxy } = getCurrentInstance()
 const { ai_model_type, ai_platform, sys_normal_disable } = useDict('ai_model_type', 'ai_platform', 'sys_normal_disable')
@@ -235,10 +203,7 @@ const data = reactive({
     platform: [{ required: true, message: "平台不能为空", trigger: "blur" }],
     type: [{ required: true, message: "模型类型不能为空", trigger: "change" }],
     status: [{ required: true, message: "状态不能为空", trigger: "change" }],
-    sort: [{ required: true, message: "排序不能为空", trigger: "blur" }],
-    temperature: [{ required: true, message: '温度参数不能为空', trigger: 'blur' }],
-    maxTokens: [{ required: true, message: '回复数 Token 数不能为空', trigger: 'blur' }],
-    maxContexts: [{ required: true, message: '上下文数量不能为空', trigger: 'blur' }]
+    sort: [{ required: true, message: "排序不能为空", trigger: "blur" }]
   }
 })
 
@@ -270,10 +235,7 @@ function reset() {
     platform: null,
     type: null,
     status: 0,
-    sort: null,
-    temperature: null,
-    maxTokens: null,
-    maxContexts: null
+    sort: null
   }
   proxy.resetForm("modelRef")
 }
