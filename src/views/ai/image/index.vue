@@ -1,7 +1,7 @@
 <template>
   <div class="image-page">
     <div class="image-page-sidebar">
-      <image-aside ref="asideRef" @onDrawComplete="handleDrawComplete" />
+      <image-aside ref="asideRef" @onComplete="handleComplete" />
     </div>
     <div class="image-page-content">
       <!-- 顶部导航 -->
@@ -20,7 +20,7 @@ const asideRef = ref()
 const imageMainRef = ref()
 
 /** 生成图片完成后，刷新图片列表 */
-const handleDrawComplete = () => {
+const handleComplete = () => {
   imageMainRef.value.getImageList()
 }
 </script>
@@ -33,7 +33,7 @@ const handleDrawComplete = () => {
   background-color: var(--el-bg-color-page);
 
   .image-page-sidebar {
-    width: 390px;
+    width: 378px;
     flex-shrink: 0;
     background-color: var(--el-bg-color);
   }

@@ -9,18 +9,20 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="模型标志" prop="model">
-        <el-input
-          v-model="queryParams.model"
-          placeholder="请输入模型标志"
-          clearable
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
       <el-form-item label="平台" prop="platform">
         <el-select v-model="queryParams.platform" placeholder="请选择平台" clearable style="width: 200px;">
           <el-option
             v-for="dict in ai_platform"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="状态" prop="status">
+        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 200px">
+          <el-option
+            v-for="dict in sys_normal_disable"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -68,30 +70,30 @@
 
     <el-table v-loading="loading" :data="modelList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="平台" align="center" prop="platform" min-width="120">
+      <el-table-column label="模型名称" align="center" prop="name" />
+      <el-table-column label="平台" align="center" prop="platform">
         <template #default="scope">
           <dict-tag :options="ai_platform" :value="scope.row.platform"/>
         </template>
       </el-table-column>
-      <el-table-column label="模型类型" align="center" prop="type" min-width="100">
+      <el-table-column label="模型类型" align="center" prop="type">
         <template #default="scope">
           <dict-tag :options="ai_model_type" :value="scope.row.type"/>
         </template>
       </el-table-column>
-      <el-table-column label="模型名称" align="center" prop="name" min-width="180" />
-      <el-table-column label="模型标志" align="center" prop="model" min-width="200" />
-      <el-table-column label="API 秘钥" align="center" prop="keyId" min-width="120">
+      <el-table-column label="模型标志" align="center" prop="model" />
+      <el-table-column label="API 秘钥" align="center" prop="keyId">
         <template #default="scope">
           <span>{{ apiKeyOption.find((item) => item.id === scope.row.keyId)?.name }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="排序" align="center" prop="sort" min-width="80" />
-      <el-table-column label="状态" align="center" prop="status" min-width="80">
+      <el-table-column label="排序" align="center" prop="sort" />
+      <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" fixed="right" width="180">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template #default="scope">
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermission="['ai:model:edit']">修改</el-button>
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:model:remove']">删除</el-button>
@@ -110,6 +112,9 @@
     <!-- 添加或修改AI 模型对话框 -->
     <el-dialog :title="title" v-model="open" width="500px" append-to-body>
       <el-form ref="modelRef" :model="form" :rules="rules" label-width="120px">
+        <el-form-item label="模型名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入模型名称" />
+        </el-form-item>
         <el-form-item label="平台" prop="platform">
           <el-select v-model="form.platform" placeholder="请选择平台">
             <el-option
@@ -130,6 +135,9 @@
             ></el-option>
           </el-select>
         </el-form-item>
+        <el-form-item label="模型标识" prop="model">
+          <el-input v-model="form.model" placeholder="请输入模型标识" />
+        </el-form-item>
         <el-form-item label="API 秘钥" prop="keyId">
           <el-select v-model="form.keyId" placeholder="请选择 API 秘钥" clearable>
             <el-option
@@ -140,14 +148,8 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="模型名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入模型名称" />
-        </el-form-item>
-        <el-form-item label="模型标识" prop="model">
-          <el-input v-model="form.model" placeholder="请输入模型标识" />
-        </el-form-item>
         <el-form-item label="排序" prop="sort">
-          <el-input-number v-model="form.sort" placeholder="请输入模型排序" />
+          <el-input-number v-model="form.sort" :min="0" placeholder="请输入模型排序" />
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
@@ -193,17 +195,17 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     name: null,
-    model: null,
-    platform: null
+    platform: null,
+    status: null
   },
   rules: {
-    keyId: [{ required: true, message: "API 秘钥编号不能为空", trigger: "blur" }],
     name: [{ required: true, message: "模型名称不能为空", trigger: "blur" }],
-    model: [{ required: true, message: "模型标志不能为空", trigger: "blur" }],
     platform: [{ required: true, message: "平台不能为空", trigger: "blur" }],
     type: [{ required: true, message: "模型类型不能为空", trigger: "change" }],
-    status: [{ required: true, message: "状态不能为空", trigger: "change" }],
-    sort: [{ required: true, message: "排序不能为空", trigger: "blur" }]
+    model: [{ required: true, message: "模型标志不能为空", trigger: "blur" }],
+    keyId: [{ required: true, message: "API 秘钥编号不能为空", trigger: "blur" }],
+    sort: [{ required: true, message: "排序不能为空", trigger: "blur" }],
+    status: [{ required: true, message: "状态不能为空", trigger: "change" }]
   }
 })
 
@@ -229,13 +231,13 @@ function cancel() {
 function reset() {
   form.value = {
     id: null,
-    keyId: null,
     name: null,
-    model: null,
     platform: null,
     type: null,
-    status: 0,
-    sort: null
+    model: null,
+    keyId: null,
+    sort: null,
+    status: 0
   }
   proxy.resetForm("modelRef")
 }

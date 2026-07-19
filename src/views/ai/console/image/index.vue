@@ -36,16 +36,6 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="创建时间" style="width: 308px">
-        <el-date-picker
-          v-model="dateRange"
-          value-format="YYYY-MM-DD"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-        ></el-date-picker>
-      </el-form-item>
       <el-form-item label="是否发布" prop="publicStatus">
         <el-select v-model="queryParams.publicStatus" placeholder="请选择是否发布" clearable style="width: 200px;">
           <el-option
@@ -55,6 +45,16 @@
             :value="dict.value"
           />
         </el-select>
+      </el-form-item>
+      <el-form-item label="创建时间" style="width: 308px">
+        <el-date-picker
+          v-model="dateRange"
+          value-format="YYYY-MM-DD"
+          type="daterange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+        ></el-date-picker>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
@@ -78,22 +78,25 @@
 
     <el-table v-loading="loading" :data="imageList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="图片" align="center" prop="picUrl" width="110px" fixed="left">
-        <template #default="{ row }">
-          <image-preview :src="row.picUrl" :width="80" :height="80" />
-        </template>
-      </el-table-column>
-      <el-table-column label="用户" align="center" prop="userId" width="180" fixed="left">
+      <el-table-column label="用户" align="center" prop="userId" fixed="left">
         <template #default="scope">
           <span>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="平台" align="center" prop="platform" width="120">
+      <el-table-column label="平台" align="center" prop="platform" fixed="left">
         <template #default="scope">
           <dict-tag :options="ai_platform" :value="scope.row.platform"/>
         </template>
       </el-table-column>
-      <el-table-column label="模型" align="center" prop="model" width="180" />
+      <el-table-column label="模型" align="center" prop="model" width="180" fixed="left" />
+      <el-table-column label="提示词" align="center" prop="prompt" width="200" />
+      <el-table-column label="图片" align="center" prop="picUrl" width="110px">
+        <template #default="{ row }">
+          <image-preview :src="row.picUrl" :width="80" :height="80" />
+        </template>
+      </el-table-column>
+      <el-table-column label="宽度" align="center" prop="width" />
+      <el-table-column label="高度" align="center" prop="height" />
       <el-table-column label="绘画状态" align="center" prop="status" width="100">
         <template #default="scope">
           <dict-tag :options="ai_image_status" :value="scope.row.status"/>
@@ -111,20 +114,17 @@
           />
         </template>
       </el-table-column>
-      <el-table-column label="提示词" align="center" prop="prompt" width="180" />
-      <el-table-column label="宽度" align="center" prop="width" />
-      <el-table-column label="高度" align="center" prop="height" />
-      <el-table-column label="创建时间" align="center" prop="createTime" width="180px">
+      <el-table-column label="创建时间" align="center" prop="createTime" width="170px">
         <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="完成时间" align="center" prop="finishTime" width="180px">
+      <el-table-column label="完成时间" align="center" prop="finishTime" width="170px">
         <template #default="scope">
           <span>{{ parseTime(scope.row.finishTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="错误信息" align="center" prop="errorMessage" width="180px" />
+      <el-table-column label="错误信息" align="center" prop="errorMessage" width="200px" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="100" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:image:remove']">删除</el-button>
@@ -166,7 +166,7 @@ const data = reactive({
     userId: null,
     platform: null,
     status: null,
-    publicStatus: null,
+    publicStatus: null
   }
 })
 

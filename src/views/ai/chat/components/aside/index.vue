@@ -47,7 +47,7 @@
             :class="{ 'chat-aside-item--active': conversation.id == chatStore.activeConversationId }"
           >
             <div class="chat-aside-item-info">
-              <img class="chat-aside-item-avatar" :src="conversation.roleAvatar" />
+              <img class="chat-aside-item-avatar" :src="conversation.avatar" />
               <span class="chat-aside-item-title">
                 {{ conversation.title }}
               </span>
@@ -196,7 +196,7 @@ const getChatConversationList = async () => {
     conversationList.value = conversationListData.map(item => {
       return {
         ...item,
-        roleAvatar: item.roleAvatar ? import.meta.env.VITE_APP_BASE_API + item.roleAvatar : roleAvatarDefaultImg
+        avatar: item.avatar ? import.meta.env.VITE_APP_BASE_API + item.avatar : roleAvatarDefaultImg
       }
     })
     // 1.2 排序

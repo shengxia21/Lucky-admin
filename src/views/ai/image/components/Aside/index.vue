@@ -81,7 +81,7 @@
 <script setup>
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { AiModelTypeEnum, modelSize } from '@/views/ai/utils/aiConstant'
-import { drawImage } from '@/api/ai/image'
+import { generateImage } from '@/api/ai/image'
 
 const { proxy } = getCurrentInstance()
 
@@ -104,7 +104,7 @@ const data = reactive({
 
 const { form, rules } = toRefs(data)
 
-const emits = defineEmits(['onDrawComplete'])
+const emits = defineEmits(['onComplete'])
 
 // 判断尺寸预设按钮是否激活
 const isSizeActive = (sizeValue) => {
@@ -126,16 +126,16 @@ const validateForm = async () => {
     return
   }
   await proxy.$modal.confirm('确认生成内容?')
-  await generateImage()
+  await handleGenerateImage()
 }
 
 /** 生成图片 */
-const generateImage = async () => {
+const handleGenerateImage = async () => {
   try {
     drawIn.value = true
     proxy.$modal.msg("正在生成,请稍后查看!")
 
-    const requestData = {
+    const request = {
       modelId: form.value.modelId,
       prompt: form.value.prompt,
       width: Number(form.value.width),
@@ -144,11 +144,11 @@ const generateImage = async () => {
         promptExtend: form.value.promptExtend
       }
     }
-    await drawImage(requestData)
+    await generateImage(request)
     form.value.prompt = ''
     form.value.width = ''
     form.value.height = ''
-    emits('onDrawComplete')
+    emits('onComplete')
   } finally {
     drawIn.value = false
   }

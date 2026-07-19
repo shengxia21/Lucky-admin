@@ -10,6 +10,7 @@ const useChatStore = defineStore('chat',{
     // 发送消息输入框相关（全局设置，不区分对话）
     enableThinking: cache.local.getJSON('chat_enableThinking') ?? false,
     enableSearch: cache.local.getJSON('chat_enableSearch') ?? false,
+    activeModelId: cache.local.getJSON('chat_activeModelId') ?? null, // 当前选中的模型 ID
     isComposing: false,
 
     // 消息滚动回调相关
@@ -125,6 +126,10 @@ const useChatStore = defineStore('chat',{
     toggleEnableSearch() {
       this.enableSearch = !this.enableSearch
     },
+    /** 设置当前选中的模型 ID */
+    setActiveModelId(value) {
+      this.activeModelId = value
+    },
     // 设置选中的对话
     setActiveConversation(conversation) {
       this.activeConversation = conversation || null
@@ -233,6 +238,7 @@ const useChatStore = defineStore('chat',{
         content,
         this.enableThinking,
         this.enableSearch,
+        this.activeModelId,
         attachmentUrls,
         state.conversationInAbortController,
         async (response) => {

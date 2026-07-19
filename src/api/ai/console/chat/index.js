@@ -9,10 +9,11 @@ export function listConversation(query) {
   })
 }
 
-// 删除AI 聊天对话
-export function delConversation(id) {
+// 查询AI 聊天消息列表
+export function listMessage(query) {
   return request({
-    url: '/ai/chat/conversation/' + id,
-    method: 'delete'
+    url: '/ai/chat/message/list',
+    method: 'get',
+    params: query
   })
 }

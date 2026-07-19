@@ -85,11 +85,3 @@ export function delMyRole(id) {
     method: 'delete',
   })
 }
-
-// 获取聊天角色分类列表
-export function getCategoryList() {
-  return request({
-    url: '/ai/chatRole/categoryList',
-    method: 'get'
-  })
-}

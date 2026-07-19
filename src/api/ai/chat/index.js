@@ -7,6 +7,7 @@ export function sendChatStream(
   content,
   enableThinking,
   enableWebSearch,
+  modelId,
   attachmentUrls,
   ctrl,
   onMessage,
@@ -25,6 +26,7 @@ export function sendChatStream(
       content,
       useThinking: enableThinking,
       useSearch: enableWebSearch,
+      modelId: modelId,
       attachmentUrls: attachmentUrls || []
     }),
     signal: ctrl.signal,

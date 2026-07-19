@@ -28,6 +28,18 @@
           >
             联网搜索
           </el-button>
+          <el-select
+            v-model="modelId"
+            class="chat-footer-model-select"
+            placeholder="请选择模型"
+          >
+            <el-option
+              v-for="model in modelOption"
+              :key="model.id"
+              :label="model.platform + ' / ' + model.model"
+              :value="model.id"
+            />
+          </el-select>
         </div>
         <el-button
           v-if="!chatStore.conversationInProgress"
@@ -50,6 +62,8 @@
 
 <script setup>
 import useChatStore from '@/store/modules/chat'
+import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
+import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
@@ -60,12 +74,24 @@ const promptModel = computed({
   set: (val) => chatStore.setCurrentPrompt(val)
 })
 
+// 使用 computed get/set 实现 v-model 绑定到 store 中的 activeModelId
+const modelId = computed({
+  get: () => chatStore.activeModelId,
+  set: (val) => chatStore.setActiveModelId(val)
+})
+
+// 聊天模型列表
+const modelOption = ref([])
+
 // 缓存开关状态到本地存储
 watch(() => chatStore.enableThinking, (val) => {
   proxy.$cache.local.setJSON('chat_enableThinking', val)
 })
 watch(() => chatStore.enableSearch, (val) => {
   proxy.$cache.local.setJSON('chat_enableSearch', val)
+})
+watch(() => chatStore.activeModelId, (val) => {
+  proxy.$cache.local.setJSON('chat_activeModelId', val)
 })
 
 /**
@@ -116,6 +142,15 @@ const handleSendByButton = () => {
 const handleStop = () => {
   chatStore.stopStream()
 }
+
+// 拉取聊天模型下拉列表，并默认选中第一个
+onMounted(async () => {
+  const { data: modelList } = await getModelOptionSelect(AiModelTypeEnum.CHAT)
+  modelOption.value = modelList
+  if (modelOption.value.length > 0 && chatStore.activeModelId == null) {
+    chatStore.setActiveModelId(modelOption.value[0].id)
+  }
+})
 </script>
 
 <style lang="scss" scoped>
@@ -169,6 +204,11 @@ const handleStop = () => {
           border-color: var(--el-color-primary);
           color: var(--el-color-primary);
           transition: border-color 0.2s, color 0.2s;
+        }
+
+        .chat-footer-model-select {
+          margin-left: 12px;
+          width: 240px;
         }
       }
     }

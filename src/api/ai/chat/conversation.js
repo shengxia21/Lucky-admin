@@ -1,5 +1,13 @@
 import request from '@/utils/request'
 
+// 获得【我的】聊天对话列表
+export function getMyChatConversationList() {
+  return request({
+    url: '/ai/chat/conversation/my/list',
+    method: 'get'
+  })
+}
+
 // 获得【我的】聊天对话
 export function getMyChatConversation(id) {
   return request({
@@ -39,13 +47,5 @@ export function deleteMyUnpinnedChatConversation() {
   return request({
     url: '/ai/chat/conversation/my/unpinned',
     method: 'delete'
-  })
-}
-
-// 获得【我的】聊天对话列表
-export function getMyChatConversationList() {
-  return request({
-    url: '/ai/chat/conversation/my/list',
-    method: 'get'
   })
 }

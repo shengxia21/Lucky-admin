@@ -70,12 +70,12 @@
 
     <el-table v-loading="loading" :data="keyList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
       <el-table-column type="selection" width="55" align="center" />
+      <el-table-column label="名称" align="center" prop="name" />
       <el-table-column label="平台" align="center" prop="platform">
         <template #default="scope">
           <dict-tag :options="ai_platform" :value="scope.row.platform"/>
         </template>
       </el-table-column>
-      <el-table-column label="名称" align="center" prop="name" />
       <el-table-column label="密钥" align="center" prop="apiKey" />
       <el-table-column label="自定义 API URL" align="center" prop="url" />
       <el-table-column label="状态" align="center" prop="status">
@@ -102,6 +102,9 @@
     <!-- 添加或修改API 秘钥对话框 -->
     <el-dialog :title="title" v-model="open" width="500px" append-to-body>
       <el-form ref="keyRef" :model="form" :rules="rules" label-width="120px">
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入名称" />
+        </el-form-item>
         <el-form-item label="平台" prop="platform">
           <el-select v-model="form.platform" placeholder="请选择平台">
             <el-option
@@ -111,9 +114,6 @@
               :value="dict.value"
             ></el-option>
           </el-select>
-        </el-form-item>
-        <el-form-item label="名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入名称" />
         </el-form-item>
         <el-form-item label="密钥" prop="apiKey">
           <el-input v-model="form.apiKey" placeholder="请输入密钥" />
@@ -170,11 +170,11 @@ const data = reactive({
     name: [
       { required: true, message: "名称不能为空", trigger: "blur" }
     ],
-    apiKey: [
-      { required: true, message: "密钥不能为空", trigger: "blur" }
-    ],
     platform: [
       { required: true, message: "平台不能为空", trigger: "change" }
+    ],
+    apiKey: [
+      { required: true, message: "密钥不能为空", trigger: "blur" }
     ],
     status: [
       { required: true, message: "状态不能为空", trigger: "change" }
@@ -205,8 +205,8 @@ function reset() {
   form.value = {
     id: null,
     name: null,
-    apiKey: null,
     platform: null,
+    apiKey: null,
     url: null,
     status: 0
   }

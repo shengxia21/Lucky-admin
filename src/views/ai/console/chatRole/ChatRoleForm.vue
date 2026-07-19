@@ -5,67 +5,29 @@
         <el-input v-model="form.name" placeholder="请输入角色名称" />
       </el-form-item>
       <el-form-item label="角色头像" prop="avatar">
-        <image-upload
-          v-model="form.avatar"
-          :limit="1"
-        />
-      </el-form-item>
-      <el-form-item label="绑定模型" prop="modelId" v-if="!isUser">
-        <el-select v-model="form.modelId" placeholder="请选择模型" clearable>
-          <el-option
-            v-for="model in modelOption"
-            :key="model.id"
-            :label="model.name"
-            :value="model.id"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="角色类别" prop="category">
-        <el-input v-model="form.category" placeholder="请输入角色类别" />
-      </el-form-item>
-      <el-form-item label="角色描述" prop="description">
-        <el-input v-model="form.description" type="textarea" placeholder="请输入角色描述" :rows="6" />
+        <image-upload v-model="form.avatar" :limit="1" />
       </el-form-item>
       <el-form-item label="角色设定" prop="systemMessage">
         <el-input v-model="form.systemMessage" type="textarea" placeholder="请输入角色设定" :rows="8" />
       </el-form-item>
       <el-form-item label="引用知识库" prop="knowledgeIds">
         <el-select v-model="form.knowledgeIds" placeholder="请选择知识库" clearable multiple>
-          <el-option
-            v-for="item in knowledgeOption"
-            :key="item.id"
-            :label="item.name"
-            :value="item.id"
-          />
+          <el-option v-for="item in knowledgeOption" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="引用工具" prop="toolIds">
         <el-select v-model="form.toolIds" placeholder="请选择工具" clearable multiple>
-          <el-option
-            v-for="item in toolOption"
-            :key="item.id"
-            :label="item.name"
-            :value="item.id"
-          />
+          <el-option v-for="item in toolOption" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="引用 MCP" prop="mcpClientNames">
         <el-select v-model="form.mcpClientNames" placeholder="请选择 MCP" clearable multiple>
-          <el-option
-            v-for="dict in ai_mcp_client_name"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
+          <el-option v-for="dict in ai_mcp_client_name" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="是否公开" prop="publicStatus" v-if="!isUser">
         <el-radio-group v-model="form.publicStatus">
-          <el-radio
-            v-for="dict in boolean_string"
-            :key="dict.value"
-            :value="dict.value"
-          >{{ dict.label }}</el-radio>
+          <el-radio v-for="dict in boolean_string" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
         </el-radio-group>
       </el-form-item>
       <el-form-item label="角色排序" prop="sort" v-if="!isUser">
@@ -73,11 +35,8 @@
       </el-form-item>
       <el-form-item label="开启状态" prop="status" v-if="!isUser">
         <el-radio-group v-model="form.status">
-          <el-radio
-            v-for="dict in sys_normal_disable"
-            :key="dict.value"
-            :value="parseInt(dict.value)"
-          >{{ dict.label }}</el-radio>
+          <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="parseInt(dict.value)">{{ dict.label
+            }}</el-radio>
         </el-radio-group>
       </el-form-item>
     </el-form>
@@ -91,9 +50,7 @@
 </template>
 
 <script setup>
-import { getRole, addRole, updateRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
-import { optionSelect as getModelOptionSelect } from "@/api/ai/console/model"
-import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
+import { getRole, addRole, updateRole, getMyRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
 
 const { proxy } = getCurrentInstance()
 const { boolean_string, sys_normal_disable, ai_mcp_client_name } = useDict('boolean_string', 'sys_normal_disable', 'ai_mcp_client_name')
@@ -108,32 +65,15 @@ const isUser = computed(() => {
 const open = ref(false)
 const title = ref('')
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
-const modelOption = ref([])  // 聊天模型下拉列表
 const knowledgeOption = ref([]) // 知识库下拉列表
 const toolOption = ref([]) // 工具下拉列表
 
 const data = reactive({
-  form: {
-    id: null,
-    name: null,
-    avatar: null,
-    category: null,
-    description: null,
-    systemMessage: null,
-    modelId: null,
-    knowledgeIds: null,
-    toolIds: null,
-    mcpClientNames: null,
-    publicStatus: 'true',
-    sort: 1,
-    status: 0
-  },
+  form: {},
   rules: {
     name: [{ required: true, message: '角色名称不能为空', trigger: 'blur' }],
     avatar: [{ required: true, message: '角色头像不能为空', trigger: 'blur' }],
-    category: [{ required: true, message: '角色类别不能为空', trigger: 'blur' }],
     sort: [{ required: true, message: '角色排序不能为空', trigger: 'blur' }],
-    description: [{ required: true, message: '角色描述不能为空', trigger: 'blur' }],
     systemMessage: [{ required: true, message: '角色设定不能为空', trigger: 'blur' }],
     publicStatus: [{ required: true, message: '是否公开不能为空', trigger: 'blur' }]
   }
@@ -147,15 +87,13 @@ function openDialog(type, id) {
   formType.value = type
   title.value = id ? '修改AI 聊天角色' : '新增AI 聊天角色'
   if (id) {
-    getRole(id).then(response => {
+    // 我的角色走私有接口，其余走管理端接口
+    const roleRequest = isUser.value ? getMyRole : getRole
+    roleRequest(id).then(response => {
       form.value = response.data
       form.value.publicStatus = form.value.publicStatus.toString()
     })
   }
-  // 获得下拉数据
-  getModelOptionSelect(AiModelTypeEnum.CHAT).then(response => {
-    modelOption.value = response.data
-  })
   open.value = true
 }
 
@@ -171,14 +109,11 @@ function reset() {
     id: null,
     name: null,
     avatar: null,
-    category: null,
-    description: null,
     systemMessage: null,
-    modelId: null,
     knowledgeIds: null,
     toolIds: null,
     mcpClientNames: null,
-    publicStatus: 'true',
+    publicStatus: 'false',
     sort: 1,
     status: 0
   }
@@ -191,13 +126,13 @@ function submitForm() {
     if (valid) {
       if (formType.value === 'my-update') {
         await updateMyRole(form.value)
-        proxy.$modal.msgSuccess("修改成功")
+        proxy.$modal.msgSuccess("修改我的角色成功")
       } else if (formType.value === 'update') {
         await updateRole(form.value)
         proxy.$modal.msgSuccess("修改成功")
       } else if (formType.value === 'my-create') {
         await addMyRole(form.value)
-        proxy.$modal.msgSuccess("新增成功")
+        proxy.$modal.msgSuccess("新增我的角色成功")
       } else if (formType.value === 'create') {
         await addRole(form.value)
         proxy.$modal.msgSuccess("新增成功")
@@ -208,6 +143,6 @@ function submitForm() {
   })
 }
 
- // 提供 open 方法，用于打开弹窗
+// 提供 open 方法，用于打开弹窗
 defineExpose({ openDialog })
 </script>

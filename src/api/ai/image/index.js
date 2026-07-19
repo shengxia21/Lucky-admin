@@ -1,9 +1,9 @@
 import request from '@/utils/request'
 
 // 生成图片
-export function drawImage(data) {
+export function generateImage(data) {
   return request({
-    url: '/ai/image/draw',
+    url: '/ai/image/generate',
     method: 'post',
     data: data
   })

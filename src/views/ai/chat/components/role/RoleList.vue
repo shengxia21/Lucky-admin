@@ -22,21 +22,6 @@
       </el-button>
     </div>
 
-    <!-- 分类筛选（公共角色） -->
-    <div v-if="roleType === 'public'" class="chat-role-list-category">
-      <el-button
-        v-for="category in categoryList"
-        :key="category"
-        plain
-        round
-        size="small"
-        :type="category === activeCategory ? 'primary' : ''"
-        @click="handleCategoryClick(category)"
-      >
-        {{ category }}
-      </el-button>
-    </div>
-
     <!-- 角色卡片列表 -->
     <div class="chat-role-list-content" v-loading="loading">
       <el-empty v-if="roleList.length === 0" description="暂无数据" />
@@ -70,8 +55,19 @@
           <image-preview :src="role.avatar" :width="75" :height="75" />
           <div class="chat-role-list-card-info">
             <div class="chat-role-list-card-name">{{ role.name }}</div>
-            <div class="chat-role-list-card-desc" :title="role.description">
-              {{ role.description }}
+            <div class="chat-role-list-card-meta">
+              <span class="chat-role-list-card-meta-item">
+                <el-icon><Reading /></el-icon>
+                知识库 {{ role.knowledgeIds?.length || 0 }}个
+              </span>
+              <span class="chat-role-list-card-meta-item">
+                <el-icon><Tools /></el-icon>
+                工具 {{ role.toolIds?.length || 0 }}个
+              </span>
+              <span class="chat-role-list-card-meta-item">
+                <el-icon><Connection /></el-icon>
+                MCP {{ role.mcpClientNames?.length || 0 }}个
+              </span>
             </div>
           </div>
         </div>
@@ -103,14 +99,14 @@
     />
 
     <!-- 角色表单对话框 -->
-    <ChatRoleForm ref="formRef" @success="getList" />
+    <chat-role-form ref="formRef" @success="getList" />
   </div>
 </template>
 
 <script setup>
 import ChatRoleForm from '@/views/ai/console/chatRole/ChatRoleForm.vue'
-import { listMyRole, getCategoryList, delMyRole } from '@/api/ai/console/chatRole'
-import { Search, User, More, Edit, Delete } from '@element-plus/icons-vue'
+import { listMyRole, delMyRole } from '@/api/ai/console/chatRole'
+import { Search } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 
@@ -127,8 +123,6 @@ const emits = defineEmits(['onUse'])
 const loading = ref(false)
 const total = ref(0)
 const roleList = ref([])
-const categoryList = ref([])
-const activeCategory = ref('全部')
 const queryParams = reactive({
   pageNum: 1,
   pageSize: 10,
@@ -142,8 +136,7 @@ const getList = () => {
   loading.value = true
   const params = {
     ...queryParams,
-    publicStatus: props.roleType === 'public',
-    category: props.roleType === 'public' && activeCategory.value !== '全部' ? activeCategory.value : ''
+    publicStatus: props.roleType === 'public'
   }
   listMyRole(params).then(response => {
     roleList.value = response.rows
@@ -152,24 +145,8 @@ const getList = () => {
   })
 }
 
-/** 获取分类列表（仅公共角色） */
-const getRoleCategoryList = () => {
-  if (props.roleType === 'public') {
-    getCategoryList().then(response => {
-      categoryList.value = ['全部', ...response.data]
-    })
-  }
-}
-
 /** 搜索 */
 const handleSearch = () => {
-  queryParams.pageNum = 1
-  getList()
-}
-
-/** 分类点击 */
-const handleCategoryClick = (category) => {
-  activeCategory.value = category
   queryParams.pageNum = 1
   getList()
 }
@@ -209,7 +186,6 @@ const handleUseClick = (role) => {
 const refresh = () => {
   queryParams.pageNum = 1
   queryParams.name = ''
-  activeCategory.value = '全部'
   getList()
 }
 
@@ -217,7 +193,6 @@ defineExpose({ refresh })
 
 onMounted(() => {
   getList()
-  getRoleCategoryList()
 })
 </script>
 
@@ -245,13 +220,6 @@ onMounted(() => {
         margin-right: 5px;
       }
     }
-  }
-
-  .chat-role-list-category {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1px;
-    margin-bottom: 15px;
   }
 
   .chat-role-list-content {
@@ -298,26 +266,42 @@ onMounted(() => {
         .chat-role-list-card-info {
           flex: 1;
           display: flex;
-          flex-direction: column;
+          align-items: center;
+          gap: 8px;
           min-width: 0;
 
           .chat-role-list-card-name {
+            flex: 1;
+            min-width: 0;
             font-size: 16px;
             font-weight: 600;
             color: var(--el-text-color-primary);
-            margin-bottom: 6px;
-          }
-
-          .chat-role-list-card-desc {
-            font-size: 13px;
-            color: var(--el-text-color-secondary);
-            line-height: 1.5;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            line-clamp: 2;
-            -webkit-box-orient: vertical;
+            white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+          }
+
+          .chat-role-list-card-meta {
+            flex-shrink: 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+
+            .chat-role-list-card-meta-item {
+              display: inline-flex;
+              align-items: center;
+              gap: 3px;
+              font-size: 12px;
+              color: var(--el-text-color-secondary);
+              background: var(--el-fill-color-light);
+              padding: 2px 8px;
+              border-radius: var(--el-border-radius-small);
+
+              .el-icon {
+                font-size: 12px;
+              }
+            }
           }
         }
       }

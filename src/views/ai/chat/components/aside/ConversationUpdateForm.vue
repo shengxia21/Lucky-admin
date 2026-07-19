@@ -17,19 +17,9 @@
         <el-input
           type="textarea"
           v-model="form.systemMessage"
-          :rows="4"
+          :rows="5"
           placeholder="请输入角色设定"
         />
-      </el-form-item>
-      <el-form-item label="模型" prop="modelId">
-        <el-select v-model="form.modelId" placeholder="请选择模型">
-          <el-option
-            v-for="model in modelOption"
-            :key="model.id"
-            :label="model.name"
-            :value="model.id"
-          />
-        </el-select>
       </el-form-item>
       <el-form-item label="温度参数" prop="temperature">
         <el-input-number
@@ -48,10 +38,10 @@
           :max="8192"
         />
       </el-form-item>
-      <el-form-item label="上下文数量" prop="maxContexts">
+      <el-form-item label="携带历史消息数" prop="messageCount">
         <el-input-number
-          v-model="form.maxContexts"
-          placeholder="请输入上下文数量"
+          v-model="form.messageCount"
+          placeholder="请输入携带历史消息数"
           :min="0"
           :max="20"
         />
@@ -65,9 +55,7 @@
 </template>
 
 <script setup>
-import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { getMyChatConversation, updateMyChatConversation } from '@/api/ai/chat/conversation'
-import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
 
 const { proxy } = getCurrentInstance()
 
@@ -77,16 +65,14 @@ const emit = defineEmits(['success'])
 const open = ref(false)
 const loading = ref(false)
 const formRef = ref() // 表单 Ref
-const modelOption = ref([]) // 聊天模型列表
 
 const data = reactive({
   form: {},
   rules: {
     title: [{ required: true, message: '对话标题不能为空', trigger: 'blur' }],
-    modelId: [{ required: true, message: '模型不能为空', trigger: 'blur' }],
     temperature: [{ required: true, message: '温度参数不能为空', trigger: 'blur' }],
     maxTokens: [{ required: true, message: '回复数 Token 数不能为空', trigger: 'blur' }],
-    maxContexts: [{ required: true, message: '上下文数量不能为空', trigger: 'blur' }]
+    messageCount: [{ required: true, message: '携带历史消息数不能为空', trigger: 'blur' }]
   }
 })
 
@@ -98,18 +84,14 @@ const openForm = async (id) => {
   open.value = true
   loading.value = true
   try {
-    // 获得下拉数据
-    const { data: modelList } = await getModelOptionSelect(AiModelTypeEnum.CHAT)
-    modelOption.value = modelList
     const { data: conversation } = await getMyChatConversation(id)
     form.value = {
       id: conversation.id,
       title: conversation.title,
       systemMessage: conversation.systemMessage,
-      modelId: conversation.modelId,
       temperature: conversation.temperature,
       maxTokens: conversation.maxTokens,
-      maxContexts: conversation.maxContexts
+      messageCount: conversation.messageCount
     }
   } finally {
     // 无论成功失败都恢复加载状态，避免弹窗卡死在 loading
@@ -138,10 +120,9 @@ const reset = () => {
     id: undefined,
     title: undefined,
     systemMessage: undefined,
-    modelId: undefined,
     temperature: undefined,
     maxTokens: undefined,
-    maxContexts: undefined
+    messageCount: undefined
   }
   proxy.resetForm("formRef")
 }

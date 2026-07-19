@@ -73,11 +73,14 @@
           <el-descriptions-item label="提交时间">
             {{ parseTime(detailData.createTime) }}
           </el-descriptions-item>
-          <el-descriptions-item label="生成时间">
+          <el-descriptions-item label="完成时间">
             {{ parseTime(detailData.finishTime) }}
           </el-descriptions-item>
           <el-descriptions-item label="模型">
-            {{ detailData.model }}({{ detailData.height }}x{{ detailData.width }})
+            {{ detailData.model }}
+          </el-descriptions-item>
+          <el-descriptions-item label="图片分辨率">
+            {{ detailData.width }}x{{ detailData.height }}
           </el-descriptions-item>
           <el-descriptions-item label="提示词">
             <div class="image-main-detail-text">{{ detailData.prompt }}</div>
@@ -238,9 +241,10 @@ onUnmounted(() => {
   background-color: var(--el-bg-color-page);
 
   .image-main-list {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
+    // 使用 Grid 自适应布局：每张卡片最小 20rem，自动填满容器，宽度不足时换行
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    align-content: start;
     gap: 1rem;
     flex: 1;
     overflow: auto;
@@ -249,13 +253,12 @@ onUnmounted(() => {
   }
 
   .image-main-card {
-    width: 20rem;
-    height: 23.5rem;
     padding: 1rem;
     border-radius: var(--el-border-radius-base);
     background-color: var(--el-bg-color);
     border: 1px solid var(--el-border-color);
     transition: box-shadow 0.2s;
+    min-width: 0;
 
     &:hover {
       box-shadow: var(--el-box-shadow-light);
@@ -278,7 +281,6 @@ onUnmounted(() => {
 
     .image-main-card-body {
       margin-top: 1rem;
-      height: 280px;
       border-radius: var(--el-border-radius-base);
       overflow: hidden;
       background-color: var(--el-bg-color-page);
@@ -304,7 +306,6 @@ onUnmounted(() => {
 
   .image-main-detail-preview {
     margin-bottom: 1.25rem;
-    height: 25rem;
     border-radius: var(--el-border-radius-base);
     overflow: hidden;
   }

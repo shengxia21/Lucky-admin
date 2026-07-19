@@ -11,11 +11,6 @@
 
     <div v-if="chatStore.activeConversation" class="chat-header-right">
       <div class="chat-header-params">
-        <el-tooltip content="模型名称" placement="bottom">
-          <el-tag size="small" type="primary" class="chat-header-tag">
-            {{ chatStore.activeConversation?.modelName }}
-          </el-tag>
-        </el-tooltip>
         <el-tooltip content="温度参数" placement="bottom">
           <el-tag size="small" type="success" class="chat-header-tag">
             温度: {{ chatStore.activeConversation?.temperature }}
@@ -26,9 +21,9 @@
             Token: {{ chatStore.activeConversation?.maxTokens }}
           </el-tag>
         </el-tooltip>
-        <el-tooltip content="上下文数量" placement="bottom">
+        <el-tooltip content="携带历史消息数" placement="bottom">
           <el-tag size="small" type="danger" class="chat-header-tag">
-            上下文: {{ chatStore.activeConversation?.maxContexts }}
+            上下文长度: {{ chatStore.activeConversation?.messageCount }}
           </el-tag>
         </el-tooltip>
       </div>
