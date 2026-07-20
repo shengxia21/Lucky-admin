@@ -16,8 +16,10 @@
 
         <el-tooltip content="主题模式" effect="dark" placement="bottom">
           <div class="right-menu-item hover-effect theme-switch-wrapper" @click="toggleTheme">
-            <svg-icon v-if="settingsStore.isDark" icon-class="sunny" />
-            <svg-icon v-if="!settingsStore.isDark" icon-class="moon" />
+            <transition name="theme-icon" mode="out-in">
+              <svg-icon v-if="settingsStore.isDark" key="sunny" icon-class="sunny" class="theme-icon" />
+              <svg-icon v-else key="moon" icon-class="moon" class="theme-icon" />
+            </transition>
           </div>
         </el-tooltip>
 
@@ -120,11 +122,10 @@ function lockScreen() {
   router.push('/lock')
 }
 
-async function toggleTheme(event) {
-  const x = event?.clientX || window.innerWidth / 2
-  const y = event?.clientY || window.innerHeight / 2
+async function toggleTheme() {
   const wasDark = settingsStore.isDark
 
+  // 尊重系统的"减少动态效果"偏好，或在浏览器不支持时直接切换，不做动画
   const isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   const isSupported = document.startViewTransition && !isReducedMotion
 
@@ -134,6 +135,7 @@ async function toggleTheme(event) {
   }
 
   try {
+    // 在视图过渡快照生成期间完成主题切换，使新旧两套主题被分别截图为 old / new 快照
     const transition = document.startViewTransition(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
       settingsStore.toggleTheme()
@@ -141,16 +143,24 @@ async function toggleTheme(event) {
     })
     await transition.ready
 
-    const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
-    const clipPath = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`]
+    // 对角斜切扫光过渡动画（替代原有的圆形扩散动画[修复仅在谷歌浏览器中，落点概率会发生偏移的问题]）
+    // 始终让"新主题快照"由细到满扫入覆盖旧主题，确保结束后显示的是目标主题；
+    // 方向则按切换方向区分：白→黑从左侧起（左→右），黑→白从右侧起（右→左）。
+    const clipEnd = "polygon(0% 0%, 120% 0%, 100% 100%, -20% 100%)"
+    const clipLeftStart = "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)"
+    const clipRightStart = "polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)"
+    // 浅色→深色：自左向右扫入；深色→浅色：自右向左扫入
+    const clipPath = !wasDark ? [clipLeftStart, clipEnd] : [clipRightStart, clipEnd]
     document.documentElement.animate(
       {
-        clipPath: !wasDark ? [...clipPath].reverse() : clipPath
-      }, {
-        duration: 650,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+        clipPath
+      },
+      {
+        duration: 600,
+        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
         fill: "forwards",
-        pseudoElement: !wasDark ? "::view-transition-old(root)" : "::view-transition-new(root)"
+        // 始终对新主题快照做裁剪动画，使其覆盖在旧主题之上
+        pseudoElement: "::view-transition-new(root)"
       }
     )
     await transition.finished
@@ -245,11 +255,11 @@ async function toggleTheme(event) {
         display: flex;
         align-items: center;
 
-        svg {
-          transition: transform 0.3s;
-          
+        .theme-icon {
+          transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+
           &:hover {
-            transform: scale(1.15);
+            transform: scale(1.15) rotate(20deg);
           }
         }
       }
@@ -290,5 +300,21 @@ async function toggleTheme(event) {
       }
     }
   }
+}
+
+/* 主题图标切换：旋转 + 缩放淡入淡出 */
+.theme-icon-enter-active,
+.theme-icon-leave-active {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+}
+
+.theme-icon-enter-from {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+
+.theme-icon-leave-to {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
 }
 </style>

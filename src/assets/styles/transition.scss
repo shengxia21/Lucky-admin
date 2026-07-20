@@ -48,33 +48,12 @@
   position: absolute;
 }
 
-/* 黑暗模式下过渡效果 */
-::view-transition-new(root), ::view-transition-old(root) {
-  animation: none !important;
-  backface-visibility: hidden;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.dark::view-transition-old(root) {
-  z-index: 2147483646;
-  background: var(--bg-color-dark); 
-}
-
-.dark::view-transition-new(root) {
-  z-index: 1;
-  background: var(--bg-color);
-}
-
-::view-transition-old(root) {
-  z-index: 1;
-  background: var(--bg-color);
-}
-
+/* 主题切换过渡：对角斜切扫光动画
+   关闭视图过渡默认的整屏淡入淡出，新主题快照默认叠放在旧主题之上，
+   由 Navbar 中的 JS 通过 clip-path 裁剪实现从左向右的斜切扫入。*/
+::view-transition-old(root),
 ::view-transition-new(root) {
-  z-index: 2147483646;
-  background: var(--bg-color-dark);
+  animation: none;
+  mix-blend-mode: normal;
+  backface-visibility: hidden;
 }
