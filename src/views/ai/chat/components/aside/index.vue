@@ -113,7 +113,7 @@ import { getMyChatConversationList, addMyChatConversation,
 import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
 import RoleDrawer from '../Role/index.vue'
 import ConversationForm from './ConversationForm.vue'
-import { groupByCreateTime } from '../../composables/useConversationGroup.js'
+import { groupByUpdateTime } from '../../composables/useConversationGroup.js'
 import useChatStore from '@/store/modules/chat'
 
 const { proxy } = getCurrentInstance()
@@ -134,7 +134,7 @@ const emit = defineEmits(['update:collapsed'])
 const searchName = ref('') // 对话搜索
 const hoverConversationId = ref('') // 悬浮上去的对话
 const conversationList = ref([]) // 对话列表
-const conversationMap = ref({}) // 对话分组 (置顶、今天、三天前、一星期前、一个月前)
+const conversationMap = ref({}) // 对话分组 (置顶、今天、昨天、7天内、30天内、年-月)
 const loading = ref(false) // 加载中
 const roleDrawerRef = ref() // 角色仓库引用
 const conversationUpdateFormRef = ref() // 更新对话 Form 引用
@@ -158,13 +158,13 @@ const handleRoleRepository = () => {
 const searchConversation = () => {
   // 恢复数据
   if (!searchName.value.trim().length) {
-    conversationMap.value = groupByCreateTime(conversationList.value)
+    conversationMap.value = groupByUpdateTime(conversationList.value)
   } else {
     // 过滤
     const filterValues = conversationList.value.filter((item) => {
       return item.title.includes(searchName.value.trim())
     })
-    conversationMap.value = groupByCreateTime(filterValues)
+    conversationMap.value = groupByUpdateTime(filterValues)
   }
 }
 
@@ -199,9 +199,9 @@ const getChatConversationList = async () => {
         avatar: item.avatar ? import.meta.env.VITE_APP_BASE_API + item.avatar : roleAvatarDefaultImg
       }
     })
-    // 1.2 排序
+    // 1.2 排序（以更新时间 updateTime 为准，倒序）
     conversationList.value.sort((a, b) => {
-      return new Date(b.createTime).getTime() - new Date(a.createTime).getTime()
+      return new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()
     })
     // 1.3 没有任何对话情况
     if (conversationList.value.length === 0) {
@@ -209,8 +209,8 @@ const getChatConversationList = async () => {
       conversationMap.value = {}
       return
     }
-    // 2. 对话根据时间分组(置顶、今天、一天前、三天前、七天前、30 天前)
-    conversationMap.value = groupByCreateTime(conversationList.value)
+    // 2. 对话根据更新时间分组(置顶、今天、昨天、7天内、30天内、年-月)
+    conversationMap.value = groupByUpdateTime(conversationList.value)
   } finally {
     // 加载完成
     loading.value = false
