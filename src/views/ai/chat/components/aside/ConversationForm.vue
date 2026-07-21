@@ -4,7 +4,7 @@
       ref="formRef"
       :model="form"
       :rules="rules"
-      label-width="130px"
+      label-width="110px"
       v-loading="loading"
     >
       <el-form-item label="对话标题" prop="title">
@@ -13,40 +13,40 @@
           placeholder="请输入对话标题"
         />
       </el-form-item>
-      <el-form-item label="角色设定" prop="systemMessage">
-        <el-input
-          type="textarea"
-          v-model="form.systemMessage"
-          :rows="5"
-          placeholder="请输入角色设定"
-        />
-      </el-form-item>
       <el-form-item label="温度参数" prop="temperature">
-        <el-input-number
+        <el-slider
           v-model="form.temperature"
-          placeholder="请输入温度参数"
           :min="0"
           :max="2"
-          :precision="2"
+          :step="0.1"
+          :format-tooltip="value => Number(value).toFixed(1)"
+          show-input
         />
       </el-form-item>
-      <el-form-item label="回复数 Token 数" prop="maxTokens">
-        <el-input-number
+      <el-form-item label="回复Token数" prop="maxTokens">
+        <el-slider
           v-model="form.maxTokens"
-          placeholder="请输入回复数 Token 数"
-          :min="0"
+          :min="2000"
           :max="8192"
+          :step="1"
+          show-input
         />
       </el-form-item>
-      <el-form-item label="携带历史消息数" prop="messageCount">
-        <el-input-number
+      <el-form-item label="携带消息数" prop="messageCount">
+        <el-slider
           v-model="form.messageCount"
-          placeholder="请输入携带历史消息数"
           :min="0"
-          :max="20"
+          :max="30"
+          :step="5"
+          show-input
+          show-stops
         />
       </el-form-item>
     </el-form>
+    <div v-if="form.systemMessage" class="system-message-block">
+      <div class="system-message-block-label">角色设定</div>
+      <div class="system-message-block-message">{{ form.systemMessage }}</div>
+    </div>
     <template #footer>
       <el-button @click="submitForm" type="primary">确 定</el-button>
       <el-button @click="open = false">取 消</el-button>
@@ -84,15 +84,8 @@ const openForm = async (id) => {
   open.value = true
   loading.value = true
   try {
-    const { data: conversation } = await getMyChatConversation(id)
-    form.value = {
-      id: conversation.id,
-      title: conversation.title,
-      systemMessage: conversation.systemMessage,
-      temperature: conversation.temperature,
-      maxTokens: conversation.maxTokens,
-      messageCount: conversation.messageCount
-    }
+    const response = await getMyChatConversation(id)
+    form.value = response.data
   } finally {
     // 无论成功失败都恢复加载状态，避免弹窗卡死在 loading
     loading.value = false
@@ -120,9 +113,9 @@ const reset = () => {
     id: undefined,
     title: undefined,
     systemMessage: undefined,
-    temperature: undefined,
-    maxTokens: undefined,
-    messageCount: undefined
+    temperature: 1,
+    maxTokens: 2000,
+    messageCount: 0
   }
   proxy.resetForm("formRef")
 }
@@ -130,3 +123,35 @@ const reset = () => {
 // 暴露 openForm 方法，用于打开弹窗
 defineExpose({ openForm })
 </script>
+
+<style lang="scss" scoped>
+.system-message-block {
+  // 角色设定整体块：与表单保持一致的上下间距
+  margin-top: 18px;
+
+  &-label {
+    margin-bottom: 8px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
+
+  &-message {
+    // 自适应高度：内容短时贴合内容，内容长时限制最大高度并滚动
+    max-height: 200px;
+    overflow-y: auto;
+    // 保留原始换行与空格，长单词自动换行
+    white-space: pre-wrap;
+    word-break: break-word;
+    padding: 10px 12px;
+    width: 100%;
+    line-height: 1.6;
+    font-size: 13px;
+    color: var(--el-text-color-regular);
+    background-color: var(--el-fill-color-light);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--el-border-radius-base);
+  }
+}
+</style>

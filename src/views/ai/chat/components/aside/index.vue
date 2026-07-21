@@ -98,8 +98,8 @@
     <!-- 角色仓库抽屉 -->
     <role-drawer ref="roleDrawerRef" @onUseRole="handleRoleUse" />
 
-    <!-- 更新对话 Form -->
-    <conversation-update-form
+    <!-- 对话 Form -->
+    <conversation-form
       ref="conversationUpdateFormRef"
       @success="refreshConversationList"
     />
@@ -112,7 +112,7 @@ import { getMyChatConversationList, addMyChatConversation,
   deleteMyUnpinnedChatConversation } from '@/api/ai/chat/conversation'
 import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
 import RoleDrawer from '../Role/index.vue'
-import ConversationUpdateForm from './ConversationUpdateForm.vue'
+import ConversationForm from './ConversationForm.vue'
 import { groupByCreateTime } from '../../composables/useConversationGroup.js'
 import useChatStore from '@/store/modules/chat'
 

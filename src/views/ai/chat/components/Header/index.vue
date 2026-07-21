@@ -11,7 +11,7 @@
 
     <div v-if="chatStore.activeConversation" class="chat-header-right">
       <div class="chat-header-params">
-        <el-tooltip content="温度参数" placement="bottom">
+        <el-tooltip content="采样温度，越高会使输出更随机，越低会使输出更加集中和确定" placement="bottom">
           <el-tag size="small" type="success" class="chat-header-tag">
             温度: {{ chatStore.activeConversation?.temperature }}
           </el-tag>
