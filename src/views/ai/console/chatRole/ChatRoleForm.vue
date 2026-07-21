@@ -8,7 +8,7 @@
         <image-upload v-model="form.avatar" :limit="1" />
       </el-form-item>
       <el-form-item label="角色设定" prop="systemMessage">
-        <el-input v-model="form.systemMessage" type="textarea" placeholder="请输入角色设定" :rows="8" />
+        <el-input v-model="form.systemMessage" type="textarea" placeholder="请输入角色设定" :autosize="{ minRows: 4, maxRows: 8 }" />
       </el-form-item>
       <el-form-item label="引用知识库" prop="knowledgeIds">
         <el-select v-model="form.knowledgeIds" placeholder="请选择知识库" clearable multiple>
