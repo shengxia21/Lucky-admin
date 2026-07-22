@@ -44,7 +44,7 @@
 import MarkdownIt from '@/components/MarkdownIt/index.vue'
 import AssistantReasoning from './AssistantReasoning.vue'
 import { useMessageActions } from '../../composables/useMessageActions.js'
-import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
+import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
 import useChatStore from '@/store/modules/chat'
 
 const chatStore = useChatStore()

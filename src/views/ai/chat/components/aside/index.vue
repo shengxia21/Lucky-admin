@@ -110,7 +110,7 @@
 import { getMyChatConversationList, addMyChatConversation,
   updateMyChatConversation, deleteMyChatConversation,
   deleteMyUnpinnedChatConversation } from '@/api/ai/chat/conversation'
-import roleAvatarDefaultImg from '@/assets/images/gpt.svg'
+import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
 import RoleDrawer from '../Role/index.vue'
 import ConversationForm from './ConversationForm.vue'
 import { groupByUpdateTime } from '../../composables/useConversationGroup.js'
