@@ -63,15 +63,15 @@
                     <el-dropdown-menu>
                       <el-dropdown-item :command="conversation.pinned ? 'unpin' : 'pin'">
                         <el-icon><Top v-if="!conversation.pinned"/><Bottom v-if="conversation.pinned"/></el-icon>
-                        {{ conversation.pinned ? '取消置顶' : '置顶' }}
+                        {{ conversation.pinned ? '取消' : '置顶' }}
                       </el-dropdown-item>
                       <el-dropdown-item command="edit">
                         <el-icon><Edit /></el-icon>
                         编辑
                       </el-dropdown-item>
-                      <el-dropdown-item command="delete">
+                      <el-dropdown-item command="delete" style="color: var(--el-color-danger)">
                         <el-icon><Delete /></el-icon>
-                        删除对话
+                        删除
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
