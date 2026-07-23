@@ -58,7 +58,7 @@ const props = defineProps({
 })
 
 /** 角色头像 */
-const roleAvatar = computed(() => chatStore.activeConversation?.roleAvatar || roleAvatarDefaultImg)
+const roleAvatar = computed(() => chatStore.activeConversation?.avatar || roleAvatarDefaultImg)
 </script>
 
 <style lang="scss" scoped>
