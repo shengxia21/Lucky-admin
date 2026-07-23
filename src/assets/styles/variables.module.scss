@@ -79,8 +79,8 @@ $--color-info: #909399;
   --splitpanes-default-bg: #ffffff;
 
   /* AI 对话侧边栏 */
-  --chat-aside-bg: #ffffff;
-  --chat-aside-item-hover-bg: var(--el-fill-color-light);
+  --chat-aside-bg: #f9fafb;
+  --chat-aside-item-hover-bg: var(--el-fill-color);
   --chat-aside-item-active-bg: var(--el-color-primary-light-9);
   --chat-aside-item-active-border: var(--el-color-primary-light-7);
   --chat-aside-item-active-title-color: var(--el-text-color-primary);
@@ -446,7 +446,7 @@ html.dark {
 
   /* AI 对话侧边栏暗色变量 */
   --chat-aside-bg: var(--el-bg-color);
-  --chat-aside-item-hover-bg: var(--el-bg-color-overlay);
+  --chat-aside-item-hover-bg: var(--el-fill-color);
   --chat-aside-item-active-bg: var(--el-color-primary);
   --chat-aside-item-active-border: var(--el-color-primary-light-3);
   --chat-aside-item-active-title-color: #ffffff;

@@ -1,5 +1,5 @@
 <template>
-  <el-dialog title="设定" v-model="open" width="40%" draggable destroy-on-close>
+  <el-dialog title="对话配置" v-model="open" width="40%" draggable destroy-on-close>
     <el-form
       ref="formRef"
       :model="form"
@@ -126,7 +126,6 @@ defineExpose({ openForm })
 
 <style lang="scss" scoped>
 .system-message-block {
-  // 角色设定整体块：与表单保持一致的上下间距
   margin-top: 18px;
 
   &-label {
@@ -138,10 +137,8 @@ defineExpose({ openForm })
   }
 
   &-message {
-    // 自适应高度：内容短时贴合内容，内容长时限制最大高度并滚动
     max-height: 200px;
     overflow-y: auto;
-    // 保留原始换行与空格，长单词自动换行
     white-space: pre-wrap;
     word-break: break-word;
     padding: 10px 12px;

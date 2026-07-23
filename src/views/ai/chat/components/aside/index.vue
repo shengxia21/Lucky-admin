@@ -28,59 +28,52 @@
 
     <!-- 对话列表 -->
     <div class="chat-aside-list" v-loading="loading">
-      <div v-for="conversationKey in Object.keys(conversationMap)" :key="conversationKey">
-        <div class="chat-aside-group" v-if="conversationMap[conversationKey].length">
+      <template v-for="conversationKey in Object.keys(conversationMap)" :key="conversationKey">
+        <!-- 分组标题 -->
+        <div v-if="conversationMap[conversationKey].length" class="chat-aside-group">
           <el-text class="chat-aside-group-text" size="small" tag="b">
             {{ conversationKey }}
           </el-text>
         </div>
+        <!-- 分组下的对话项 -->
         <div
           v-for="conversation in conversationMap[conversationKey]"
           :key="conversation.id"
-          class="chat-aside-item-wrap"
+          class="chat-aside-item"
+          :class="{ 'chat-aside-item--active': conversation.id == chatStore.activeConversationId }"
           @click="handleConversationClick(conversation.id)"
-          @mouseover="hoverConversationId = conversation.id"
-          @mouseout="hoverConversationId = ''"
         >
-          <div
-            class="chat-aside-item"
-            :class="{ 'chat-aside-item--active': conversation.id == chatStore.activeConversationId }"
-          >
-            <div class="chat-aside-item-info">
-              <img class="chat-aside-item-avatar" :src="conversation.avatar" />
-              <span class="chat-aside-item-title">
-                {{ conversation.title }}
-              </span>
-              <div
-                class="chat-aside-item-trigger"
-                :class="{ 'is-hidden': hoverConversationId !== conversation.id }"
-              >
-                <el-dropdown trigger="click" placement="bottom-end" popper-class="chat-aside-popper" @command="(cmd) => handleItemCommand(cmd, conversation)">
-                  <el-button class="chat-aside-more-btn" link @click.stop>
-                    <el-icon><MoreFilled /></el-icon>
-                  </el-button>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item :command="conversation.pinned ? 'unpin' : 'pin'">
-                        <el-icon><Top v-if="!conversation.pinned"/><Bottom v-if="conversation.pinned"/></el-icon>
-                        {{ conversation.pinned ? '取消' : '置顶' }}
-                      </el-dropdown-item>
-                      <el-dropdown-item command="edit">
-                        <el-icon><Edit /></el-icon>
-                        编辑
-                      </el-dropdown-item>
-                      <el-dropdown-item command="delete" style="color: var(--el-color-danger)">
-                        <el-icon><Delete /></el-icon>
-                        删除
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
-              </div>
+          <div class="chat-aside-item-info">
+            <img class="chat-aside-item-avatar" :src="conversation.avatar" />
+            <span class="chat-aside-item-title">
+              {{ conversation.title }}
+            </span>
+            <div class="chat-aside-item-trigger">
+              <el-dropdown trigger="click" placement="bottom-end" popper-class="chat-aside-popper" @command="(cmd) => handleItemCommand(cmd, conversation)">
+                <el-button class="chat-aside-more-btn" link @click.stop>
+                  <el-icon><MoreFilled /></el-icon>
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item :command="conversation.pinned ? 'unpin' : 'pin'">
+                      <el-icon><Top v-if="!conversation.pinned"/><Bottom v-if="conversation.pinned"/></el-icon>
+                      {{ conversation.pinned ? '取消' : '置顶' }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="edit">
+                      <el-icon><Edit /></el-icon>
+                      编辑
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" style="color: var(--el-color-danger)">
+                      <el-icon><Delete /></el-icon>
+                      删除
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
           </div>
         </div>
-      </div>
+      </template>
     </div>
 
     <!-- 底部工具栏 -->
@@ -132,7 +125,6 @@ const emit = defineEmits(['update:collapsed'])
 
 // 定义属性
 const searchName = ref('') // 对话搜索
-const hoverConversationId = ref('') // 悬浮上去的对话
 const conversationList = ref([]) // 对话列表
 const conversationMap = ref({}) // 对话分组 (置顶、今天、昨天、7天内、30天内、年-月)
 const loading = ref(false) // 加载中
@@ -308,15 +300,9 @@ const refreshConversationList = async (id) => {
   chatStore.setActiveConversation(conversation)
 }
 
-/** 初始化 */
 onMounted(async () => {
   // 获取对话列表
   await getChatConversationList()
-  // 存在会话则默认选中第一个
-  if (conversationList.value.length) {
-    // 选中对话并获取消息
-    await handleConversationClick(conversationList.value[0].id)
-  }
 })
 </script>
 
@@ -371,91 +357,113 @@ onMounted(async () => {
   .chat-aside-list {
     flex: 1;
     min-width: 240px;
+    margin-right: -10px;
+    padding-right: 10px;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--el-border-color) transparent;
 
     &::-webkit-scrollbar {
-      display: none;
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--el-border-color);
+      border-radius: 3px;
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: var(--el-text-color-placeholder);
+    }
+
+    &::-webkit-scrollbar-track {
+      background-color: transparent;
     }
 
     .chat-aside-group {
-      padding-top: 10px;
-      margin-top: 4px;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      margin: 4px -10px 0;
+      padding: 10px 10px 0;
+      background-color: var(--chat-aside-bg);
 
       .chat-aside-group-text {
         margin: 0 4px;
       }
     }
 
-    .chat-aside-item-wrap {
+    .chat-aside-item {
       margin-top: 4px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 8px;
+      border-radius: var(--el-border-radius-base);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
 
-      .chat-aside-item {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 36px;
-        padding: 0 8px;
-        border-radius: var(--el-border-radius-base);
-        cursor: pointer;
-        transition: background-color 0.2s ease;
-
-        &:hover {
-          background-color: var(--chat-aside-item-hover-bg);
-        }
-
-        &.chat-aside-item--active {
-          background-color: var(--chat-aside-item-active-bg);
-          border: 1px solid var(--chat-aside-item-active-border);
-
-          .chat-aside-item-info {
-            .chat-aside-item-title {
-              color: var(--chat-aside-item-active-title-color);
-            }
-          }
-        }
+      &:hover {
+        background-color: var(--chat-aside-item-hover-bg);
 
         .chat-aside-item-info {
+          .chat-aside-item-trigger {
+            opacity: 1;
+            pointer-events: auto;
+          }
+        }
+      }
+
+      &.chat-aside-item--active {
+        background-color: var(--chat-aside-item-active-bg);
+        border: 1px solid var(--chat-aside-item-active-border);
+
+        .chat-aside-item-info {
+          .chat-aside-item-title {
+            color: var(--chat-aside-item-active-title-color);
+          }
+        }
+      }
+
+      .chat-aside-item-info {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        flex: 1;
+
+        .chat-aside-item-avatar {
+          width: 24px;
+          height: 24px;
+          border-radius: var(--el-border-radius-base);
+          flex-shrink: 0;
+        }
+
+        .chat-aside-item-title {
+          flex: 1;
+          min-width: 0;
+          padding: 0 8px;
+          font-size: 14px;
+          font-weight: 400;
+          color: var(--el-text-color-regular);
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+
+        .chat-aside-item-trigger {
           display: flex;
           align-items: center;
-          min-width: 0;
-          flex: 1;
+          flex-shrink: 0;
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.15s ease;
 
-          .chat-aside-item-avatar {
-            width: 24px;
-            height: 24px;
-            border-radius: var(--el-border-radius-base);
-            flex-shrink: 0;
-          }
-
-          .chat-aside-item-title {
-            flex: 1;
-            min-width: 0;
-            padding: 0 8px;
-            font-size: 14px;
-            font-weight: 400;
-            color: var(--el-text-color-regular);
-            overflow: hidden;
-            white-space: nowrap;
-            text-overflow: ellipsis;
-          }
-
-          .chat-aside-item-trigger {
-            display: flex;
-            align-items: center;
-            flex-shrink: 0;
-            transition: opacity 0.15s ease;
-
-            &.is-hidden {
-              opacity: 0;
-              pointer-events: none;
-            }
-
-            .chat-aside-more-btn {
-              padding: 2px;
-              z-index: 1;
-            }
+          .chat-aside-more-btn {
+            padding: 2px;
+            z-index: 1;
           }
         }
       }
