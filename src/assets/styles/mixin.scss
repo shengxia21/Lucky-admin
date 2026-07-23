@@ -64,3 +64,8 @@
     border-bottom: $transparent-border-style;
   }
 }
+
+// 等宽字体（代码块/行内代码统一使用，集中维护字体栈）
+@mixin code-font {
+  font: 14px/22px Menlo, Monaco, Consolas, "Cascadia Mono", "Ubuntu Mono", "DejaVu Sans Mono", "Liberation Mono", "JetBrains Mono", "Fira Code", Cousine, "Roboto Mono", "Courier New", Courier, sans-serif, system-ui;
+}

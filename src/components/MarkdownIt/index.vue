@@ -152,6 +152,8 @@ function handleDownload(btn) {
 </script>
 
 <style lang="scss" scoped>
+@use '@/assets/styles/mixin.scss' as *;
+
 .markdown-it {
   font-size: 0.95rem;
   line-height: 1.4rem;
@@ -297,7 +299,7 @@ function handleDownload(btn) {
       code {
         display: block;
         padding: 14px 16px;
-        font: 14px/22px Menlo, Monaco, Consolas, "Cascadia Mono", "Ubuntu Mono", "DejaVu Sans Mono", "Liberation Mono", "JetBrains Mono", "Fira Code", Cousine, "Roboto Mono", "Courier New", Courier, sans-serif, system-ui;
+        @include code-font;
         line-height: 1.6;
         color: var(--el-text-color-primary);
         background-color: transparent;
@@ -373,7 +375,7 @@ function handleDownload(btn) {
   :deep(code:not(.hljs)) {
     padding: 2px 6px;
     margin: 0 2px;
-    font-size: 0.85em;
+    @include code-font;
     border-radius: 4px;
     background-color: var(--el-fill-color-light);
     color: var(--el-color-danger);
