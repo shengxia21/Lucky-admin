@@ -1,33 +1,21 @@
 <template>
   <el-container class="chat-layout">
-    <!-- 左侧：对话列表 -->
-    <chat-aside v-model:collapsed="collapsed" />
+    <!-- 左侧：对话列表（始终保留在 DOM 中，仅通过样式隐藏，便于 Header 调用弹层） -->
+    <chat-aside ref="chatAsideRef" v-model:collapsed="collapsed" />
 
     <!-- 右侧：对话详情 -->
     <div class="chat-content">
-      <!-- 收起状态下：左上角悬浮按钮，用于展开对话列表 -->
-      <transition>
-        <div v-if="collapsed">
-          <el-tooltip content="展开对话列表" placement="right">
-            <el-button
-              class="chat-expand-btn"
-              circle
-              size="large"
-              @click="collapsed = false"
-            >
-              <el-icon><Expand /></el-icon>
-            </el-button>
-          </el-tooltip>
-        </div>
-      </transition>
+      <!-- header：始终展示；收起状态下会在左侧展示 打开边栏 + 搜索 + 开启新对话 -->
+      <chat-header
+        :aside-collapsed="collapsed"
+        @update:collapsed="collapsed = $event"
+        @new-conversation="handleNewConversation"
+      />
 
       <!-- 无会话时：展示欢迎页 -->
       <chat-welcome v-if="!activeConversationId" />
 
       <template v-else>
-        <!-- header：对话详情头 -->
-        <chat-header />
-
         <!-- main：消息列表 -->
         <chat-main />
 
@@ -52,6 +40,22 @@ const { activeConversationId } = storeToRefs(chatStore)
 
 // 是否收起对话列表（true 收起，false 展开）
 const collapsed = ref(false)
+
+// 引用 Aside 组件，用于通过其暴露的方法向 Header 提供搜索弹层触发与新建对话能力
+const chatAsideRef = ref()
+
+/**
+ * 提供给后代组件（如 ChatHeader）使用的搜索弹层触发方法
+ * 实际调用 ChatAside 暴露的 openSearch，避免 Aside 与 Header 互相耦合
+ */
+provide('openChatSearch', () => {
+  chatAsideRef.value?.openSearch?.()
+})
+
+/** 转发 Header 的"开启新对话"事件，复用 Aside 内部的创建+选中+刷新逻辑 */
+const handleNewConversation = async () => {
+  await chatAsideRef.value?.createConversation?.()
+}
 </script>
 
 <style lang="scss" scoped>
@@ -65,15 +69,6 @@ const collapsed = ref(false)
     display: flex;
     flex-direction: column;
     position: relative;
-
-    // 悬浮展开按钮：左上角，距离顶部 10%
-    .chat-expand-btn {
-      position: absolute;
-      top: 10%;
-      left: 16px;
-      z-index: 10;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    }
   }
 }
 </style>

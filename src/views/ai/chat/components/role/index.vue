@@ -1,5 +1,5 @@
 <template>
-  <el-drawer v-model="open" title="角色仓库" size="638px">
+  <el-drawer v-model="open" title="角色仓库" size="40%">
     <el-tabs v-model="activeTab" @tab-click="handleTabsClick" class="chat-role-tabs">
       <el-tab-pane label="我的角色" name="my-role">
         <role-list ref="myRoleListRef" role-type="my" @on-use="handleRoleUse" />

@@ -1,30 +1,33 @@
 ﻿<template>
   <el-aside class="chat-aside" :class="{ 'is-collapsed': collapsed }">
-    <!-- 头部：新建对话 + 收起 -->
+    <!-- 头部：品牌信息 + 操作图标 + 开启新对话按钮 -->
     <div class="chat-aside-header">
-      <el-button class="chat-aside-new-btn" type="primary" @click="createConversation">
-        <el-icon><Plus /></el-icon>
-        <span>新建对话</span>
-      </el-button>
-      <el-tooltip content="收起对话列表" placement="bottom">
-        <el-button class="chat-aside-collapse-btn" @click="handleCollapse">
-          <el-icon><Fold /></el-icon>
+      <!-- 第一行：Lucky-Ai，搜索 + 收起 -->
+      <div class="chat-aside-header-row">
+        <div class="chat-aside-header-brand">
+          <span class="chat-aside-header-name">Lucky-AI</span>
+        </div>
+        <div class="chat-aside-header-actions">
+          <el-tooltip content="搜索对话" placement="bottom">
+            <el-button class="chat-aside-icon-btn" circle @click="openSearch">
+              <el-icon><Search /></el-icon>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="收起对话列表" placement="bottom">
+            <el-button class="chat-aside-icon-btn" circle @click="handleCollapse">
+              <el-icon><Fold /></el-icon>
+            </el-button>
+          </el-tooltip>
+        </div>
+      </div>
+      <!-- 第二行：开启新对话（圆角白色按钮） -->
+      <div class="chat-aside-header-new">
+        <el-button class="chat-aside-new-btn" @click="createConversation">
+          <el-icon><Plus /></el-icon>
+          <span>开启新对话</span>
         </el-button>
-      </el-tooltip>
+      </div>
     </div>
-
-    <!-- 搜索 -->
-    <el-input
-      v-model="searchName"
-      size="large"
-      class="chat-aside-search"
-      placeholder="搜索历史记录"
-      @keyup="searchConversation"
-    >
-      <template #prefix>
-        <el-icon><Search /></el-icon>
-      </template>
-    </el-input>
 
     <!-- 对话列表 -->
     <div class="chat-aside-list" v-loading="loading">
@@ -93,9 +96,50 @@
 
     <!-- 对话 Form -->
     <conversation-form
-      ref="conversationUpdateFormRef"
+      ref="conversationFormRef"
       @success="refreshConversationList"
     />
+
+    <!-- 搜索弹层（Teleport 到 body，避免收起时随侧边栏隐藏） -->
+    <Teleport to="body">
+      <transition name="fade">
+        <div
+          v-if="searchVisible"
+          class="chat-search-mask"
+          @click.self="closeSearch"
+        >
+          <div class="chat-search-popup">
+            <el-input
+              v-model="searchKeyword"
+              ref="searchInputRef"
+              size="large"
+              class="chat-search-input"
+              placeholder="搜索"
+              clearable
+              @input="filterSearchList"
+            >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
+            </el-input>
+            <div class="chat-search-list">
+              <template v-if="filteredSearchList.length">
+                <div
+                  v-for="conversation in filteredSearchList"
+                  :key="conversation.id"
+                  class="chat-search-item"
+                  :class="{ 'chat-search-item--active': conversation.id == chatStore.activeConversationId }"
+                  @click="handleSearchItemClick(conversation)"
+                >
+                  {{ conversation.title }}
+                </div>
+              </template>
+              <el-empty v-else description="暂无匹配的对话" :image-size="64" />
+            </div>
+          </div>
+        </div>
+      </transition>
+    </Teleport>
   </el-aside>
 </template>
 
@@ -124,40 +168,74 @@ const props = defineProps({
 const emit = defineEmits(['update:collapsed'])
 
 // 定义属性
-const searchName = ref('') // 对话搜索
-const conversationList = ref([]) // 对话列表
+const conversationList = ref([]) // 对话列表（全集，用于搜索匹配）
 const conversationMap = ref({}) // 对话分组 (置顶、今天、昨天、7天内、30天内、年-月)
 const loading = ref(false) // 加载中
 const roleDrawerRef = ref() // 角色仓库引用
-const conversationUpdateFormRef = ref() // 更新对话 Form 引用
+const conversationFormRef = ref() // 更新对话 Form 引用
+
+// 搜索弹层状态
+const searchVisible = ref(false) // 搜索弹层是否显示
+const searchKeyword = ref('') // 搜索关键字
+const searchInputRef = ref() // 搜索输入框引用
+const filteredSearchList = ref([]) // 搜索过滤后的对话列表
+
+/** 打开搜索弹层（聚焦输入框） */
+const openSearch = () => {
+  searchVisible.value = true
+  // 立即基于内存中最新的对话列表同步搜索结果，避免残留已删除的对话
+  filteredSearchList.value = [...conversationList.value]
+  nextTick(() => {
+    searchInputRef.value?.focus?.()
+  })
+}
 
 /** 收起对话列表 */
 const handleCollapse = () => {
   emit('update:collapsed', true)
 }
 
+/** 关闭搜索弹层 */
+const closeSearch = () => {
+  searchVisible.value = false
+  // 清空搜索关键字
+  searchKeyword.value = ''
+  // 重置过滤列表，避免下次打开时残留上次的搜索结果
+  filteredSearchList.value = [...conversationList.value]
+}
+
+/** 根据关键字过滤搜索列表（不区分大小写、按标题包含匹配） */
+const filterSearchList = () => {
+  const keyword = searchKeyword.value.trim().toLowerCase()
+  if (!keyword) {
+    filteredSearchList.value = [...conversationList.value]
+  } else {
+    filteredSearchList.value = conversationList.value.filter((item) => {
+      return (item.title || '').toLowerCase().includes(keyword)
+    })
+  }
+}
+
+/** 点击搜索结果中的对话 */
+const handleSearchItemClick = async (conversation) => {
+  // 关闭弹层
+  closeSearch()
+  // 选中对话（内部已处理 store 更新与消息加载）
+  await handleConversationClick(conversation.id)
+  // 选中后展开侧边栏，方便用户查看列表位置
+  if (props.collapsed) {
+    emit('update:collapsed', false)
+  }
+}
+
 /** 编辑对话 */
 const handleEditConversation = (id) => {
-  conversationUpdateFormRef.value.openForm(id)
+  conversationFormRef.value.openForm(id)
 }
 
 /** 角色仓库 */
 const handleRoleRepository = () => {
   roleDrawerRef.value.openDrawer()
-}
-
-/** 搜索对话 */
-const searchConversation = () => {
-  // 恢复数据
-  if (!searchName.value.trim().length) {
-    conversationMap.value = groupByUpdateTime(conversationList.value)
-  } else {
-    // 过滤
-    const filterValues = conversationList.value.filter((item) => {
-      return item.title.includes(searchName.value.trim())
-    })
-    conversationMap.value = groupByUpdateTime(filterValues)
-  }
 }
 
 /** 点击对话 */
@@ -203,21 +281,20 @@ const getChatConversationList = async () => {
     }
     // 2. 对话根据更新时间分组(置顶、今天、昨天、7天内、30天内、年-月)
     conversationMap.value = groupByUpdateTime(conversationList.value)
+    // 3. 同步搜索过滤列表（搜索弹层打开时列表会跟随变化）
+    filteredSearchList.value = [...conversationList.value]
   } finally {
     // 加载完成
     loading.value = false
   }
 }
 
-
 /** 新建对话 */
 const createConversation = async () => {
   // 1. 新建对话
-  const { data: conversationId } = await addMyChatConversation({})
+  await addMyChatConversation({})
   // 2. 刷新会话列表
   await getChatConversationList()
-  // 3. 选中对话（内部已处理 store 更新和消息获取）
-  await handleConversationClick(conversationId)
 }
 
 /** 删除聊天对话 */
@@ -242,11 +319,9 @@ const deleteChatConversation = (conversation) => {
 /** 使用角色 */
 const handleRoleUse = async (role) => {
   // 1. 创建角色对话
-  const { data: conversationId } = await addMyChatConversation({ roleId: role.id })
+  await addMyChatConversation({ roleId: role.id })
   // 2. 刷新列表
   await getChatConversationList()
-  // 3. 选中对话并获取消息
-  await handleConversationClick(conversationId)
 }
 
 /** 清空对话 */
@@ -300,9 +375,25 @@ const refreshConversationList = async (id) => {
   chatStore.setActiveConversation(conversation)
 }
 
+// 暴露 openSearch 与 createConversation 方法给父组件使用
+defineExpose({ openSearch, createConversation })
+
+// 监听 ESC 关闭搜索弹层
+const onKeydown = (e) => {
+  if (e.key === 'Escape' && searchVisible.value) {
+    closeSearch()
+  }
+}
+
 onMounted(async () => {
   // 获取对话列表
   await getChatConversationList()
+  // 全局监听 ESC 关闭搜索弹层
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
@@ -326,60 +417,83 @@ onMounted(async () => {
   // ========== 头部 ==========
   .chat-aside-header {
     display: flex;
-    align-items: center;
-    gap: 4px;
+    flex-direction: column;
+    gap: 12px;
     min-width: 240px;
     overflow: hidden;
 
-    .chat-aside-new-btn {
-      flex: 1;
-      padding: 18px 0;
+    .chat-aside-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 32px;
+    }
 
-      .el-icon {
-        margin-right: 4px;
+    .chat-aside-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+
+      .chat-aside-header-name {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--el-text-color-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
     }
 
-    .chat-aside-collapse-btn {
+    .chat-aside-header-actions {
+      display: flex;
+      align-items: center;
       flex-shrink: 0;
-      padding: 18px 12px;
-    }
-  }
 
-  // ========== 搜索 ==========
-  .chat-aside-search {
-    margin-top: 12px;
-    min-width: 240px;
-    overflow: hidden;
+      .chat-aside-icon-btn {
+        font-size: 16px;
+        color: var(--el-text-color-regular);
+        border: none;
+        background-color: var(--chat-aside-bg);
+
+        &:hover {
+          color: var(--el-color-primary);
+          background-color: var(--chat-aside-item-hover-bg);
+        }
+      }
+    }
+
+    .chat-aside-header-new {
+      .chat-aside-new-btn {
+        width: 100%;
+        height: 40px;
+        border-radius: 999px;
+        background-color: var(--el-bg-color);
+        border: 1px solid var(--el-border-color-lighter);
+        color: var(--el-text-color-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        font-size: 14px;
+
+        &:hover {
+          background-color: var(--el-fill-color-light);
+          border-color: var(--el-border-color-light);
+          color: var(--el-color-primary);
+        }
+      }
+    }
   }
 
   // ========== 对话列表 ==========
   .chat-aside-list {
     flex: 1;
     min-width: 240px;
+    margin-top: 12px;
     margin-right: -10px;
     padding-right: 10px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
     scrollbar-color: var(--el-border-color) transparent;
-
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background-color: var(--el-border-color);
-      border-radius: 3px;
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background-color: var(--el-text-color-placeholder);
-    }
-
-    &::-webkit-scrollbar-track {
-      background-color: transparent;
-    }
 
     .chat-aside-group {
       position: sticky;
@@ -498,6 +612,70 @@ onMounted(async () => {
 
       .chat-aside-toolbar-text {
         margin-left: 4px;
+      }
+    }
+  }
+}
+
+// ========== 搜索弹层（Teleport 到 body，不受 scoped 限制时使用 :global，但这里 Teleport 仍处于组件内） ==========
+.chat-search-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background-color: rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+
+  .chat-search-popup {
+    width: 520px;
+    max-width: calc(100vw - 32px);
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--el-bg-color);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+    padding: 16px 16px 8px;
+
+    .chat-search-input {
+      flex-shrink: 0;
+      --el-input-border-radius: 999px;
+    }
+
+    .chat-search-list {
+      flex: 1;
+      margin: 10px -8px 0;
+      padding: 0 8px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--el-border-color) transparent;
+
+      .chat-search-item {
+        height: 40px;
+        line-height: 40px;
+        padding: 0 12px;
+        border-radius: var(--el-border-radius-base);
+        font-size: 14px;
+        color: var(--el-text-color-regular);
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        &:hover {
+          background-color: var(--el-fill-color-light);
+          color: var(--el-text-color-primary);
+        }
+
+        &.chat-search-item--active {
+          background-color: var(--el-color-primary-light-9);
+          color: var(--el-color-primary);
+        }
       }
     }
   }

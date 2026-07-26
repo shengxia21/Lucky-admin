@@ -9,7 +9,7 @@
         @keydown.shift.enter="handleShiftEnter"
         @compositionstart="chatStore.isComposing = true"
         @compositionend="chatStore.isComposing = false"
-        placeholder="问我任何问题...（Shift+Enter 换行，按下 Enter 发送）"
+        placeholder="给 Lucky-AI 发送消息（Shift+Enter 换行，按下 Enter 发送）"
         rows="1"
       ></textarea>
       <div class="chat-footer-actions">
