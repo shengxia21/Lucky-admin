@@ -65,9 +65,12 @@
 <script setup>
 import useChatStore from '@/store/modules/chat'
 import { deleteMyChatMessageByConversationId } from '@/api/ai/chat/message'
+import { useChatScrollBus } from '../../composables/useChatScrollBus'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
+// 滚动事件总线：触发 Main 内 useChatScroll 订阅的滚动行为
+const { emitScrollTop } = useChatScrollBus()
 
 // 注入父组件提供的搜索弹层触发方法
 const openChatSearch = inject('openChatSearch', () => {})
@@ -111,9 +114,9 @@ const handlerMessageClear = async () => {
   chatStore.clearMessageList()
 }
 
-/** 处理聊天消息的滚动到顶部 */
+/** 处理聊天消息的滚动到顶部（通过事件总线通知 Main） */
 const handleGoTopMessage = () => {
-  chatStore.scrollToTop()
+  emitScrollTop()
 }
 </script>
 

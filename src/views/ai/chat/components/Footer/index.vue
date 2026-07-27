@@ -7,8 +7,8 @@
         v-model="promptModel"
         @keydown.enter.exact="handleEnter"
         @keydown.shift.enter="handleShiftEnter"
-        @compositionstart="chatStore.isComposing = true"
-        @compositionend="chatStore.isComposing = false"
+        @compositionstart="isComposing = true"
+        @compositionend="isComposing = false"
         placeholder="给 Lucky-AI 发送消息（Shift+Enter 换行，按下 Enter 发送）"
         rows="1"
       ></textarea>
@@ -16,20 +16,20 @@
         <div class="chat-footer-toggles">
           <el-button
             round
-            :class="{ 'is-active': chatStore.enableThinking }"
-            @click="chatStore.toggleEnableThinking()"
+            :class="{ 'is-active': enableThinking }"
+            @click="enableThinking = !enableThinking"
           >
             深度思考
           </el-button>
           <el-button
             round
-            :class="{ 'is-active': chatStore.enableSearch }"
-            @click="chatStore.toggleEnableSearch()"
+            :class="{ 'is-active': enableSearch }"
+            @click="enableSearch = !enableSearch"
           >
             联网搜索
           </el-button>
           <el-select
-            v-model="modelId"
+            v-model="activeModelId"
             class="chat-footer-model-select"
             placeholder="请选择模型"
           >
@@ -62,6 +62,7 @@
 
 <script setup>
 import useChatStore from '@/store/modules/chat'
+import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
 
@@ -74,23 +75,26 @@ const promptModel = computed({
   set: (val) => chatStore.setCurrentPrompt(val)
 })
 
-// 使用 computed get/set 实现 v-model 绑定到 store 中的 activeModelId
-const modelId = computed({
-  get: () => chatStore.activeModelId,
-  set: (val) => chatStore.setActiveModelId(val)
-})
+// 深度思考开关
+const enableThinking = ref(cache.local.getJSON('chat_enableThinking') ?? false)
+// 联网搜索开关
+const enableSearch = ref(cache.local.getJSON('chat_enableSearch') ?? false)
+// 输入法组合状态
+const isComposing = ref(false)
+// 当前选中的模型 ID
+const activeModelId = ref(cache.local.getJSON('chat_activeModelId') ?? null)
 
 // 聊天模型列表
 const modelOption = ref([])
 
 // 缓存开关状态到本地存储
-watch(() => chatStore.enableThinking, (val) => {
+watch(enableThinking, (val) => {
   proxy.$cache.local.setJSON('chat_enableThinking', val)
 })
-watch(() => chatStore.enableSearch, (val) => {
+watch(enableSearch, (val) => {
   proxy.$cache.local.setJSON('chat_enableSearch', val)
 })
-watch(() => chatStore.activeModelId, (val) => {
+watch(activeModelId, (val) => {
   proxy.$cache.local.setJSON('chat_activeModelId', val)
 })
 
@@ -109,13 +113,13 @@ const validateAndSend = (silent = false) => {
     if (!silent) proxy.$modal.msgError('发送失败，内容不能为空！')
     return false
   }
-  chatStore.sendMessage(content)
+  chatStore.sendMessage(content, enableThinking.value, enableSearch.value, activeModelId.value)
   return true
 }
 
 /** 处理 Enter 键发送 */
 const handleEnter = (event) => {
-  if (chatStore.isComposing || chatStore.conversationInProgress) {
+  if (isComposing.value || chatStore.conversationInProgress) {
     event.preventDefault()
     return
   }
@@ -127,7 +131,7 @@ const handleEnter = (event) => {
 
 /** 处理 Shift+Enter 换行 */
 const handleShiftEnter = (event) => {
-  if (chatStore.isComposing) {
+  if (isComposing.value) {
     event.preventDefault()
     return
   }
@@ -147,8 +151,8 @@ const handleStop = () => {
 onMounted(async () => {
   const { data: modelList } = await getModelOptionSelect(AiModelTypeEnum.CHAT)
   modelOption.value = modelList
-  if (modelOption.value.length > 0 && chatStore.activeModelId == null) {
-    chatStore.setActiveModelId(modelOption.value[0].id)
+  if (modelOption.value.length > 0 && activeModelId.value == null) {
+    activeModelId.value = modelOption.value[0].id
   }
 })
 </script>

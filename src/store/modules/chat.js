@@ -1,21 +1,17 @@
-﻿import { sendChatStream } from '@/api/ai/chat/index'
+import { sendChatStream } from '@/api/ai/chat/index'
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
-import cache from '@/plugins/cache'
+import { useChatScrollBus } from '@/views/ai/chat/composables/useChatScrollBus'
+import { useTypewriter } from '@/views/ai/chat/composables/useTypewriter'
 
-const useChatStore = defineStore('chat',{
+// 模块级单例：滚动事件总线 emit 与逐字动画引擎
+// 这两个 API 不依赖 Vue 实例上下文，模块顶层调用安全
+const { emitScrollBottom } = useChatScrollBus()
+const typewriter = useTypewriter()
+
+const useChatStore = defineStore('chat', {
   state: () => ({
     // 对话相关
     activeConversation: null,
-
-    // 发送消息输入框相关（全局设置，不区分对话）
-    enableThinking: cache.local.getJSON('chat_enableThinking') ?? false,
-    enableSearch: cache.local.getJSON('chat_enableSearch') ?? false,
-    activeModelId: cache.local.getJSON('chat_activeModelId') ?? null, // 当前选中的模型 ID
-    isComposing: false,
-
-    // 消息滚动回调相关
-    scrollTopCallback: null,
-    scrollBottomCallback: null,
 
     // 每个对话的独立状态缓存，key 为 conversationId
     conversationStates: {}
@@ -69,26 +65,6 @@ const useChatStore = defineStore('chat',{
     }
   },
   actions: {
-    // 设置滚动到顶部回调
-    setScrollTopCallback(callback) {
-      this.scrollTopCallback = callback
-    },
-    // 调用滚动到顶部
-    scrollToTop() {
-      if (this.scrollTopCallback) {
-        this.scrollTopCallback()
-      }
-    },
-    // 设置滚动到底部回调
-    setScrollBottomCallback(callback) {
-      this.scrollBottomCallback = callback
-    },
-    // 调用滚动到底部
-    scrollToBottom(isIgnore = false) {
-      if (this.scrollBottomCallback) {
-        this.scrollBottomCallback(isIgnore)
-      }
-    },
     /** 获取或创建对话的状态缓存 */
     getOrCreateConversationState(id) {
       if (!this.conversationStates[id]) {
@@ -117,18 +93,6 @@ const useChatStore = defineStore('chat',{
       if (!this.activeConversationId) return
       const state = this.getOrCreateConversationState(this.activeConversationId)
       state.uploadFiles = files
-    },
-    /** 切换深度思考开关 */
-    toggleEnableThinking() {
-      this.enableThinking = !this.enableThinking
-    },
-    /** 切换联网搜索开关 */
-    toggleEnableSearch() {
-      this.enableSearch = !this.enableSearch
-    },
-    /** 设置当前选中的模型 ID */
-    setActiveModelId(value) {
-      this.activeModelId = value
     },
     // 设置选中的对话
     setActiveConversation(conversation) {
@@ -192,7 +156,7 @@ const useChatStore = defineStore('chat',{
       state.messageList = response.data
     },
     // 发送消息
-    async sendMessage(content) {
+    async sendMessage(content, enableThinking, enableSearch, modelId) {
       // 记录当前对话 ID，后续回调使用此 ID 操作对应缓存，不受对话切换影响
       const conversationId = this.activeConversationId
       const state = this.getOrCreateConversationState(conversationId)
@@ -227,18 +191,18 @@ const useChatStore = defineStore('chat',{
         createTime: new Date()
       })
 
-      // 1.2 滚动到最下面
-      this.scrollToBottom(true)
-      // 1.3 开始动画（传入对话 ID，使动画始终操作对应缓存）
-      this.startAnimation(conversationId)
+      // 1.2 滚动到最下面（通过事件总线通知 Main 内的 useChatScroll）
+      emitScrollBottom(true)
+      // 1.3 开始动画（动画引擎通过 getState 始终操作对应对话缓存）
+      typewriter.startAnimation(() => this.conversationStates[conversationId])
 
       // 2. 发送 event stream 请求（使用记录的 conversationId，避免切换对话后发送到错误的目标）
       await sendChatStream(
         conversationId,
         content,
-        this.enableThinking,
-        this.enableSearch,
-        this.activeModelId,
+        enableThinking,
+        enableSearch,
+        modelId,
         attachmentUrls,
         state.conversationInAbortController,
         async (response) => {
@@ -273,77 +237,6 @@ const useChatStore = defineStore('chat',{
           }
         }
       )
-    },
-    // 开始动画
-    startAnimation(conversationId) {
-      // 获取该对话缓存的引用，动画直接操作缓存
-      const getState = () => this.conversationStates[conversationId]
-
-      // 动画更新流式文本
-      const animateResponseText = () => {
-        const state = getState()
-        // 对话缓存已被清除（如删除对话），结束动画
-        if (!state) return
-
-        // 如果请求已被中止，结束动画
-        if (state.conversationInAbortController?.signal.aborted) {
-          // 显示所有正常消息剩余文本
-          state.receiveMessageDisplayedText = state.receiveMessageFullText
-          // 显示所有思考消息剩余文本
-          state.receiveMessageDisplayedReasoningText = state.receiveMessageFullReasoningText
-          updateLastMessageContent()
-          return
-        }
-
-        // 思考内容是否渲染完成（无思考内容时直接视为完成）
-        let isReasoningComplete = state.receiveMessageFullReasoningText.length === 0
-
-        // 计算思考消息剩余文本
-        const remainingReasoningText = state.receiveMessageFullReasoningText.slice(state.receiveMessageDisplayedReasoningText.length)
-        if (remainingReasoningText.length > 0) {
-          // 动态计算每次显示的字符数，根据剩余文本长度调整
-          const chunkSize = Math.max(1, Math.ceil(remainingReasoningText.length / 60))
-          const chunk = remainingReasoningText.slice(0, chunkSize)
-          state.receiveMessageDisplayedReasoningText += chunk
-          // 更新 message
-          updateLastMessageContent()
-        } else {
-          isReasoningComplete = true
-        }
-
-        // 计算正常消息剩余文本
-        const remainingText = state.receiveMessageFullText.slice(state.receiveMessageDisplayedText.length)
-        // 思考内容渲染完成并且正常消息有剩余文本，进行文本动画更新
-        if (isReasoningComplete && remainingText.length > 0) {
-          // 动态计算每次显示的字符数，根据剩余文本长度调整
-          const chunkSize = Math.max(1, Math.ceil(remainingText.length / 60))
-          const chunk = remainingText.slice(0, chunkSize)
-          state.receiveMessageDisplayedText += chunk
-          // 更新 message
-          updateLastMessageContent()
-        }
-
-        // 如果对话还在进行中或者还有文本未显示，继续动画
-        if (state.conversationInProgress || remainingReasoningText.length > 0 || remainingText.length > 0) {
-          requestAnimationFrame(animateResponseText)
-        }
-      }
-
-      // 更新 assistant 消息（最后一条消息）的内容
-      const updateLastMessageContent = () => {
-        const state = getState()
-        if (!state) return
-        const lastMessage = state.messageList[state.messageList.length - 1]
-        if (lastMessage && lastMessage.type === 'assistant') {
-          lastMessage.content = state.receiveMessageDisplayedText
-          lastMessage.reasoningContent = state.receiveMessageDisplayedReasoningText
-          // 滚动到最下面
-          this.scrollToBottom()
-        }
-      }
-
-      // 开始动画响应文本
-      animateResponseText()
     },
     // 停止流式对话
     stopStream() {

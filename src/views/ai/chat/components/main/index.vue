@@ -21,52 +21,22 @@
 import AssistantMessage from '../Message/AssistantMessage.vue'
 import UserMessage from '../Message/UserMessage.vue'
 import useChatStore from '@/store/modules/chat'
+import { useChatScroll } from '../../composables/useChatScroll'
 import { ArrowDownBold } from '@element-plus/icons-vue'
 
 const chatStore = useChatStore()
 const messageContainer = ref(null)
-const isScrolling = ref(false)
 
-/** 回到顶部 */
-const handleGoTop = () => {
-  messageContainer.value?.scrollTo({ top: 0, behavior: 'smooth' })
-}
+// 消息列表滚动：订阅事件总线，处理来自 store / Aside / Header 的滚动指令
+const { isScrolling } = useChatScroll(messageContainer)
 
-/** 回到底部（平滑滚动） */
+/** 回到底部（平滑滚动，"回到底部"按钮专用） */
 const handleGoBottom = () => {
   const el = messageContainer.value
   if (el) {
     el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }
 }
-
-/** 直接滚动到底部（无动画，由 Pinia store 调用） */
-const scrollToBottom = async (isIgnore) => {
-  await nextTick()
-  const el = messageContainer.value
-  if (!el) return
-  if (isIgnore || !isScrolling.value) {
-    el.scrollTop = el.scrollHeight - el.offsetHeight
-  }
-}
-
-/** 滚动事件监听：判断是否偏离底部 */
-const handleScroll = () => {
-  const el = messageContainer.value
-  const { scrollTop, scrollHeight, offsetHeight } = el
-  isScrolling.value = scrollTop + offsetHeight < scrollHeight - 10
-}
-
-onMounted(() => {
-  messageContainer.value?.addEventListener('scroll', handleScroll)
-  chatStore.setScrollTopCallback(() => handleGoTop())
-  chatStore.setScrollBottomCallback((isIgnore) => scrollToBottom(isIgnore))
-})
-
-// 组件卸载时移除事件监听器，防止内存泄漏
-onUnmounted(() => {
-  messageContainer.value?.removeEventListener('scroll', handleScroll)
-})
 </script>
 
 <style lang="scss" scoped>
