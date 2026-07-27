@@ -1,12 +1,9 @@
 import { sendChatStream } from '@/api/ai/chat/index'
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
 import { useChatScrollBus } from '@/views/ai/chat/composables/useChatScrollBus'
-import { useTypewriter } from '@/views/ai/chat/composables/useTypewriter'
-
-// 模块级单例：滚动事件总线 emit 与逐字动画引擎
-// 这两个 API 不依赖 Vue 实例上下文，模块顶层调用安全
+// 模块级单例：滚动事件总线 emit
+// 该 API 不依赖 Vue 实例上下文，模块顶层调用安全
 const { emitScrollBottom } = useChatScrollBus()
-const typewriter = useTypewriter()
 
 const useChatStore = defineStore('chat', {
   state: () => ({
@@ -70,10 +67,6 @@ const useChatStore = defineStore('chat', {
       if (!this.conversationStates[id]) {
         this.conversationStates[id] = {
           messageList: [],
-          receiveMessageFullText: '',
-          receiveMessageDisplayedText: '',
-          receiveMessageFullReasoningText: '',
-          receiveMessageDisplayedReasoningText: '',
           conversationInProgress: false,
           conversationInAbortController: null,
           prompt: '',
@@ -171,30 +164,82 @@ const useChatStore = defineStore('chat', {
       state.conversationInAbortController = new AbortController()
       state.conversationInProgress = true
 
-      // 重置接收消息状态
-      state.receiveMessageFullText = ''
-      state.receiveMessageDisplayedText = ''
-      state.receiveMessageFullReasoningText = ''
-      state.receiveMessageDisplayedReasoningText = ''
-
       // 1.1 先添加两个假数据，等 stream 返回再替换
       state.messageList.push({
+        id: -1,
         type: 'user',
         content: content,
         attachmentUrls: attachmentUrls || [],
         createTime: new Date()
       })
       state.messageList.push({
+        id: -2,
         type: 'assistant',
-        content: '思考中...',
+        content: '',
         reasoningContent: '',
+        loading: true,
         createTime: new Date()
       })
 
       // 1.2 滚动到最下面（通过事件总线通知 Main 内的 useChatScroll）
       emitScrollBottom(true)
-      // 1.3 开始动画（动画引擎通过 getState 始终操作对应对话缓存）
-      typewriter.startAnimation(() => this.conversationStates[conversationId])
+
+      // 1.3 启动逐字动画
+      // 设计：不再把“已接收/已显示”文本存为 store 字段，改用闭包局部缓冲。
+      // pending* 表示已收到但尚未显示的内容，displayed* 表示已写入消息的内容。
+      // 动画每帧把 pending 中未显示部分按自适应步长揭示到消息对象（本身响应式），
+      // 既避免额外响应式字段，又保证打字机平滑效果；且只有积压清空后才把
+      // conversationInProgress 置 false，消除“状态已完成但仍在打字”的不一致。
+      let pendingText = ''
+      let pendingReasoning = ''
+      let displayedText = ''
+      let displayedReasoning = ''
+      let streamDone = false
+      const getLastMessage = () => state.messageList[state.messageList.length - 1]
+
+      const tick = () => {
+        // 对话已被中止（停止/删除）：直接补齐剩余文本并结束
+        if (state.conversationInAbortController?.signal.aborted) {
+          displayedText = pendingText
+          displayedReasoning = pendingReasoning
+        } else {
+          // 思考内容优先展示，完成后再展示正文
+          if (displayedReasoning.length < pendingReasoning.length) {
+            const size = Math.max(1, Math.ceil((pendingReasoning.length - displayedReasoning.length) / 60))
+            displayedReasoning = pendingReasoning.slice(0, displayedReasoning.length + size)
+          } else if (displayedText.length < pendingText.length) {
+            const size = Math.max(1, Math.ceil((pendingText.length - displayedText.length) / 60))
+            displayedText = pendingText.slice(0, displayedText.length + size)
+          }
+        }
+
+        // 把已揭示文本写入末尾 assistant 消息
+        const lastMessage = getLastMessage()
+        if (lastMessage && lastMessage.type === 'assistant') {
+          // 首个正文 token 到达即关闭加载动画，切换到打字展示
+          if (displayedText.length > 0 || displayedReasoning.length > 0) {
+            lastMessage.loading = false
+          }
+          lastMessage.content = displayedText
+          lastMessage.reasoningContent = displayedReasoning
+          emitScrollBottom()
+        }
+
+        // 结束条件：流已结束（自然完成或被中止）且积压文本已全部显示
+        const hasPending = displayedReasoning.length < pendingReasoning.length || displayedText.length < pendingText.length
+        const aborted = state.conversationInAbortController?.signal.aborted
+        const finished = (streamDone || aborted) && !hasPending
+        if (finished) {
+          state.conversationInProgress = false
+          // 仅自然完成时刷新列表；被中止/出错时保持已打字内容，避免消息对象被替换导致闪烁
+          if (streamDone && !aborted) {
+            this.getMessageList()
+          }
+        } else {
+          requestAnimationFrame(tick)
+        }
+      }
+      requestAnimationFrame(tick)
 
       // 2. 发送 event stream 请求（使用记录的 conversationId，避免切换对话后发送到错误的目标）
       await sendChatStream(
@@ -206,22 +251,20 @@ const useChatStore = defineStore('chat', {
         attachmentUrls,
         state.conversationInAbortController,
         async (response) => {
-          const { content, reasoningContent } = JSON.parse(response.data)
-          // 始终写入该对话的缓存
-          const targetState = this.conversationStates[conversationId]
-          if (!targetState) return
-
-          // 处理思考内容
-          if (reasoningContent) {
-            targetState.receiveMessageFullReasoningText = targetState.receiveMessageFullReasoningText + reasoningContent
-          }
-          // 处理输出内容
-          if (content) {
-            targetState.receiveMessageFullText = targetState.receiveMessageFullText + content
-          }
+          // 解析 Spring AI 响应：正文在 result.output.text；思考内容位置因厂商而异：
+          // - deepseek 等直接在 result.output.reasoningContent
+          // - 阿里百炼 在 result.output.metadata.reasoningContent
+          const data = JSON.parse(response.data)
+          const output = data?.result?.output ?? {}
+          const text = output.text ?? ''
+          const reasoningContent = output.reasoningContent ?? output.metadata?.reasoningContent ?? ''
+          // 累积到闭包缓冲（不再写入 store 字段），由动画负责逐字揭示
+          if (reasoningContent) pendingReasoning += reasoningContent
+          if (text) pendingText += text
         },
         (error) => {
-          // 停止该对话的流式传输
+          // 标记流结束（动画会在积压清空后停止并刷新列表）
+          streamDone = true
           const targetState = this.conversationStates[conversationId]
           if (targetState) {
             targetState.conversationInProgress = false
@@ -229,12 +272,10 @@ const useChatStore = defineStore('chat', {
           // 需要抛出异常，禁止 fetchEventSource 重试
           throw error
         },
-        () => {
-          // 流式传输完成，标记该对话结束
-          const targetState = this.conversationStates[conversationId]
-          if (targetState) {
-            targetState.conversationInProgress = false
-          }
+        async () => {
+          // 流式传输完成：仅标记流结束，动画清空积压后再统一拉取列表，
+          // 保证“状态已完成 == 屏幕上已停止打字”，消除流结束后仍有尾巴动画的问题
+          streamDone = true
         }
       )
     },

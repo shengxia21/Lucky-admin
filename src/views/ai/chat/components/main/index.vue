@@ -2,7 +2,7 @@
   <el-main class="chat-main">
     <div class="chat-main-body">
       <div ref="messageContainer" class="chat-main-body-scroll">
-        <div v-for="(item, index) in chatStore.messageList" :key="index" class="chat-main-message">
+        <div v-for="item in chatStore.messageList" :key="item.id" class="chat-main-message">
           <assistant-message v-if="item.type !== 'user'" :item="item" />
           <user-message v-else :item="item" />
         </div>

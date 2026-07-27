@@ -14,6 +14,12 @@
           v-if="props.item.content"
           :content="props.item.content"
         />
+        <!-- 等待首字返回时的简易加载动画 -->
+        <div v-if="props.item.loading" class="chat-message-loading">
+          <span class="chat-message-loading-dot"></span>
+          <span class="chat-message-loading-dot"></span>
+          <span class="chat-message-loading-dot"></span>
+        </div>
       </div>
       <div class="chat-message-actions">
         <el-tooltip content="复制" placement="top">
@@ -90,6 +96,43 @@ const roleAvatar = computed(() => chatStore.activeConversation?.avatar || roleAv
         box-shadow: 0 0 0 1px var(--el-border-color-light);
         border-radius: 10px;
         padding: 5px 10px;
+      }
+
+      .chat-message-loading {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 0;
+
+        .chat-message-loading-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background-color: var(--el-text-color-placeholder);
+          animation: chat-message-loading-bounce 1.2s infinite ease-in-out;
+
+          &:nth-child(2) {
+            animation-delay: 0.2s;
+          }
+
+          &:nth-child(3) {
+            animation-delay: 0.4s;
+          }
+        }
+      }
+
+      @keyframes chat-message-loading-bounce {
+        0%,
+        60%,
+        100% {
+          transform: translateY(0);
+          opacity: 0.4;
+        }
+
+        30% {
+          transform: translateY(-4px);
+          opacity: 1;
+        }
       }
 
       .chat-message-actions {
