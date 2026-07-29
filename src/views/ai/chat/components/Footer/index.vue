@@ -65,7 +65,7 @@ import useChatStore from '@/store/modules/chat'
 import { useChatStream } from '../../composables/useChatStream'
 import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
-import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
+import { AiModelTypeEnum } from '@/enums/ai'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()

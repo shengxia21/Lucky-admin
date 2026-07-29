@@ -96,7 +96,7 @@
 
 <script setup>
 import { getMyImageList, getMyImageListByIds, getMyImage, deleteMyImage } from '@/api/ai/image'
-import { AiImageStatusEnum } from '@/views/ai/utils/aiConstant'
+import { AiImageStatusEnum } from '@/enums/ai'
 import { Delete, Download, More, RefreshRight } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()

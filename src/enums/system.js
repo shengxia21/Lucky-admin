@@ -1,0 +1,11 @@
+/**
+ * 超级管理员用户 ID
+ * 拥有系统最高权限，不可被删除、修改或禁用
+ */
+export const SUPER_ADMIN_USER_ID = '1'
+
+/**
+ * 超级管理员角色 ID
+ * 拥有系统最高权限，不可被删除或修改
+ */
+export const SUPER_ADMIN_ROLE_ID = '1'
