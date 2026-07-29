@@ -54,11 +54,13 @@
 <script setup>
 import useUserStore from '@/store/modules/user'
 import useChatStore from '@/store/modules/chat'
+import { useChatStream } from '../../composables/useChatStream'
 import { useMessageActions } from '../../composables/useMessageActions.js'
 import userAvatarDefaultImg from '@/assets/images/profile.jpg'
 
 const userStore = useUserStore()
 const chatStore = useChatStore()
+const { sendMessage } = useChatStream()
 const { onDelete, copyTextSuccess } = useMessageActions()
 
 const props = defineProps({
@@ -68,9 +70,9 @@ const props = defineProps({
   }
 })
 
-// 刷新消息
+/** 重新发送消息（复用当前对话的开关与模型设置） */
 const onRefresh = (content) => {
-  chatStore.sendMessage(content)
+  sendMessage(content)
 }
 
 // 编辑消息

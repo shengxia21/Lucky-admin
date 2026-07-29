@@ -35,7 +35,7 @@ export function useChatScroll(containerRef) {
     const el = containerRef.value
     if (!el) return
     const { scrollTop, scrollHeight, offsetHeight } = el
-    isScrolling.value = scrollTop + offsetHeight < scrollHeight - 10
+    isScrolling.value = scrollTop + offsetHeight < scrollHeight - 5
   }
 
   // 订阅事件总线（来自 store / Aside / Header 的滚动指令）

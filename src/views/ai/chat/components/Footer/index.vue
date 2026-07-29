@@ -62,12 +62,15 @@
 
 <script setup>
 import useChatStore from '@/store/modules/chat'
+import { useChatStream } from '../../composables/useChatStream'
 import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { AiModelTypeEnum } from '@/views/ai/utils/aiConstant'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
+// 流式发送与停止
+const { sendMessage, stopStream } = useChatStream()
 
 // 使用 computed get/set 实现 v-model 绑定到 conversationStates 中的 prompt
 const promptModel = computed({
@@ -113,7 +116,11 @@ const validateAndSend = (silent = false) => {
     if (!silent) proxy.$modal.msgError('发送失败，内容不能为空！')
     return false
   }
-  chatStore.sendMessage(content, enableThinking.value, enableSearch.value, activeModelId.value)
+  sendMessage(content, {
+    enableThinking: enableThinking.value,
+    enableSearch: enableSearch.value,
+    modelId: activeModelId.value
+  })
   return true
 }
 
@@ -144,7 +151,7 @@ const handleSendByButton = () => {
 
 /** 处理停止按钮点击 */
 const handleStop = () => {
-  chatStore.stopStream()
+  stopStream()
 }
 
 // 拉取聊天模型下拉列表，并默认选中第一个
