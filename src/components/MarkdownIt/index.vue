@@ -5,20 +5,56 @@
 <!-- 普通 script：模块级代码，仅首次加载时执行一次，用于存放共享单例（md 实例等） -->
 <script>
 import MarkdownIt from 'markdown-it'
-import hljs from 'highlight.js'
+// 按需引入 highlight.js 核心，避免全量引入导致打包体积过大
+import hljs from 'highlight.js/lib/core'
 import "highlight.js/styles/github.css"
+// 按需注册高频语言（vue/html 共享 xml 高亮规则）
 import xml from 'highlight.js/lib/languages/xml'
+import javascript from 'highlight.js/lib/languages/javascript'
+import typescript from 'highlight.js/lib/languages/typescript'
+import python from 'highlight.js/lib/languages/python'
+import java from 'highlight.js/lib/languages/java'
+import json from 'highlight.js/lib/languages/json'
+import bash from 'highlight.js/lib/languages/bash'
+import sql from 'highlight.js/lib/languages/sql'
+import css from 'highlight.js/lib/languages/css'
+import yaml from 'highlight.js/lib/languages/yaml'
+import markdown from 'highlight.js/lib/languages/markdown'
 
-// 注册 hljs 语言（vue/html 共享 xml 高亮规则）
 hljs.registerLanguage("vue", xml)
 hljs.registerLanguage("html", xml)
+hljs.registerLanguage("xml", xml)
+hljs.registerLanguage("javascript", javascript)
+hljs.registerLanguage("js", javascript)
+hljs.registerLanguage("typescript", typescript)
+hljs.registerLanguage("ts", typescript)
+hljs.registerLanguage("python", python)
+hljs.registerLanguage("py", python)
+hljs.registerLanguage("java", java)
+hljs.registerLanguage("json", json)
+hljs.registerLanguage("bash", bash)
+hljs.registerLanguage("shell", bash)
+hljs.registerLanguage("sh", bash)
+hljs.registerLanguage("sql", sql)
+hljs.registerLanguage("css", css)
+hljs.registerLanguage("yaml", yaml)
+hljs.registerLanguage("yml", yaml)
+hljs.registerLanguage("markdown", markdown)
+hljs.registerLanguage("md", markdown)
 
 // 以 raw 形式引入 SVG 图标（保留 currentColor 与内联样式，由 CSS 控制尺寸与颜色）
 import copySvgIcon from '@/assets/images/chat/copy.svg?raw'
 import downloadSvgIcon from '@/assets/images/chat/download.svg?raw'
 
 // 创建 markdown-it 实例（单例，避免每个组件实例重复创建）
-const md = new MarkdownIt()
+// html:false 显式禁止原始 HTML 标签，作为 XSS 第一道防线
+// linkify:true 自动识别裸 URL 转为链接
+// breaks:true 换行符转为 <br>
+const md = new MarkdownIt({
+  html: false,
+  linkify: true,
+  breaks: true
+})
 
 /** 代码块（fence）渲染规则，风格结构：顶部 banner + 代码区 */
 md.renderer.rules.fence = (tokens, idx) => {
@@ -33,10 +69,13 @@ md.renderer.rules.fence = (tokens, idx) => {
     ? hljs.highlight(code, { language: lang, ignoreIllegals: true }).value
     : md.utils.escapeHtml(code)
 
+  // 转义 lang 防止 XSS（AI 可能返回恶意语言标识构造注入）
+  const safeLang = md.utils.escapeHtml(lang)
+
   // 代码块结构
   return `<div class="md-code-block">` +
     `<div class="md-code-block-banner">` +
-      `<span class="md-code-block-lang">${lang}</span>` +
+      `<span class="md-code-block-lang">${safeLang}</span>` +
       `<div class="md-code-block-actions">` +
         `<span class="md-code-block-action md-code-copy" role="button">${copySvgIcon}<span>复制</span></span>` +
         `<span class="md-code-block-action md-code-download" role="button">${downloadSvgIcon}<span>下载</span></span>` +

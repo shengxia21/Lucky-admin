@@ -6,10 +6,16 @@ import { useChatScrollBus } from './useChatScrollBus'
  * 在 Main 组件内调用，持有滚动容器 ref，订阅事件总线接收来自
  * store / Aside / Header 的滚动指令。
  *
+ * 说明：
+ * - 流式期间的高频滚动节流已在 useChatStream.onReveal 中对 emitScrollBottom 做了 100ms 节流，
+ *   此处 scrollToBottom 不再重复节流，避免双重节流导致延迟
+ * - isAboveBottom 表示"用户是否上滑偏离底部"，用于控制自动滚动与"回到底部"按钮显示
+ *
  * @param {import('vue').Ref<HTMLElement|null>} containerRef 滚动容器 ref
  */
 export function useChatScroll(containerRef) {
-  const isScrolling = ref(false)
+  // 是否偏离底部（用户上滑时为 true，此时暂停自动滚动并显示"回到底部"按钮）
+  const isAboveBottom = ref(false)
   const { onScrollTop, onScrollBottom, offScrollTop, offScrollBottom } = useChatScrollBus()
 
   /** 滚动到顶部（平滑动画） */
@@ -25,7 +31,7 @@ export function useChatScroll(containerRef) {
     await nextTick()
     const el = containerRef.value
     if (!el) return
-    if (isIgnore || !isScrolling.value) {
+    if (isIgnore || !isAboveBottom.value) {
       el.scrollTop = el.scrollHeight - el.offsetHeight
     }
   }
@@ -35,7 +41,7 @@ export function useChatScroll(containerRef) {
     const el = containerRef.value
     if (!el) return
     const { scrollTop, scrollHeight, offsetHeight } = el
-    isScrolling.value = scrollTop + offsetHeight < scrollHeight - 5
+    isAboveBottom.value = scrollTop + offsetHeight < scrollHeight - 5
   }
 
   // 订阅事件总线（来自 store / Aside / Header 的滚动指令）
@@ -52,5 +58,5 @@ export function useChatScroll(containerRef) {
     offScrollBottom(scrollToBottom)
   })
 
-  return { isScrolling, scrollToTop, scrollToBottom, handleScroll }
+  return { isAboveBottom, scrollToTop, scrollToBottom, handleScroll }
 }

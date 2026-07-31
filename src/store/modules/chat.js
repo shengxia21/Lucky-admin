@@ -1,14 +1,23 @@
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
 import { buildMessageListWithFallback } from '@/views/ai/chat/utils/messageFactory'
 
+/**
+ * 缓存的对话状态数量上限
+ * 超过时按 LRU（最近最少使用）策略淘汰最久未访问的对话，并中止其进行中的流
+ */
+const MAX_CACHED_CONVERSATIONS = 20
+
 const useChatStore = defineStore('chat', {
   state: () => ({
     // 当前选中的对话
     activeConversation: null,
 
     // 每个对话的独立状态缓存，key 为 conversationId
-    // 结构：{ messageList, conversationInProgress, conversationInAbortController, prompt, uploadFiles }
-    conversationStates: {}
+    // 结构：{ messageList, conversationInProgress, conversationInAbortController, prompt, uploadFiles, needRefreshAfterStream }
+    conversationStates: {},
+
+    // 对话访问顺序（LRU）：最旧在前，最新在后，用于淘汰策略
+    conversationStateOrder: []
   }),
 
   getters: {
@@ -56,21 +65,45 @@ const useChatStore = defineStore('chat', {
 
   actions: {
     /**
-     * 获取或创建对话的状态缓存
+     * 获取或创建对话的状态缓存（带 LRU 淘汰）
+     *
+     * - 已存在：将该对话移到 LRU 末尾（标记为最近访问）
+     * - 新建：若缓存数量达到上限，淘汰最久未访问的对话（中止其进行中的流后删除缓存）
+     *
      * @param {number|string} id 对话 ID
      * @returns {Object} 对话状态对象
      */
     getOrCreateConversationState(id) {
-      if (!this.conversationStates[id]) {
-        this.conversationStates[id] = {
-          messageList: [],
-          conversationInProgress: false,
-          conversationInAbortController: null,
-          prompt: '',
-          uploadFiles: []
+      const key = String(id)
+      if (this.conversationStates[key]) {
+        // 已存在：移到 LRU 末尾
+        const idx = this.conversationStateOrder.indexOf(key)
+        if (idx >= 0) {
+          this.conversationStateOrder.splice(idx, 1)
         }
+        this.conversationStateOrder.push(key)
+        return this.conversationStates[key]
       }
-      return this.conversationStates[id]
+      // 新建：超过上限时淘汰最久未访问的对话
+      while (this.conversationStateOrder.length >= MAX_CACHED_CONVERSATIONS) {
+        const evictKey = this.conversationStateOrder.shift()
+        const evictState = this.conversationStates[evictKey]
+        if (evictState?.conversationInAbortController) {
+          evictState.conversationInAbortController.abort()
+        }
+        delete this.conversationStates[evictKey]
+      }
+      this.conversationStates[key] = {
+        messageList: [],
+        conversationInProgress: false,
+        conversationInAbortController: null,
+        prompt: '',
+        uploadFiles: [],
+        // 流式自然完成后若用户已切走，标记为 true，等切回时重新拉取真实数据
+        needRefreshAfterStream: false
+      }
+      this.conversationStateOrder.push(key)
+      return this.conversationStates[key]
     },
 
     /** 设置当前对话的 prompt */
@@ -103,21 +136,26 @@ const useChatStore = defineStore('chat', {
 
     /**
      * 移除指定对话的缓存状态
-     * 中止进行中的流后删除缓存
+     * 中止进行中的流后删除缓存，并从 LRU 顺序中移除
      * @param {number|string} id 对话 ID
      */
     removeConversationState(id) {
-      const state = this.conversationStates[id]
+      const key = String(id)
+      const state = this.conversationStates[key]
       if (!state) return
       if (state.conversationInAbortController) {
         state.conversationInAbortController.abort()
       }
-      delete this.conversationStates[id]
+      delete this.conversationStates[key]
+      const idx = this.conversationStateOrder.indexOf(key)
+      if (idx >= 0) {
+        this.conversationStateOrder.splice(idx, 1)
+      }
     },
 
     /**
      * 清除所有对话的缓存状态
-     * 逐一中止进行中的流后清空缓存
+     * 逐一中止进行中的流后清空缓存与 LRU 顺序
      */
     clearAllConversationStates() {
       Object.keys(this.conversationStates).forEach((id) => {
@@ -127,6 +165,7 @@ const useChatStore = defineStore('chat', {
         }
       })
       this.conversationStates = {}
+      this.conversationStateOrder = []
     },
 
     /**
@@ -151,13 +190,15 @@ const useChatStore = defineStore('chat', {
 
     /**
      * 从 API 获取当前对话的消息列表并写入缓存
-     * 流式传输自然完成后调用，用真实数据替换占位消息
+     * 流式传输自然完成后调用，用真实数据替换占位消息，并清除"需刷新"标记
      */
     async getMessageList() {
       if (this.activeConversationId === null) return
       const response = await getMyChatMessageListByConversationId(this.activeConversationId)
       const state = this.getOrCreateConversationState(this.activeConversationId)
       state.messageList = response.data
+      // 清除"流式完成后需刷新"标记
+      state.needRefreshAfterStream = false
     },
 
     /**

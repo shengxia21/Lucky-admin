@@ -155,8 +155,9 @@ const handleConversationClick = async (id) => {
   // 更新选中的对话
   chatStore.setActiveConversation(conversation)
 
-  // 如果目标对话没有缓存的消息列表，则从 API 加载
-  if (!chatStore.conversationStates[id]) {
+  // 无缓存 或 流式完成后未刷新（用户切走期间流结束）→ 从 API 加载真实数据
+  const state = chatStore.conversationStates[id]
+  if (!state || state.needRefreshAfterStream) {
     await chatStore.getMessageList()
   }
 

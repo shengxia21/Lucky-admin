@@ -9,7 +9,7 @@
       </div>
       <!-- 回到底部 -->
       <transition name="el-fade-in">
-        <div v-if="isScrolling" class="chat-main-back-bottom" @click="handleGoBottom">
+        <div v-if="isAboveBottom" class="chat-main-back-bottom" @click="handleGoBottom">
           <el-button :icon="ArrowDownBold" circle />
         </div>
       </transition>
@@ -28,7 +28,7 @@ const chatStore = useChatStore()
 const messageContainer = ref(null)
 
 // 消息列表滚动：订阅事件总线，处理来自 store / Aside / Header 的滚动指令
-const { isScrolling } = useChatScroll(messageContainer)
+const { isAboveBottom } = useChatScroll(messageContainer)
 
 /** 回到底部（平滑滚动，"回到底部"按钮专用） */
 const handleGoBottom = () => {

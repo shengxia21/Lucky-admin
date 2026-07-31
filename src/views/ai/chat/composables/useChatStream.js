@@ -84,7 +84,13 @@ export function useChatStream() {
         targetState.conversationInProgress = false
         // 仅自然完成时刷新列表；被中止时保持已打字内容，避免消息对象被替换导致闪烁
         if (!aborted) {
-          chatStore.getMessageList()
+          if (chatStore.activeConversationId === conversationId) {
+            // 当前仍在该对话：立即拉取真实数据
+            chatStore.getMessageList()
+          } else {
+            // 用户已切走：标记需刷新，等切回时拉取，避免显示占位消息
+            targetState.needRefreshAfterStream = true
+          }
         }
       }
     })
