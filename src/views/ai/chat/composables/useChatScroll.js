@@ -7,7 +7,8 @@ import { useChatScrollBus } from './useChatScrollBus'
  * store / Aside / Header 的滚动指令。
  *
  * 说明：
- * - 流式期间的高频滚动节流已在 useChatStream.onReveal 中对 emitScrollBottom 做了 100ms 节流，
+ * - 流式期间的高频滚动节流（100ms）已在 useChatStream.onReveal 中对 emitScrollBottom 完成，
+ *   且仅当本流属于当前激活会话时才触发，切换会话后旧会话流不会驱动滚动，
  *   此处 scrollToBottom 不再重复节流，避免双重节流导致延迟
  * - isAboveBottom 表示"用户是否上滑偏离底部"，用于控制自动滚动与"回到底部"按钮显示
  *

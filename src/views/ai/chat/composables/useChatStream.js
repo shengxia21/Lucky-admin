@@ -45,6 +45,8 @@ export function useChatStream() {
     // 1. 快照当前对话 ID，后续回调使用此 ID 操作对应缓存，不受对话切换影响
     const conversationId = chatStore.activeConversationId
     const state = chatStore.getOrCreateConversationState(conversationId)
+    // 上次滚动到底部的时间戳，用于节流高频揭示回调
+    let lastEmitScrollAt = 0
 
     // 2. 准备发送参数：取出附件 URL，清空输入框和文件列表
     const attachmentUrls = [...state.uploadFiles]
@@ -76,7 +78,15 @@ export function useChatStream() {
         }
         lastMessage.content = text
         lastMessage.reasoningContent = reasoningContent
-        emitScrollBottom()
+        // 仅当本流仍属于当前激活会话时才滚动到底部，
+        // 避免切换会话后旧会话的流继续通过事件总线驱动 Main 滚动（节流 100ms）
+        if (chatStore.activeConversationId === conversationId) {
+          const now = Date.now()
+          if (now - lastEmitScrollAt >= 100) {
+            lastEmitScrollAt = now
+            emitScrollBottom()
+          }
+        }
       },
       // 动画完成：关闭进行中状态，自然完成时刷新列表拉取真实数据
       onComplete: ({ aborted }) => {
