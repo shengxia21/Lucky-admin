@@ -1,3 +1,4 @@
+import { ElMessage } from 'element-plus'
 import { sendChatStream } from '@/api/ai/chat/index'
 import { parseStreamChunk } from '../utils/streamParser'
 import { createTypewriter } from '../utils/typewriter'
@@ -80,7 +81,11 @@ export function useChatStream() {
       // 动画完成：关闭进行中状态，自然完成时刷新列表拉取真实数据
       onComplete: ({ aborted }) => {
         const targetState = chatStore.conversationStates[conversationId]
-        if (!targetState) return // 对话已被删除，状态不存在则跳过
+        if (!targetState) {
+          // 对话已被删除，状态不存在则销毁动画器并跳过
+          typewriter.destroy()
+          return
+        }
         targetState.conversationInProgress = false
         // 仅自然完成时刷新列表；被中止时保持已打字内容，避免消息对象被替换导致闪烁
         if (!aborted) {
@@ -92,6 +97,8 @@ export function useChatStream() {
             targetState.needRefreshAfterStream = true
           }
         }
+        // 动画真正结束（含中止/出错），主动销毁动画器取消 RAF，防止内存泄漏
+        typewriter.destroy()
       }
     })
     typewriter.start()
@@ -107,16 +114,26 @@ export function useChatStream() {
       state.conversationInAbortController,
       // onMessage: 解析 SSE 数据并累积到打字机缓冲（不直接写入消息对象）
       (response) => {
-        const { text, reasoningContent } = parseStreamChunk(response.data)
+        const { text, reasoningContent, error } = parseStreamChunk(response.data)
+        // 后端推送的错误事件：弹出错误提示并结束本次流
+        if (error) {
+          ElMessage.error(error)
+          typewriter.finish()
+          return
+        }
         typewriter.append({ text, reasoningContent })
       },
       // onError: 标记流结束（动画会在积压清空后停止）
       (error) => {
+        // 网络/连接层错误：弹出错误提示，便于用户感知失败原因
+        ElMessage.error(error?.message || '对话请求失败，请稍后重试')
         typewriter.finish()
         const targetState = chatStore.conversationStates[conversationId]
         if (targetState) {
           targetState.conversationInProgress = false
         }
+        // 销毁动画器，连接层错误不会触发 onComplete
+        typewriter.destroy()
         // 抛出异常以禁止 fetchEventSource 重试
         throw error
       },
