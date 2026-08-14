@@ -1,5 +1,5 @@
 <template>
-  <div class="markdown-it" v-html="renderedMarkdown" @click="handleClick"></div>
+  <div ref="rootRef" class="markdown-it" v-html="renderedMarkdown" @click="handleClick"></div>
 </template>
 
 <!-- 普通 script：模块级代码，仅首次加载时执行一次，用于存放共享单例（md 实例等） -->
@@ -20,6 +20,11 @@ import sql from 'highlight.js/lib/languages/sql'
 import css from 'highlight.js/lib/languages/css'
 import yaml from 'highlight.js/lib/languages/yaml'
 import markdown from 'highlight.js/lib/languages/markdown'
+
+// 数学公式渲染：引入 KaTeX 引擎及样式，配合 markdown-it-texmath 实现行内 $...$ 与块级 $$...$$ 渲染
+import katex from 'katex'
+import 'katex/dist/katex.min.css'
+import texmath from 'markdown-it-texmath'
 
 hljs.registerLanguage("vue", xml)
 hljs.registerLanguage("html", xml)
@@ -56,13 +61,32 @@ const md = new MarkdownIt({
   breaks: true
 })
 
-/** 代码块（fence）渲染规则，风格结构：顶部 banner + 代码区 */
+// 注册 texmath 插件：使用 $...$ 与 $$...$$ 作为公式定界符
+// throwOnError:false 避免语法错误时抛异常导致整段渲染崩溃，错误以红色文本提示
+md.use(texmath, {
+  engine: katex,
+  delimiters: 'dollars',
+  katexOptions: { throwOnError: false, errorColor: '#f56c6c' }
+})
+
+/** 代码块（fence）渲染规则：mermaid 走占位符由异步逻辑接管，其余走顶部 banner + 代码区结构 */
 md.renderer.rules.fence = (tokens, idx) => {
   const token = tokens[idx]
   // 解析代码块语言（fence 首行的语言标识）
   const info = token.info ? md.utils.unescapeAll(token.info).trim() : ''
   const lang = (info.split(/\s+/g)[0] || 'text').toLowerCase()
   const code = token.content
+
+  // mermaid 图表：输出占位结构，由 setup 中的动态加载逻辑渲染（避免在同步渲染中阻塞）
+  // 同时把源码存入 data-source 属性，便于暗黑模式切换时重建占位符触发重新渲染
+  if (lang === 'mermaid') {
+    const safeSource = md.utils.escapeHtml(code)
+    return `<div class="md-mermaid" data-source="${safeSource}">` +
+      `<pre class="mermaid">${safeSource}</pre>` +
+      `<div class="md-mermaid-loading">图表渲染中…</div>` +
+      `<div class="md-mermaid-error" hidden></div>` +
+    `</div>`
+  }
 
   // 语言合法则做语法高亮，否则转义原文
   const highlighted = (lang && hljs.getLanguage(lang))
@@ -88,11 +112,13 @@ md.renderer.rules.fence = (tokens, idx) => {
 
 <!-- script setup：每个组件实例创建时执行，存放实例级响应式逻辑（props、computed、事件处理等） -->
 <script setup>
-import { useClipboard } from '@vueuse/core'
+import { useClipboard, useDark } from '@vueuse/core'
 
 const { proxy } = getCurrentInstance()
 // useClipboard 为组合式函数，须在 setup 内调用，返回复制方法与浏览器支持状态
 const { copy, isSupported } = useClipboard()
+// 响应式暗黑模式状态：用于切换 mermaid 主题（dark/default）
+const isDark = useDark()
 
 // 定义组件属性
 const props = defineProps({
@@ -101,6 +127,9 @@ const props = defineProps({
     required: true
   }
 })
+
+// 根节点引用，用于查询 mermaid 占位符进行异步渲染
+const rootRef = ref(null)
 
 // 语言 -> 文件扩展名映射（用于下载时生成文件名）
 const langExtMap = {
@@ -134,6 +163,89 @@ const langExtMap = {
 /** 渲染 markdown */
 const renderedMarkdown = computed(() => {
   return md.render(props.content)
+})
+
+// ===== Mermaid 图表异步渲染 =====
+// 内容中是否包含 mermaid 代码块，决定是否触发 mermaid 库的动态加载与渲染
+const hasMermaid = computed(() => /```mermaid\b/i.test(props.content))
+
+// mermaid 库实例缓存：首次使用后复用，避免重复加载（约 1MB+ 体积）
+let mermaidInstance = null
+
+/** 懒加载 mermaid 库：仅在内容含 mermaid 代码块时加载，避免无图场景的体积浪费 */
+async function ensureMermaid() {
+  if (mermaidInstance) return mermaidInstance
+  const mod = await import('mermaid')
+  mermaidInstance = mod.default
+  // 首次初始化时按当前暗黑模式选择主题
+  initializeMermaidTheme()
+  return mermaidInstance
+}
+
+/** 根据 isDark 配置 mermaid 主题与安全级别（暗黑用 dark 主题，浅色用 default） */
+function initializeMermaidTheme() {
+  if (!mermaidInstance) return
+  // startOnLoad:false 关闭自动渲染，统一由 run() 控制
+  // securityLevel:'strict' 禁止 mermaid 文本中执行任意 HTML/JS（XSS 防护）
+  mermaidInstance.initialize({
+    startOnLoad: false,
+    theme: isDark.value ? 'dark' : 'default',
+    securityLevel: 'strict',
+    fontFamily: 'Menlo, Monaco, Consolas, system-ui, sans-serif'
+  })
+}
+
+/** 渲染当前 DOM 中所有未处理的 mermaid 占位符 */
+async function renderMermaid() {
+  const nodes = rootRef.value?.querySelectorAll('pre.mermaid:not([data-processed])')
+  if (!nodes || nodes.length === 0) return
+  try {
+    const mermaid = await ensureMermaid()
+    await mermaid.run({ nodes: Array.from(nodes) })
+    // 渲染成功后隐藏 loading 提示
+    nodes.forEach(node => {
+      node.closest('.md-mermaid')?.querySelector('.md-mermaid-loading')?.setAttribute('hidden', '')
+    })
+  } catch (err) {
+    // 渲染失败：显示错误信息，隐藏源码与 loading
+    nodes.forEach(node => {
+      if (node.getAttribute('data-processed')) return
+      const block = node.closest('.md-mermaid')
+      if (!block) return
+      const errEl = block.querySelector('.md-mermaid-error')
+      if (errEl) {
+        errEl.textContent = '图表渲染失败：' + (err?.message || String(err))
+        errEl.removeAttribute('hidden')
+      }
+      block.querySelector('.md-mermaid-loading')?.setAttribute('hidden', '')
+      node.style.display = 'none'
+    })
+  }
+}
+
+// 内容变化或组件挂载后，若含 mermaid 代码块则触发异步渲染
+watch([renderedMarkdown, hasMermaid], () => {
+  if (!hasMermaid.value) return
+  nextTick(renderMermaid)
+}, { immediate: true })
+
+// 暗黑模式切换：重新初始化 mermaid 主题，并用原始源码重建所有占位符以触发重新渲染
+watch(isDark, async (dark) => {
+  if (!hasMermaid.value) return
+  // 若 mermaid 尚未加载，则在内容变化时 ensureMermaid 会按当前 isDark 选择主题，此处无需处理
+  if (!mermaidInstance) return
+  // 重新初始化以应用新主题（dark ↔ default）
+  initializeMermaidTheme()
+  // 用 data-source 中的原始源码重建占位结构，使 mermaid 重新渲染 SVG
+  const blocks = rootRef.value?.querySelectorAll('.md-mermaid')
+  blocks?.forEach(block => {
+    const source = block.getAttribute('data-source') || ''
+    block.innerHTML = `<pre class="mermaid">${source}</pre>` +
+      `<div class="md-mermaid-loading">图表渲染中…</div>` +
+      `<div class="md-mermaid-error" hidden></div>`
+  })
+  await nextTick()
+  renderMermaid()
 })
 
 /** 代码块操作：通过事件委托统一处理复制与下载按钮点击 */
@@ -344,6 +456,61 @@ function handleDownload(btn) {
         background-color: transparent;
       }
     }
+  }
+
+  // mermaid 图表容器：占位符由 setup 中异步加载的 mermaid.run() 渲染为 SVG
+  :deep(.md-mermaid) {
+    margin: 0 0 12px 0;
+    text-align: center;
+    // 使用 overlay 背景：浅色模式为白色，暗黑模式为深色，保证 mermaid 主题文字清晰可读
+    background-color: var(--el-bg-color-overlay);
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 12px;
+    padding: 16px;
+    overflow-x: auto;
+
+    // mermaid 渲染前后的源码占位元素（不显示为代码块）
+    pre.mermaid {
+      margin: 0;
+      padding: 0;
+      font-family: inherit;
+      background-color: transparent;
+      display: flex;
+      justify-content: center;
+    }
+
+    .md-mermaid-loading {
+      font-size: 0.85rem;
+      color: var(--el-text-color-secondary);
+      padding: 4px 0;
+    }
+
+    .md-mermaid-error {
+      color: var(--el-color-danger);
+      font-size: 0.85rem;
+      padding: 8px;
+      text-align: left;
+      white-space: pre-wrap;
+    }
+
+    // mermaid 渲染后的 SVG 居中显示且响应式
+    svg {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+
+  // KaTeX 块级公式容器：横向可滚动避免溢出
+  :deep(.katex-display) {
+    margin: 12px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 0;
+  }
+
+  // 行内公式与块级公式统一字号
+  :deep(.katex) {
+    font-size: 1.05em;
   }
 
   :deep(table) {
