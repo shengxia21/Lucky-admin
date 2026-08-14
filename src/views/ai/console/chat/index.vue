@@ -68,8 +68,6 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="温度参数" align="center" prop="temperature" />
-      <el-table-column label="回复 Token" align="center" prop="maxTokens" />
       <el-table-column label="携带消息数" align="center" prop="messageCount" />
       <el-table-column label="消息总数" align="center" prop="messageTotal" />
       <el-table-column label="创建时间" align="center" prop="createTime" width="170">

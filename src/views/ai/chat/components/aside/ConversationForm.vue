@@ -13,25 +13,6 @@
           placeholder="请输入对话标题"
         />
       </el-form-item>
-      <el-form-item label="温度参数" prop="temperature">
-        <el-slider
-          v-model="form.temperature"
-          :min="0"
-          :max="2"
-          :step="0.1"
-          :format-tooltip="value => Number(value).toFixed(1)"
-          show-input
-        />
-      </el-form-item>
-      <el-form-item label="回复Token数" prop="maxTokens">
-        <el-slider
-          v-model="form.maxTokens"
-          :min="2000"
-          :max="8192"
-          :step="1"
-          show-input
-        />
-      </el-form-item>
       <el-form-item label="携带消息数" prop="messageCount">
         <el-slider
           v-model="form.messageCount"
@@ -70,8 +51,6 @@ const data = reactive({
   form: {},
   rules: {
     title: [{ required: true, message: '对话标题不能为空', trigger: 'blur' }],
-    temperature: [{ required: true, message: '温度参数不能为空', trigger: 'blur' }],
-    maxTokens: [{ required: true, message: '回复数 Token 数不能为空', trigger: 'blur' }],
     messageCount: [{ required: true, message: '携带历史消息数不能为空', trigger: 'blur' }]
   }
 })
@@ -113,8 +92,6 @@ const reset = () => {
     id: undefined,
     title: undefined,
     systemMessage: undefined,
-    temperature: 1,
-    maxTokens: 2000,
     messageCount: 0
   }
   proxy.resetForm("formRef")

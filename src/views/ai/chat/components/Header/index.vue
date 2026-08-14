@@ -29,16 +29,6 @@
 
     <div v-if="chatStore.activeConversation" class="chat-header-right">
       <div class="chat-header-params">
-        <el-tooltip content="采样温度，越高会使输出更随机，越低会使输出更加集中和确定" placement="bottom">
-          <el-tag size="small" type="success" class="chat-header-tag">
-            温度: {{ chatStore.activeConversation?.temperature }}
-          </el-tag>
-        </el-tooltip>
-        <el-tooltip content="模型单次回复的最大 Token 数" placement="bottom">
-          <el-tag size="small" type="warning" class="chat-header-tag">
-            Token: {{ chatStore.activeConversation?.maxTokens }}
-          </el-tag>
-        </el-tooltip>
         <el-tooltip content="携带历史消息数" placement="bottom">
           <el-tag size="small" type="danger" class="chat-header-tag">
             上下文长度: {{ chatStore.activeConversation?.messageCount }}
