@@ -1,6 +1,6 @@
 import { ElMessage } from 'element-plus'
 import { sendChatStream } from '@/api/ai/chat/index'
-import { parseStreamChunk } from '../utils/streamParser'
+import { parseStreamEvent } from '../utils/streamParser'
 import { createTypewriter } from '../utils/typewriter'
 import {
   createUserPlaceholderMessage,
@@ -122,16 +122,26 @@ export function useChatStream() {
       modelId,
       attachmentUrls,
       state.conversationInAbortController,
-      // onMessage: 解析 SSE 数据并累积到打字机缓冲（不直接写入消息对象）
+      // onMessage: 解析 SSE 命名事件，按事件类型分发到打字机缓冲（不直接写入消息对象）
       (response) => {
-        const { text, reasoningContent, error } = parseStreamChunk(response.data)
-        // 后端推送的错误事件：弹出错误提示并结束本次流
-        if (error) {
-          ElMessage.error(error)
+        const parsed = parseStreamEvent(response)
+        // 思考内容事件：追加到思考缓冲
+        if (parsed.type === 'thinking') {
+          typewriter.append({ reasoningContent: parsed.content })
+          return
+        }
+        // 正文内容事件：追加到正文缓冲
+        if (parsed.type === 'text') {
+          typewriter.append({ text: parsed.content })
+          return
+        }
+        // 错误事件：弹出错误提示并结束本次流
+        if (parsed.type === 'error') {
+          ElMessage.error(parsed.content)
           typewriter.finish()
           return
         }
-        typewriter.append({ text, reasoningContent })
+        // done / ignore：交给 onClose 统一收尾
       },
       // onError: 标记流结束（动画会在积压清空后停止）
       (error) => {

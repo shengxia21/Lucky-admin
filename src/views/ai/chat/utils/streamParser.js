@@ -1,41 +1,42 @@
 /**
- * SSE 流式响应解析器
+ * SSE 流式响应解析器（命名事件格式）
  *
- * 职责：将 Spring AI 返回的 SSE 数据解析为统一的 { text, reasoningContent, error } 结构。
+ * 职责：将后端推送的 SSE 命名事件解析为统一的 { type, content } 结构。
  *
  * 当后端响应格式变化时只需修改此文件。
  */
 
 /**
- * 解析 Spring AI SSE 响应数据
+ * 解析后端推送的 SSE 事件
  *
- * 响应结构说明：
- * - 正文：data.result.output.text
- * - 思考内容（因厂商而异）：
- *   - deepseek 等：data.result.output.reasoningContent
- *   - 阿里百炼：data.result.output.metadata.reasoningContent
- * - 错误事件（后端 onErrorResume 推送）：data.result.output.metadata.error=true，错误消息在 output.text
+ * 事件协议（与后端 ChatServiceFacade 约定）：
+ * - event=thinking → 思考内容事件，content 为思考文本片段
+ * - event=text     → 正文内容事件，content 为正文文本片段
+ * - event=error    → 错误事件，content 为错误消息
+ * - event=done     → 流结束事件，data 固定为 [DONE]
  *
- * @param {string} rawData SSE 事件的 data 字段（JSON 字符串）
- * @returns {{ text: string, reasoningContent: string, error: string|null }} 解析结果，error 非 null 表示后端推送了错误事件
+ * @param {{ event: string, data: string }} rawEvent fetch-event-source 的 onmessage 回调参数
+ * @returns {{ type: 'thinking'|'text'|'error'|'done'|'ignore', content?: string }} 解析结果，type=ignore 表示未知事件需忽略
  */
-export function parseStreamChunk(rawData) {
-  // try/catch 防止后端推送非 JSON（如 [DONE] 注释行）时抛异常导致流静默中断
-  let data
-  try {
-    data = JSON.parse(rawData)
-  } catch (e) {
-    return { text: '', reasoningContent: '', error: null }
-  }
-  const output = data?.result?.output ?? {}
-  const metadata = output.metadata ?? {}
-  // 识别后端推送的错误事件
-  if (metadata.error) {
-    return { text: '', reasoningContent: '', error: output.text || 'AI 服务异常' }
-  }
-  return {
-    text: output.text ?? '',
-    reasoningContent: output.reasoningContent ?? metadata.reasoningContent ?? '',
-    error: null
+export function parseStreamEvent(rawEvent) {
+  // 兼容异常参数：rawEvent 可能为 undefined 或缺少字段，统一取默认值
+  const eventType = rawEvent?.event ?? ''
+  const data = rawEvent?.data ?? ''
+  switch (eventType) {
+    // 思考内容事件
+    case 'thinking':
+      return { type: 'thinking', content: data }
+    // 正文内容事件
+    case 'text':
+      return { type: 'text', content: data }
+    // 错误事件
+    case 'error':
+      return { type: 'error', content: data || 'AI 服务异常' }
+    // 流结束事件
+    case 'done':
+      return { type: 'done' }
+    // 未知/非标准事件：直接忽略，不抛异常，避免流静默中断
+    default:
+      return { type: 'ignore' }
   }
 }
