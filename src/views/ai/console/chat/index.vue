@@ -62,13 +62,13 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="角色设定" align="center" prop="systemMessage" width="200">
+      <el-table-column label="角色设定" align="center" prop="persona" width="200">
         <template #default="scope">
-          <span v-if="scope.row.systemMessage">{{ scope.row.systemMessage}}</span>
+          <span v-if="scope.row.persona">{{ scope.row.persona}}</span>
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="携带消息数" align="center" prop="messageCount" />
+      <el-table-column label="携带消息数" align="center" prop="historyMessageCount" />
       <el-table-column label="消息总数" align="center" prop="messageTotal" />
       <el-table-column label="创建时间" align="center" prop="createTime" width="170">
         <template #default="scope">

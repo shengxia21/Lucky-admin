@@ -75,8 +75,8 @@
         <!-- 系统消息 -->
         <div class="chat-role-list-card-footer">
           <div class="chat-role-list-card-system-label">系统消息</div>
-          <div class="chat-role-list-card-system-content" :title="role.systemMessage">
-            {{ role.systemMessage }}
+          <div class="chat-role-list-card-system-content" :title="role.persona">
+            {{ role.persona }}
           </div>
         </div>
 
@@ -136,7 +136,7 @@ const getList = () => {
   loading.value = true
   const params = {
     ...queryParams,
-    publicStatus: props.roleType === 'public'
+    isPublic: props.roleType === 'public'
   }
   listMyRole(params).then(response => {
     roleList.value = response.rows

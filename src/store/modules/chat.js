@@ -32,13 +32,13 @@ const useChatStore = defineStore('chat', {
     },
 
     /**
-     * 消息列表（含 systemMessage / 欢迎语兜底）
+     * 消息列表（含 persona / 欢迎语兜底）
      * 兜底逻辑已提取至 messageFactory.buildMessageListWithFallback
      */
     messageList(state) {
       return buildMessageListWithFallback(
         this.activeConversationState?.messageList,
-        state.activeConversation?.systemMessage
+        state.activeConversation?.persona
       )
     },
 

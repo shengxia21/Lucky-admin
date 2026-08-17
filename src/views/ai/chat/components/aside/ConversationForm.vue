@@ -13,9 +13,9 @@
           placeholder="请输入对话标题"
         />
       </el-form-item>
-      <el-form-item label="携带消息数" prop="messageCount">
+      <el-form-item label="携带消息数" prop="historyMessageCount">
         <el-slider
-          v-model="form.messageCount"
+          v-model="form.historyMessageCount"
           :min="0"
           :max="30"
           :step="5"
@@ -24,9 +24,9 @@
         />
       </el-form-item>
     </el-form>
-    <div v-if="form.systemMessage" class="system-message-block">
+    <div v-if="form.persona" class="system-message-block">
       <div class="system-message-block-label">角色设定</div>
-      <div class="system-message-block-message">{{ form.systemMessage }}</div>
+      <div class="system-message-block-message">{{ form.persona }}</div>
     </div>
     <template #footer>
       <el-button @click="submitForm" type="primary">确 定</el-button>
@@ -51,7 +51,7 @@ const data = reactive({
   form: {},
   rules: {
     title: [{ required: true, message: '对话标题不能为空', trigger: 'blur' }],
-    messageCount: [{ required: true, message: '携带历史消息数不能为空', trigger: 'blur' }]
+    historyMessageCount: [{ required: true, message: '携带历史消息数不能为空', trigger: 'blur' }]
   }
 })
 
@@ -91,8 +91,8 @@ const reset = () => {
   form.value = {
     id: undefined,
     title: undefined,
-    systemMessage: undefined,
-    messageCount: 0
+    persona: undefined,
+    historyMessageCount: 0
   }
   proxy.resetForm("formRef")
 }

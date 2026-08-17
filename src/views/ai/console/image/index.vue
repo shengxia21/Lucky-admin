@@ -26,8 +26,8 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="绘画状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="请选择绘画状态" clearable style="width: 200px;">
+      <el-form-item label="绘画状态" prop="generateStatus">
+        <el-select v-model="queryParams.generateStatus" placeholder="请选择绘画状态" clearable style="width: 200px;">
           <el-option
             v-for="dict in ai_image_status"
             :key="dict.value"
@@ -36,8 +36,8 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="是否发布" prop="publicStatus">
-        <el-select v-model="queryParams.publicStatus" placeholder="请选择是否发布" clearable style="width: 200px;">
+      <el-form-item label="是否发布" prop="isPublic">
+        <el-select v-model="queryParams.isPublic" placeholder="请选择是否发布" clearable style="width: 200px;">
           <el-option
             v-for="dict in boolean_string"
             :key="dict.value"
@@ -97,19 +97,19 @@
       </el-table-column>
       <el-table-column label="宽度" align="center" prop="width" />
       <el-table-column label="高度" align="center" prop="height" />
-      <el-table-column label="绘画状态" align="center" prop="status" width="100">
+      <el-table-column label="绘画状态" align="center" prop="generateStatus" width="100">
         <template #default="scope">
-          <dict-tag :options="ai_image_status" :value="scope.row.status"/>
+          <dict-tag :options="ai_image_status" :value="scope.row.generateStatus"/>
         </template>
       </el-table-column>
-      <el-table-column label="是否发布" align="center" prop="publicStatus">
+      <el-table-column label="是否发布" align="center" prop="isPublic">
         <template #default="scope">
           <el-switch
-            v-model="scope.row.publicStatus"
+            v-model="scope.row.isPublic"
             :active-value="true"
             :inactive-value="false"
             @change="handleUpdatePublicStatusChange(scope.row)"
-            :disabled="scope.row.status !== AiImageStatusEnum.SUCCESS"
+            :disabled="scope.row.generateStatus !== AiImageStatusEnum.SUCCESS"
             v-hasPermission="['ai:image:edit']"
           />
         </template>
@@ -165,8 +165,8 @@ const data = reactive({
     pageSize: 10,
     userId: null,
     platform: null,
-    status: null,
-    publicStatus: null
+    generateStatus: null,
+    isPublic: null
   }
 })
 
@@ -215,17 +215,17 @@ function handleDelete(row) {
 /** 更新图片公开状态 */
 function handleUpdatePublicStatusChange(row) {
   // 修改状态的二次确认
-  const text = row.publicStatus ? '公开' : '私有'
+  const text = row.isPublic ? '公开' : '私有'
   proxy.$modal.confirm('确认要' + text + '该图片吗？').then(() => {
     return updateImage({
       id: row.id,
-      publicStatus: row.publicStatus
+      isPublic: row.isPublic
     })
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess(text + "成功")
   }).catch(() => {
-    row.publicStatus = !row.publicStatus
+    row.isPublic = !row.isPublic
   })
 }
 

@@ -10,13 +10,13 @@
         <!-- 状态 + 操作栏 -->
         <div class="image-main-card-header">
           <div class="image-main-card-status">
-            <el-tag v-if="image?.status === AiImageStatusEnum.IN_PROGRESS">
+            <el-tag v-if="image?.generateStatus === AiImageStatusEnum.IN_PROGRESS">
               生成中
             </el-tag>
-            <el-tag v-else-if="image?.status === AiImageStatusEnum.SUCCESS" type="success">
+            <el-tag v-else-if="image?.generateStatus === AiImageStatusEnum.SUCCESS" type="success">
               已完成
             </el-tag>
-            <el-tag v-else-if="image?.status === AiImageStatusEnum.FAIL" type="danger">
+            <el-tag v-else-if="image?.generateStatus === AiImageStatusEnum.FAIL" type="danger">
               异常
             </el-tag>
           </div>
@@ -38,9 +38,9 @@
         </div>
 
         <!-- 图片预览 -->
-        <div class="image-main-card-body" v-loading="image.status === AiImageStatusEnum.IN_PROGRESS">
+        <div class="image-main-card-body" v-loading="image.generateStatus === AiImageStatusEnum.IN_PROGRESS">
           <image-preview
-            v-if="image?.status !== AiImageStatusEnum.FAIL"
+            v-if="image?.generateStatus !== AiImageStatusEnum.FAIL"
             :src="image.picUrl"
             width="100%"
             height="100%"
@@ -126,7 +126,7 @@ const getImageList = async () => {
 
     const waitImages = {}
     imageList.value.forEach((item) => {
-      if (item.status === AiImageStatusEnum.IN_PROGRESS) {
+      if (item.generateStatus === AiImageStatusEnum.IN_PROGRESS) {
         waitImages[item.id] = item
       }
     })
@@ -163,7 +163,7 @@ const refreshWatchImages = async () => {
   const { data: list } = await getMyImageListByIds(imageIds)
   const newWatchImages = {}
   list.forEach((image) => {
-    if (image.status === AiImageStatusEnum.IN_PROGRESS) {
+    if (image.generateStatus === AiImageStatusEnum.IN_PROGRESS) {
       newWatchImages[image.id] = image
     } else {
       const index = imageList.value.findIndex((oldImage) => image.id === oldImage.id)
@@ -195,11 +195,11 @@ const handleCardAction = (type, imageDetail) => {
       getImageList()
     }).catch(() => {})
   } else if (type === 'download') {
-    if (imageDetail.status === AiImageStatusEnum.IN_PROGRESS) {
+    if (imageDetail.generateStatus === AiImageStatusEnum.IN_PROGRESS) {
       proxy.$modal.msgError('照片还未生成完成，无法下载')
       return
     }
-    if (imageDetail.status === AiImageStatusEnum.FAIL) {
+    if (imageDetail.generateStatus === AiImageStatusEnum.FAIL) {
       proxy.$modal.msgError('照片生成失败，无法下载')
       return
     }

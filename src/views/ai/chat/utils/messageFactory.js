@@ -48,7 +48,7 @@ export function createAssistantPlaceholderMessage() {
 }
 
 /**
- * 创建系统消息（用于展示对话的 systemMessage 或欢迎语）
+ * 创建系统消息（用于展示对话的 persona 或欢迎语）
  * @param {string} content 系统消息内容
  * @returns {Object} 系统消息对象
  */
@@ -64,19 +64,19 @@ export function createSystemMessage(content) {
 /**
  * 构建消息列表的兜底逻辑：
  * - 有真实消息时直接返回
- * - 无消息但有 systemMessage 时返回系统消息
+ * - 无消息但有 persona 时返回系统消息
  * - 都没有时返回欢迎语
  *
  * @param {Array} messageList 当前对话的消息列表
- * @param {string|null} systemMessage 当前对话的系统消息
+ * @param {string|null} persona 当前对话的角色设定
  * @returns {Array} 最终展示的消息列表
  */
-export function buildMessageListWithFallback(messageList, systemMessage) {
+export function buildMessageListWithFallback(messageList, persona) {
   if (messageList?.length > 0) {
     return messageList
   }
-  if (systemMessage) {
-    return [createSystemMessage(systemMessage)]
+  if (persona) {
+    return [createSystemMessage(persona)]
   }
   return [createSystemMessage(WELCOME_TEXT)]
 }

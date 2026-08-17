@@ -7,8 +7,8 @@
       <el-form-item label="角色头像" prop="avatar">
         <image-upload v-model="form.avatar" :limit="1" />
       </el-form-item>
-      <el-form-item label="角色设定" prop="systemMessage">
-        <el-input v-model="form.systemMessage" type="textarea" placeholder="请输入角色设定" :autosize="{ minRows: 4, maxRows: 8 }" />
+      <el-form-item label="角色设定" prop="persona">
+        <el-input v-model="form.persona" type="textarea" placeholder="请输入角色设定" :autosize="{ minRows: 4, maxRows: 8 }" />
       </el-form-item>
       <el-form-item label="引用知识库" prop="knowledgeIds">
         <el-select v-model="form.knowledgeIds" placeholder="请选择知识库" clearable multiple>
@@ -25,8 +25,8 @@
           <el-option v-for="dict in ai_mcp_client_name" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="是否公开" prop="publicStatus" v-if="!isUser">
-        <el-radio-group v-model="form.publicStatus">
+      <el-form-item label="是否公开" prop="isPublic" v-if="!isUser">
+        <el-radio-group v-model="form.isPublic">
           <el-radio v-for="dict in boolean_string" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
         </el-radio-group>
       </el-form-item>
@@ -74,8 +74,8 @@ const data = reactive({
     name: [{ required: true, message: '角色名称不能为空', trigger: 'blur' }],
     avatar: [{ required: true, message: '角色头像不能为空', trigger: 'blur' }],
     sort: [{ required: true, message: '角色排序不能为空', trigger: 'blur' }],
-    systemMessage: [{ required: true, message: '角色设定不能为空', trigger: 'blur' }],
-    publicStatus: [{ required: true, message: '是否公开不能为空', trigger: 'blur' }]
+    persona: [{ required: true, message: '角色设定不能为空', trigger: 'blur' }],
+    isPublic: [{ required: true, message: '是否公开不能为空', trigger: 'blur' }]
   }
 })
 
@@ -91,7 +91,7 @@ function openDialog(type, id) {
     const roleRequest = isUser.value ? getMyRole : getRole
     roleRequest(id).then(response => {
       form.value = response.data
-      form.value.publicStatus = form.value.publicStatus.toString()
+      form.value.isPublic = form.value.isPublic.toString()
     })
   }
   open.value = true
@@ -109,11 +109,11 @@ function reset() {
     id: null,
     name: null,
     avatar: null,
-    systemMessage: null,
+    persona: null,
     knowledgeIds: null,
     toolIds: null,
     mcpClientNames: null,
-    publicStatus: 'false',
+    isPublic: 'false',
     sort: 1,
     status: 0
   }

@@ -19,8 +19,8 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="是否公开" prop="publicStatus">
-        <el-select v-model="queryParams.publicStatus" placeholder="请选择是否公开" clearable style="width: 200px;">
+      <el-form-item label="是否公开" prop="isPublic">
+        <el-select v-model="queryParams.isPublic" placeholder="请选择是否公开" clearable style="width: 200px;">
           <el-option
             v-for="dict in boolean_string"
             :key="dict.value"
@@ -92,7 +92,7 @@
           <image-preview :src="scope.row.avatar" :width="50" :height="50" />
         </template>
       </el-table-column>
-      <el-table-column label="角色设定" align="center" prop="systemMessage" width="240px" />
+      <el-table-column label="角色设定" align="center" prop="persona" width="240px" />
       <el-table-column label="知识库" align="center" prop="knowledgeIds">
         <template #default="scope">
           <span v-if="!scope.row.knowledgeIds || scope.row.knowledgeIds.length === 0">-</span>
@@ -111,9 +111,9 @@
           <span v-else>引用 {{ scope.row.mcpClientNames.length }} 个</span>
         </template>
       </el-table-column>
-      <el-table-column label="是否公开" align="center" prop="publicStatus">
+      <el-table-column label="是否公开" align="center" prop="isPublic">
         <template #default="scope">
-          <dict-tag :options="boolean_string" :value="scope.row.publicStatus + ''" />
+          <dict-tag :options="boolean_string" :value="scope.row.isPublic + ''" />
         </template>
       </el-table-column>
       <el-table-column label="角色排序" align="center" prop="sort" />
@@ -171,7 +171,7 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     name: null,
-    publicStatus: null,
+    isPublic: null,
     userId: null,
     status: null
   }
