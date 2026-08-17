@@ -15,7 +15,7 @@
  * - event=error    → 错误事件，content 为错误消息
  * - event=done     → 流结束事件，data 固定为 [DONE]
  *
- * @param {{ event: string, data: string }} rawEvent fetch-event-source 的 onmessage 回调参数
+ * @param {{ event?: string, data: string }} rawEvent eventsource-parser 解析出的 SSE 事件
  * @returns {{ type: 'thinking'|'text'|'error'|'done'|'ignore', content?: string }} 解析结果，type=ignore 表示未知事件需忽略
  */
 export function parseStreamEvent(rawEvent) {

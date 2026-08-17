@@ -203,8 +203,8 @@ const useChatStore = defineStore('chat', {
 
     /**
      * 停止当前对话的流式传输
-     * 中止 AbortController 并关闭进行中状态
-     * （打字机动画会检测到中止信号后立即补齐剩余文本并停止）
+     * 中止 AbortController 并关闭进行中状态，
+     * 同时将末尾 assistant 占位消息标记为最终内容（markstream-vue 据此结束增量渲染）
      */
     stopStream() {
       const state = this.activeConversationState
@@ -213,6 +213,10 @@ const useChatStore = defineStore('chat', {
         state.conversationInAbortController.abort()
       }
       state.conversationInProgress = false
+      const lastMessage = state.messageList[state.messageList.length - 1]
+      if (lastMessage && lastMessage.type === 'assistant') {
+        lastMessage.streamFinal = true
+      }
     }
   }
 })

@@ -31,7 +31,7 @@ export function createUserPlaceholderMessage(content, attachmentUrls = []) {
 }
 
 /**
- * 创建 assistant 占位消息（流返回前展示加载动画，首字到达后切换到打字展示）
+ * 创建 assistant 占位消息（流返回前展示加载动画，首字到达后切换为 markstream-vue 流式渲染）
  * @returns {Object} assistant 消息对象
  */
 export function createAssistantPlaceholderMessage() {
@@ -41,6 +41,8 @@ export function createAssistantPlaceholderMessage() {
     content: '',
     reasoningContent: '',
     loading: true,
+    // 流式是否已结束（流结束时置为 true，通知 markstream-vue 渲染最终内容）
+    streamFinal: false,
     createTime: new Date()
   }
 }

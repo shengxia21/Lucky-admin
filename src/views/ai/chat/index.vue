@@ -52,9 +52,14 @@ provide('openChatSearch', () => {
   chatAsideRef.value?.openSearch?.()
 })
 
-/** 转发 Header 的"开启新对话"事件，复用 Aside 内部的创建+选中+刷新逻辑 */
-const handleNewConversation = async () => {
-  await chatAsideRef.value?.createConversation?.()
+// 提供给 ChatFooter 的侧边栏列表刷新方法（用于欢迎页发送消息创建新对话后刷新列表）
+provide('refreshAsideConversationList', () => {
+  chatAsideRef.value?.getChatConversationList?.()
+})
+
+/** 转发 Header 的"开启新对话"事件，复用 Aside 内部的清空+展示欢迎页逻辑 */
+const handleNewConversation = () => {
+  chatAsideRef.value?.createConversation?.()
 }
 </script>
 

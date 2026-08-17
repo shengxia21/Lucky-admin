@@ -1,10 +1,12 @@
 ﻿<template>
   <div class="chat-message chat-message--user">
-    <div class="chat-message-avatar">
-      <el-avatar :src="userAvatar" />
+    <div class="chat-message-header">
+      <span class="chat-message-time">{{ parseTime(props.item.createTime) }}</span>
+      <div class="chat-message-avatar">
+        <el-avatar :src="userAvatar" />
+      </div>
     </div>
     <div class="chat-message-body">
-      <span class="chat-message-time">{{ parseTime(props.item.createTime) }}</span>
       <div v-if="props.item.content && props.item.content.trim()" class="chat-message-bubble">
         {{ props.item.content }}
       </div>
@@ -72,31 +74,36 @@ const userAvatar = computed(() => userStore.avatar || userAvatarDefaultImg)
 .chat-message {
   &.chat-message--user {
     display: flex;
-    flex-direction: row-reverse;
+    flex-direction: column;
+    align-items: flex-end;
     margin-top: 25px;
 
-    .chat-message-avatar {
-      flex-shrink: 0;
+    .chat-message-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .chat-message-avatar {
+        flex-shrink: 0;
+      }
+
+      .chat-message-time {
+        font-size: 0.9rem;
+        text-align: right;
+      }
     }
 
     .chat-message-body {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      margin: 0 15px;
+      margin-top: 8px;
       min-width: 0;
-
-      .chat-message-time {
-        font-size: 0.9rem;
-        line-height: 30px;
-        text-align: right;
-      }
 
       .chat-message-bubble {
         font-size: 0.95rem;
-        color: var(--el-color-white);
-        background-color: var(--el-color-primary);
-        box-shadow: 0 0 0 1px var(--el-color-primary);
+        color: var(--el-text-color-primary);
+        background-color: var(--chat-user-bubble-bg);
         border-radius: 10px;
         padding: 10px;
         word-break: break-word;

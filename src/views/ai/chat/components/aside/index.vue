@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <el-aside class="chat-aside" :class="{ 'is-collapsed': collapsed }">
     <!-- 头部：品牌信息 + 操作图标 + 开启新对话按钮 -->
     <div class="chat-aside-header">
@@ -200,10 +200,8 @@ const getChatConversationList = async () => {
 
 /** 新建对话 */
 const createConversation = async () => {
-  // 1. 新建对话
-  await addMyChatConversation({})
-  // 2. 刷新会话列表
-  await getChatConversationList()
+  // 仅清空当前选中的对话，展示欢迎页（实际对话在首次发送消息时按需创建）
+  chatStore.clearActiveConversation()
 }
 
 /** 删除聊天对话 */
@@ -284,8 +282,8 @@ const refreshConversationList = async (id) => {
   chatStore.setActiveConversation(conversation)
 }
 
-// 暴露 openSearch 与 createConversation 方法给父组件使用
-defineExpose({ openSearch, createConversation })
+// 暴露 openSearch、createConversation、getChatConversationList 方法给父组件使用
+defineExpose({ openSearch, createConversation, getChatConversationList })
 
 onMounted(async () => {
   // 获取对话列表
@@ -388,8 +386,13 @@ onMounted(async () => {
     padding-right: 10px;
     overflow-y: auto;
     overflow-x: hidden;
+    // 滚动条默认隐藏（thumb 透明但仍占位，避免显隐时内容抖动），悬浮时才显示
     scrollbar-width: thin;
-    scrollbar-color: var(--el-border-color) transparent;
+    scrollbar-color: transparent transparent;
+
+    &:hover {
+      scrollbar-color: var(--el-border-color) transparent;
+    }
 
     .chat-aside-group {
       position: sticky;

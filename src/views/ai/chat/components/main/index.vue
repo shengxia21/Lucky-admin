@@ -62,6 +62,9 @@ const handleGoBottom = () => {
       .chat-main-message {
         display: flex;
         flex-direction: column;
+        width: 100%;
+        max-width: 774px;
+        margin: 0 auto;
       }
     }
 

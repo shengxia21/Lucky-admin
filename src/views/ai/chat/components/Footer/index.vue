@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <footer class="chat-footer">
     <div class="chat-footer-card">
       <textarea
@@ -9,13 +9,14 @@
         @keydown.shift.enter="handleShiftEnter"
         @compositionstart="isComposing = true"
         @compositionend="isComposing = false"
-        placeholder="给 Lucky-AI 发送消息（Shift+Enter 换行，按下 Enter 发送）"
+        placeholder="向 Lucky-AI 提问（Shift+Enter 换行，按下 Enter 发送）"
         rows="1"
       ></textarea>
       <div class="chat-footer-actions">
         <div class="chat-footer-toggles">
           <el-button
             round
+            :icon="MagicStick"
             :class="{ 'is-active': enableThinking }"
             @click="enableThinking = !enableThinking"
           >
@@ -23,6 +24,7 @@
           </el-button>
           <el-button
             round
+            :icon="Search"
             :class="{ 'is-active': enableSearch }"
             @click="enableSearch = !enableSearch"
           >
@@ -33,12 +35,18 @@
             class="chat-footer-model-select"
             placeholder="请选择模型"
           >
-            <el-option
-              v-for="model in modelOption"
-              :key="model.id"
-              :label="model.platform + ' / ' + model.model"
-              :value="model.id"
-            />
+            <el-option-group
+              v-for="group in groupedModelOptions"
+              :key="group.platform"
+              :label="group.label"
+            >
+              <el-option
+                v-for="model in group.options"
+                :key="model.id"
+                :label="model.model"
+                :value="model.id"
+              />
+            </el-option-group>
           </el-select>
         </div>
         <el-button
@@ -66,16 +74,32 @@ import { useChatStream } from '../../composables/useChatStream'
 import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { AiModelTypeEnum } from '@/enums/ai'
+import { MagicStick, Search } from '@element-plus/icons-vue'
+import { addMyChatConversation, getMyChatConversation } from '@/api/ai/chat/conversation'
+import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 // 流式发送与停止
 const { sendMessage, stopStream } = useChatStream()
+// 平台字典：用于将平台 value 转为可读 label 作为分组名
+const { ai_platform } = useDict('ai_platform')
+// 注入父组件提供的侧边栏列表刷新方法（用于欢迎页发送消息创建新对话后刷新列表）
+const refreshAsideConversationList = inject('refreshAsideConversationList', () => {})
 
-// 使用 computed get/set 实现 v-model 绑定到 conversationStates 中的 prompt
+// 本地输入内容（无活动对话时使用，如欢迎页输入框）
+const localPrompt = ref('')
+
+// 使用 computed get/set 绑定输入内容：有活动对话时绑到 store，否则用本地 ref
 const promptModel = computed({
-  get: () => chatStore.currentPrompt,
-  set: (val) => chatStore.setCurrentPrompt(val)
+  get: () => (chatStore.activeConversationId ? chatStore.currentPrompt : localPrompt.value),
+  set: (val) => {
+    if (chatStore.activeConversationId) {
+      chatStore.setCurrentPrompt(val)
+    } else {
+      localPrompt.value = val
+    }
+  }
 })
 
 // 深度思考开关
@@ -89,6 +113,26 @@ const activeModelId = ref(cache.local.getJSON('chat_activeModelId') ?? null)
 
 // 聊天模型列表
 const modelOption = ref([])
+
+// 按平台分组的模型选项，供 el-option-group 使用
+const groupedModelOptions = computed(() => {
+  // 平台 value -> 可读 label 的映射（字典未加载时回退为原始 value）
+  const platformLabelMap = new Map(
+    (ai_platform.value || []).map((dict) => [dict.value, dict.label])
+  )
+  const groupMap = new Map()
+  modelOption.value.forEach((model) => {
+    if (!groupMap.has(model.platform)) {
+      groupMap.set(model.platform, {
+        platform: model.platform,
+        label: platformLabelMap.get(model.platform) ?? model.platform,
+        options: []
+      })
+    }
+    groupMap.get(model.platform).options.push(model)
+  })
+  return Array.from(groupMap.values())
+})
 
 // 缓存开关状态到本地存储
 watch(enableThinking, (val) => {
@@ -107,10 +151,18 @@ watch(activeModelId, (val) => {
  * @returns {boolean} 是否已触发发送
  */
 const validateAndSend = (silent = false) => {
+  // 无活动对话（欢迎页）：内容校验通过后异步创建对话并发送
   if (chatStore.activeConversationId == null) {
-    if (!silent) proxy.$modal.msgError('还没创建或选择对话，不能发送!')
-    return false
+    const content = localPrompt.value?.trim()
+    if (!content) {
+      if (!silent) proxy.$modal.msgError('发送失败，内容不能为空！')
+      return false
+    }
+    // 同步返回 true，以便调用方（Enter 键）据此阻止默认换行；实际发送走异步流程
+    sendFromWelcome(content)
+    return true
   }
+  // 有活动对话：原有同步发送逻辑
   const content = chatStore.currentPrompt?.trim()
   if (!content) {
     if (!silent) proxy.$modal.msgError('发送失败，内容不能为空！')
@@ -122,6 +174,34 @@ const validateAndSend = (silent = false) => {
     modelId: activeModelId.value
   })
   return true
+}
+
+/**
+ * 欢迎页发送：先创建新对话并设为活动，再发送消息
+ * 首次发送时按需创建对话，避免"开启新对话"即落库
+ */
+const sendFromWelcome = async (content) => {
+  // 1. 创建新对话
+  const { data: created } = await addMyChatConversation({})
+  // 兼容后端返回新 ID 或完整对话对象两种情况
+  const newId = created && typeof created === 'object' ? created.id : created
+  // 2. 拉取完整对话信息并处理头像（与侧边栏列表的 avatar 映射保持一致）
+  const { data: conversation } = await getMyChatConversation(newId)
+  conversation.avatar = conversation.avatar
+    ? import.meta.env.VITE_APP_BASE_API + conversation.avatar
+    : roleAvatarDefaultImg
+  // 3. 设为当前活动对话（触发视图从欢迎页切换到对话页）
+  chatStore.setActiveConversation(conversation)
+  // 4. 清空本地输入
+  localPrompt.value = ''
+  // 5. 通知侧边栏刷新对话列表
+  refreshAsideConversationList()
+  // 6. 发送消息（此时 activeConversationId 已就绪，sendMessage 内部快照将使用新对话 ID）
+  sendMessage(content, {
+    enableThinking: enableThinking.value,
+    enableSearch: enableSearch.value,
+    modelId: activeModelId.value
+  })
 }
 
 /** 处理 Enter 键发送 */
@@ -169,9 +249,12 @@ onMounted(async () => {
   padding: 10px 20px 20px;
 
   .chat-footer-card {
+    width: 100%;
+    max-width: 774px;
+    margin: 0 auto;
     padding: 9px 10px;
     border: 1px solid var(--el-border-color);
-    border-radius: 12px;
+    border-radius: 20px;
     background-color: var(--el-bg-color);
     transition: border-color 0.2s;
 
@@ -219,7 +302,7 @@ onMounted(async () => {
 
         .chat-footer-model-select {
           margin-left: 12px;
-          width: 240px;
+          width: 160px;
         }
       }
     }
