@@ -73,7 +73,7 @@ import useChatStore from '@/store/modules/chat'
 import { useChatStream } from '../../composables/useChatStream'
 import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
-import { AiModelTypeEnum } from '@/enums/ai'
+import { AiModelType } from '@/enums/ai'
 import { MagicStick, Search } from '@element-plus/icons-vue'
 import { addMyChatConversation, getMyChatConversation } from '@/api/ai/chat/conversation'
 import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
@@ -236,7 +236,7 @@ const handleStop = () => {
 
 // 拉取聊天模型下拉列表，并默认选中第一个
 onMounted(async () => {
-  const { data: modelList } = await getModelOptionSelect(AiModelTypeEnum.CHAT)
+  const { data: modelList } = await getModelOptionSelect(AiModelType.CHAT)
   modelOption.value = modelList
   if (modelOption.value.length > 0 && activeModelId.value == null) {
     activeModelId.value = modelOption.value[0].id

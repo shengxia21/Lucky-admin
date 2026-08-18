@@ -31,7 +31,7 @@
       <div class="chat-header-params">
         <el-tooltip content="每次请求携带的历史消息数" placement="bottom">
           <el-tag size="small" type="danger" class="chat-header-tag">
-            对话记忆长度: {{ chatStore.activeConversation?.historyMessageCount }}轮
+            对话记忆长度: {{ chatStore.activeConversation?.historyMessageCount }} 轮
           </el-tag>
         </el-tooltip>
       </div>
