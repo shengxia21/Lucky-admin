@@ -113,7 +113,7 @@
       </el-table-column>
       <el-table-column label="是否公开" align="center" prop="isPublic">
         <template #default="scope">
-          <dict-tag :options="boolean_string" :value="scope.row.isPublic + ''" />
+          <dict-tag :options="boolean_string" :value="scope.row.isPublic.toString()" />
         </template>
       </el-table-column>
       <el-table-column label="角色排序" align="center" prop="sort" />

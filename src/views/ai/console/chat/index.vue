@@ -53,7 +53,7 @@
       <el-table-column label="对话标题" align="center" prop="title" width="180" fixed="left" />
       <el-table-column label="是否置顶" align="center" prop="pinned">
         <template #default="scope">
-          <dict-tag :options="boolean_string" :value="scope.row.pinned + ''" />
+          <dict-tag :options="boolean_string" :value="scope.row.pinned.toString()" />
         </template>
       </el-table-column>
       <el-table-column label="角色头像" align="center" prop="avatar">
