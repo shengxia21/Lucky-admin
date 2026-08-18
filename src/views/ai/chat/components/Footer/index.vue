@@ -37,7 +37,7 @@
           >
             <el-option-group
               v-for="group in groupedModelOptions"
-              :key="group.platform"
+              :key="group.provider"
               :label="group.label"
             >
               <el-option
@@ -82,8 +82,8 @@ const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 // 流式发送与停止
 const { sendMessage, stopStream } = useChatStream()
-// 平台字典：用于将平台 value 转为可读 label 作为分组名
-const { ai_platform } = useDict('ai_platform')
+// 提供商字典：用于将提供商 value 转为可读 label 作为分组名
+const { ai_provider } = useDict('ai_provider')
 // 注入父组件提供的侧边栏列表刷新方法（用于欢迎页发送消息创建新对话后刷新列表）
 const refreshAsideConversationList = inject('refreshAsideConversationList', () => {})
 
@@ -114,22 +114,22 @@ const activeModelId = ref(cache.local.getJSON('chat_activeModelId') ?? null)
 // 聊天模型列表
 const modelOption = ref([])
 
-// 按平台分组的模型选项，供 el-option-group 使用
+// 按提供商分组的模型选项，供 el-option-group 使用
 const groupedModelOptions = computed(() => {
-  // 平台 value -> 可读 label 的映射（字典未加载时回退为原始 value）
-  const platformLabelMap = new Map(
-    (ai_platform.value || []).map((dict) => [dict.value, dict.label])
+  // 提供商 value -> 可读 label 的映射（字典未加载时回退为原始 value）
+  const providerLabelMap = new Map(
+    (ai_provider.value || []).map((dict) => [dict.value, dict.label])
   )
   const groupMap = new Map()
   modelOption.value.forEach((model) => {
-    if (!groupMap.has(model.platform)) {
-      groupMap.set(model.platform, {
-        platform: model.platform,
-        label: platformLabelMap.get(model.platform) ?? model.platform,
+    if (!groupMap.has(model.provider)) {
+      groupMap.set(model.provider, {
+        provider: model.provider,
+        label: providerLabelMap.get(model.provider) ?? model.provider,
         options: []
       })
     }
-    groupMap.get(model.platform).options.push(model)
+    groupMap.get(model.provider).options.push(model)
   })
   return Array.from(groupMap.values())
 })

@@ -44,8 +44,8 @@
             <el-icon size="17"><Delete /></el-icon>
           </el-button>
         </el-tooltip>
-        <el-tooltip v-if="props.item.platform" content="平台" placement="top">
-          <span class="chat-message-meta">{{ platformLabel }}</span>
+        <el-tooltip v-if="props.item.provider" content="提供商" placement="top">
+          <span class="chat-message-meta">{{ providerLabel }}</span>
         </el-tooltip>
         <el-tooltip v-if="props.item.model" content="模型" placement="top">
           <span class="chat-message-meta">{{ props.item.model }}</span>
@@ -67,8 +67,8 @@ import useChatStore from '@/store/modules/chat'
 
 const chatStore = useChatStore()
 const { onDelete, copyTextSuccess } = useMessageActions()
-// 平台字典：用于将平台 value 翻译为可读 label 展示
-const { ai_platform } = useDict('ai_platform')
+// 提供商字典：用于将提供商 value 翻译为可读 label 展示
+const { ai_provider } = useDict('ai_provider')
 
 const props = defineProps({
   item: {
@@ -80,12 +80,12 @@ const props = defineProps({
 /** 角色头像 */
 const roleAvatar = computed(() => chatStore.activeConversation?.avatar || roleAvatarDefaultImg)
 
-/** 平台字段翻译为字典 label（字典未加载时回退为原始 value） */
-const platformLabel = computed(() => {
-  const platform = props.item.platform
-  if (!platform) return ''
-  const dict = (ai_platform.value || []).find((d) => d.value === platform)
-  return dict ? dict.label : platform
+/** 提供商字段翻译为字典 label（字典未加载时回退为原始 value） */
+const providerLabel = computed(() => {
+  const provider = props.item.provider
+  if (!provider) return ''
+  const dict = (ai_provider.value || []).find((d) => d.value === provider)
+  return dict ? dict.label : provider
 })
 </script>
 

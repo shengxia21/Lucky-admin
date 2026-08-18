@@ -123,9 +123,9 @@
       </el-form>
 
       <el-table v-loading="messageLoading" :data="messageList" :show-overflow-tooltip="true">
-        <el-table-column label="平台" align="center" prop="platform" width="100" fixed="left">
+        <el-table-column label="提供商" align="center" prop="provider" width="100" fixed="left">
           <template #default="scope">
-            <dict-tag :options="ai_platform" :value="scope.row.platform"/>
+            <dict-tag :options="ai_provider" :value="scope.row.provider"/>
           </template>
         </el-table-column>
         <el-table-column label="模型标识" align="center" prop="model" width="160" fixed="left" />
@@ -169,7 +169,7 @@ import { listConversation, listMessage } from "@/api/ai/console/chat"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 
 const { proxy } = getCurrentInstance()
-const { boolean_string, ai_platform} = useDict('boolean_string', 'ai_platform')
+const { boolean_string, ai_provider} = useDict('boolean_string', 'ai_provider')
 
 // 用户下拉选项
 const userOption = ref([])

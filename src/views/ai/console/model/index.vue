@@ -9,10 +9,10 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="平台" prop="platform">
-        <el-select v-model="queryParams.platform" placeholder="请选择平台" clearable style="width: 200px;">
+      <el-form-item label="提供商" prop="provider">
+        <el-select v-model="queryParams.provider" placeholder="请选择提供商" clearable style="width: 200px;">
           <el-option
-            v-for="dict in ai_platform"
+            v-for="dict in ai_provider"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -71,9 +71,9 @@
     <el-table v-loading="loading" :data="modelList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="模型名称" align="center" prop="name" />
-      <el-table-column label="平台" align="center" prop="platform">
+      <el-table-column label="提供商" align="center" prop="provider">
         <template #default="scope">
-          <dict-tag :options="ai_platform" :value="scope.row.platform"/>
+          <dict-tag :options="ai_provider" :value="scope.row.provider"/>
         </template>
       </el-table-column>
       <el-table-column label="模型类型" align="center" prop="type">
@@ -115,10 +115,10 @@
         <el-form-item label="模型名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入模型名称" />
         </el-form-item>
-        <el-form-item label="平台" prop="platform">
-          <el-select v-model="form.platform" placeholder="请选择平台">
+        <el-form-item label="提供商" prop="provider">
+          <el-select v-model="form.provider" placeholder="请选择提供商">
             <el-option
-              v-for="dict in ai_platform"
+              v-for="dict in ai_provider"
               :key="dict.value"
               :label="dict.label"
               :value="dict.value"
@@ -177,7 +177,7 @@ import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
 import { DataStatus } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
-const { ai_model_type, ai_platform, sys_normal_disable } = useDict('ai_model_type', 'ai_platform', 'sys_normal_disable')
+const { ai_model_type, ai_provider, sys_normal_disable } = useDict('ai_model_type', 'ai_provider', 'sys_normal_disable')
 
 const modelList = ref([])
 const open = ref(false)
@@ -196,12 +196,12 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     name: null,
-    platform: null,
+    provider: null,
     status: null
   },
   rules: {
     name: [{ required: true, message: "模型名称不能为空", trigger: "blur" }],
-    platform: [{ required: true, message: "平台不能为空", trigger: "blur" }],
+    provider: [{ required: true, message: "提供商不能为空", trigger: "blur" }],
     type: [{ required: true, message: "模型类型不能为空", trigger: "change" }],
     model: [{ required: true, message: "模型标志不能为空", trigger: "blur" }],
     keyId: [{ required: true, message: "API 秘钥编号不能为空", trigger: "blur" }],
@@ -233,7 +233,7 @@ function reset() {
   form.value = {
     id: null,
     name: null,
-    platform: null,
+    provider: null,
     type: null,
     model: null,
     keyId: null,

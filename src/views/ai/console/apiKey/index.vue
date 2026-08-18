@@ -9,10 +9,10 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="平台" prop="platform">
-        <el-select v-model="queryParams.platform" placeholder="请选择平台" clearable style="width: 200px">
+      <el-form-item label="提供商" prop="provider">
+        <el-select v-model="queryParams.provider" placeholder="请选择提供商" clearable style="width: 200px">
           <el-option
-            v-for="dict in ai_platform"
+            v-for="dict in ai_provider"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -71,9 +71,9 @@
     <el-table v-loading="loading" :data="keyList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="名称" align="center" prop="name" />
-      <el-table-column label="平台" align="center" prop="platform">
+      <el-table-column label="提供商" align="center" prop="provider">
         <template #default="scope">
-          <dict-tag :options="ai_platform" :value="scope.row.platform"/>
+          <dict-tag :options="ai_provider" :value="scope.row.provider"/>
         </template>
       </el-table-column>
       <el-table-column label="密钥" align="center" prop="apiKey" />
@@ -105,10 +105,10 @@
         <el-form-item label="名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入名称" />
         </el-form-item>
-        <el-form-item label="平台" prop="platform">
-          <el-select v-model="form.platform" placeholder="请选择平台">
+        <el-form-item label="提供商" prop="provider">
+          <el-select v-model="form.provider" placeholder="请选择提供商">
             <el-option
-              v-for="dict in ai_platform"
+              v-for="dict in ai_provider"
               :key="dict.value"
               :label="dict.label"
               :value="dict.value"
@@ -126,7 +126,7 @@
             <el-radio
               v-for="dict in sys_normal_disable"
               :key="dict.value"
-              :value="parseInt(dict.value)"
+              :value="dict.value"
             >{{ dict.label }}</el-radio>
           </el-radio-group>
         </el-form-item>
@@ -143,9 +143,10 @@
 
 <script setup name="Api-key">
 import { listKey, getKey, delKey, addKey, updateKey } from "@/api/ai/console/apiKey"
+import { DataStatus } from "@/enums/system"
 
 const { proxy } = getCurrentInstance()
-const { ai_platform, sys_normal_disable } = useDict('ai_platform', 'sys_normal_disable')
+const { ai_provider, sys_normal_disable } = useDict('ai_provider', 'sys_normal_disable')
 
 const keyList = ref([])
 const open = ref(false)
@@ -163,15 +164,15 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     name: null,
-    platform: null,
+    provider: null,
     status: null,
   },
   rules: {
     name: [
       { required: true, message: "名称不能为空", trigger: "blur" }
     ],
-    platform: [
-      { required: true, message: "平台不能为空", trigger: "change" }
+    provider: [
+      { required: true, message: "提供商不能为空", trigger: "change" }
     ],
     apiKey: [
       { required: true, message: "密钥不能为空", trigger: "blur" }
@@ -205,10 +206,10 @@ function reset() {
   form.value = {
     id: null,
     name: null,
-    platform: null,
+    provider: null,
     apiKey: null,
     url: null,
-    status: 0
+    status: DataStatus.OK
   }
   proxy.resetForm("keyRef")
 }

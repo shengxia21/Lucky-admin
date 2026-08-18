@@ -16,10 +16,10 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="平台" prop="platform">
-        <el-select v-model="queryParams.platform" placeholder="请选择平台" clearable style="width: 200px;">
+      <el-form-item label="提供商" prop="provider">
+        <el-select v-model="queryParams.provider" placeholder="请选择提供商" clearable style="width: 200px;">
           <el-option
-            v-for="dict in ai_platform"
+            v-for="dict in ai_provider"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -83,9 +83,9 @@
           <span>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="平台" align="center" prop="platform" fixed="left">
+      <el-table-column label="提供商" align="center" prop="provider" fixed="left">
         <template #default="scope">
-          <dict-tag :options="ai_platform" :value="scope.row.platform"/>
+          <dict-tag :options="ai_provider" :value="scope.row.provider"/>
         </template>
       </el-table-column>
       <el-table-column label="模型" align="center" prop="model" width="180" fixed="left" />
@@ -148,7 +148,7 @@ import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 import { AiImageGenerateStatus } from '@/enums/ai'
 
 const { proxy } = getCurrentInstance()
-const { ai_image_generate_status, ai_platform, boolean_string } = useDict('ai_image_generate_status', 'ai_platform', 'boolean_string')
+const { ai_image_generate_status, ai_provider, boolean_string } = useDict('ai_image_generate_status', 'ai_provider', 'boolean_string')
 
 const imageList = ref([])
 const loading = ref(true)
@@ -164,7 +164,7 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     userId: null,
-    platform: null,
+    provider: null,
     generateStatus: null,
     isPublic: null
   }
