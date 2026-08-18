@@ -149,14 +149,14 @@
           <el-col :span="12">
             <el-form-item label="岗位">
               <el-select v-model="form.postIds" multiple placeholder="请选择">
-                <el-option v-for="item in postOptions" :key="item.postId" :label="item.postName" :value="item.postId" :disabled="item.status == 1"></el-option>
+                <el-option v-for="item in postOptions" :key="item.postId" :label="item.postName" :value="item.postId" :disabled="item.status === DataStatus.DISABLE"></el-option>
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="角色">
               <el-select v-model="form.roleIds" multiple placeholder="请选择">
-                <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" :disabled="item.status == 1"></el-option>
+                <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" :disabled="item.status === DataStatus.DISABLE"></el-option>
               </el-select>
             </el-form-item>
           </el-col>
@@ -188,7 +188,7 @@
 import TreePanel from "@/components/TreePanel"
 import ExcelImportDialog from "@/components/ExcelImportDialog"
 import UserViewDrawer from "./view"
-import { SUPER_ADMIN_USER_ID } from '@/enums/system'
+import { SUPER_ADMIN_USER_ID, DataStatus } from '@/enums/system'
 import { usePasswordRule } from "@/utils/passwordRule"
 import { changeUserStatus, listUser, resetUserPwd, delUser, getUser, updateUser, addUser, deptTreeSelect } from "@/api/system/user"
 
@@ -316,13 +316,13 @@ function handleExport() {
 
 /** 用户状态修改  */
 function handleStatusChange(row) {
-  let text = row.status === "0" ? "启用" : "停用"
+  let text = row.status === DataStatus.OK ? "启用" : "停用"
   proxy.$modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?').then(function () {
     return changeUserStatus(row.userId, row.status)
   }).then(() => {
     proxy.$modal.msgSuccess(text + "成功")
   }).catch(function () {
-    row.status = row.status === "0" ? "1" : "0"
+    row.status = row.status === DataStatus.OK ? DataStatus.DISABLE : DataStatus.OK
   })
 }
 
@@ -374,7 +374,7 @@ function reset() {
     phoneNumber: undefined,
     email: undefined,
     sex: undefined,
-    status: "0",
+    status: DataStatus.OK,
     remark: undefined,
     postIds: [],
     roleIds: []

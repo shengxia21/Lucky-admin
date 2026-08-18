@@ -179,6 +179,7 @@
 import useDictStore from '@/store/modules/dict'
 import { optionSelect as getDictOptionSelect, getType } from "@/api/system/dict/type"
 import { listData, getData, delData, addData, updateData } from "@/api/system/dict/data"
+import { DataStatus } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
 const { sys_normal_disable } = useDict("sys_normal_disable")
@@ -264,7 +265,7 @@ function reset() {
     cssClass: undefined,
     listClass: "default",
     dictSort: 0,
-    status: "0",
+    status: DataStatus.OK,
     remark: undefined
   }
   proxy.resetForm("dataRef")

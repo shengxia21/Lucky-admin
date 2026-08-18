@@ -61,8 +61,8 @@
           <div class="dict-cell">
             <div class="dict-cell-key">状态</div>
             <div class="dict-cell-val">
-              <el-tag :type="item.status === '0' ? 'success' : 'danger'" size="small">
-                {{ item.status === '0' ? '正常' : '停用' }}
+              <el-tag :type="item.status === DataStatus.OK ? 'success' : 'danger'" size="small">
+                {{ item.status === DataStatus.OK ? '正常' : '停用' }}
               </el-tag>
             </div>
           </div>
@@ -74,6 +74,7 @@
 
 <script setup>
 import { listData } from '@/api/system/dict/data'
+import { DataStatus } from '@/enums/system'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -85,8 +86,8 @@ const emit = defineEmits(['update:visible'])
 const loading = ref(false)
 const dataList = ref([])
 
-const normalCount = computed(() => dataList.value.filter(r => r.status === '0').length)
-const disabledCount = computed(() => dataList.value.filter(r => r.status !== '0').length)
+const normalCount = computed(() => dataList.value.filter(r => r.status === DataStatus.OK).length)
+const disabledCount = computed(() => dataList.value.filter(r => r.status !== DataStatus.OK).length)
 
 watch(() => props.visible, (val) => {
   if (val) {

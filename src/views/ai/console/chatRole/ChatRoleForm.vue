@@ -35,8 +35,7 @@
       </el-form-item>
       <el-form-item label="开启状态" prop="status" v-if="!isUser">
         <el-radio-group v-model="form.status">
-          <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="parseInt(dict.value)">{{ dict.label
-            }}</el-radio>
+          <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
         </el-radio-group>
       </el-form-item>
     </el-form>
@@ -51,6 +50,7 @@
 
 <script setup>
 import { getRole, addRole, updateRole, getMyRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
+import { DataStatus } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
 const { boolean_string, sys_normal_disable, ai_mcp_client_name } = useDict('boolean_string', 'sys_normal_disable', 'ai_mcp_client_name')
@@ -114,8 +114,8 @@ function reset() {
     toolIds: null,
     mcpClientNames: null,
     isPublic: 'false',
-    sort: 1,
-    status: 0
+    sort: 0,
+    status: DataStatus.OK
   }
   proxy.resetForm("roleRef")
 }

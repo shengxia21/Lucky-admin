@@ -242,7 +242,7 @@
 </template>
 
 <script setup name="Role">
-import { SUPER_ADMIN_ROLE_ID } from '@/enums/system'
+import { SUPER_ADMIN_ROLE_ID, DataStatus } from '@/enums/system'
 import { addRole, changeRoleStatus, dataScope, delRole, getRole, listRole, updateRole, deptTreeSelect } from "@/api/system/role"
 import { roleMenuTreeSelect, treeSelect as menuTreeSelect } from "@/api/system/menu"
 
@@ -347,13 +347,13 @@ function handleSelectionChange(selection) {
 
 /** 角色状态修改 */
 function handleStatusChange(row) {
-  let text = row.status === "0" ? "启用" : "停用"
+  let text = row.status === DataStatus.OK ? "启用" : "停用"
   proxy.$modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?').then(function () {
     return changeRoleStatus(row.roleId, row.status)
   }).then(() => {
     proxy.$modal.msgSuccess(text + "成功")
   }).catch(function () {
-    row.status = row.status === "0" ? "1" : "0"
+    row.status = row.status === DataStatus.OK ? DataStatus.DISABLE : DataStatus.OK
   })
 }
 
@@ -393,7 +393,7 @@ function reset() {
     roleName: undefined,
     roleKey: undefined,
     roleSort: 0,
-    status: "0",
+    status: DataStatus.OK,
     menuIds: [],
     deptIds: [],
     menuCheckStrictly: true,

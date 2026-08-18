@@ -146,6 +146,7 @@
 
 <script setup name="Post">
 import { listPost, addPost, delPost, getPost, updatePost } from "@/api/system/post"
+import { DataStatus } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
 const { sys_normal_disable } = useDict("sys_normal_disable")
@@ -201,7 +202,7 @@ function reset() {
     postCode: undefined,
     postName: undefined,
     postSort: 0,
-    status: "0",
+    status: DataStatus.OK,
     remark: undefined
   }
   proxy.resetForm("postRef")

@@ -42,7 +42,7 @@
           <div class="info-item">
             <label class="info-label">用户状态：</label>
             <span class="info-value plaintext">
-              <el-tag size="small" :type="info.status === '0' ? 'success' : 'danger'">{{ info.status === '0' ? '正常' : '停用' }}</el-tag>
+              <el-tag size="small" :type="info.status === DataStatus.OK ? 'success' : 'danger'">{{ info.status === DataStatus.OK ? '正常' : '停用' }}</el-tag>
             </span>
           </div>
         </el-col>
@@ -127,6 +127,7 @@
 
 <script setup>
 import { getUser } from '@/api/system/user'
+import { DataStatus } from '@/enums/system'
 
 const visible = ref(false)
 const loading = ref(false)

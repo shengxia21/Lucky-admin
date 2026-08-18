@@ -47,6 +47,7 @@
 
 <script setup name="AuthRole">
 import { getAuthRole, updateAuthRole } from "@/api/system/user"
+import { DataStatus } from '@/enums/system'
 
 const route = useRoute()
 const { proxy } = getCurrentInstance()
@@ -82,7 +83,7 @@ function getRowKey(row) {
 
 // 检查角色状态
 function checkSelectable(row) {
-  return row.status === "0" ? true : false
+  return row.status === DataStatus.OK
 }
 
 /** 关闭按钮 */

@@ -156,7 +156,7 @@
             <el-radio
               v-for="dict in sys_normal_disable"
               :key="dict.value"
-              :value="parseInt(dict.value)"
+              :value="dict.value"
             >{{ dict.label }}</el-radio>
           </el-radio-group>
         </el-form-item>
@@ -174,6 +174,7 @@
 <script setup name="Model">
 import { listModel, getModel, delModel, addModel, updateModel } from "@/api/ai/console/model"
 import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
+import { DataStatus } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
 const { ai_model_type, ai_platform, sys_normal_disable } = useDict('ai_model_type', 'ai_platform', 'sys_normal_disable')
@@ -236,8 +237,8 @@ function reset() {
     type: null,
     model: null,
     keyId: null,
-    sort: null,
-    status: 0
+    sort: 0,
+    status: DataStatus.OK
   }
   proxy.resetForm("modelRef")
 }
