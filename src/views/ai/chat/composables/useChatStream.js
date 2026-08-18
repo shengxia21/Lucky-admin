@@ -1,4 +1,5 @@
 import { ElMessage } from 'element-plus'
+import { nextTick } from 'vue'
 import { streamChatEvents } from '@/api/ai/chat/index'
 import { parseStreamEvent } from '../utils/streamParser'
 import {
@@ -19,7 +20,7 @@ import useChatStore from '@/store/modules/chat'
  */
 export function useChatStream() {
   const chatStore = useChatStore()
-  const { emitScrollBottom } = useChatScrollBus()
+  const { emitScrollBottom, emitScrollBottomFinalize } = useChatScrollBus()
 
   /**
    * 发送消息（流式）
@@ -73,8 +74,10 @@ export function useChatStream() {
      * - 将末尾 assistant 消息标记为最终内容（通知 markstream-vue 结束增量渲染）
      * - 关闭进行中状态
      * - 仅自然完成时刷新列表拉取真实数据（被中止时保留已流出的内容，避免替换闪烁）
+     * - 刷新完成后重新滚动到底部：真实数据替换占位消息会触发整段重新渲染，
+     *   若不在此重新锁定底部，滚动条可能停在替换前的旧位置，出现"跳到中部"的跳动
      */
-    const finalizeStream = ({ aborted }) => {
+    const finalizeStream = async ({ aborted }) => {
       const lastMessage = getLastAssistantMessage()
       if (lastMessage) {
         lastMessage.streamFinal = true
@@ -87,8 +90,20 @@ export function useChatStream() {
       targetState.conversationInProgress = false
       if (!aborted) {
         if (chatStore.activeConversationId === conversationId) {
-          // 当前仍在该对话：立即拉取真实数据
-          chatStore.getMessageList()
+          // 当前仍在该对话：立即拉取真实数据替换占位消息
+          try {
+            await chatStore.getMessageList(conversationId)
+          } catch {
+            // 刷新失败：保留已流出的占位内容，仅跳过列表替换，不阻断后续滚动收尾
+          }
+          // 等待真实数据渲染完成后再滚动，避免在 DOM 更新前滚动导致位置偏移；
+          // 使用"流式收尾"滚动：真实数据替换占位消息会重建整段 DOM，且 markstream 最终渲染
+          //（高亮 / Mermaid / KaTeX 等）为异步完成，内容高度会在之后多次变化，需持续补滚到底部
+          await nextTick()
+          // 仍停留在该对话时再滚动到底部（等待期间可能已切换到其它对话）
+          if (chatStore.activeConversationId === conversationId) {
+            emitScrollBottomFinalize()
+          }
         } else {
           // 用户已切走：标记需刷新，等切回时拉取，避免显示占位消息
           targetState.needRefreshAfterStream = true
@@ -121,7 +136,7 @@ export function useChatStream() {
         } else if (parsed.type === 'error') {
           // 错误事件：弹出错误提示并结束本次流（迭代器 finally 会主动断开连接）
           ElMessage.error(parsed.content)
-          finalizeStream({ aborted: false })
+          await finalizeStream({ aborted: false })
           return
         } else if (parsed.type === 'done') {
           // 流结束事件：done 为终止事件，主动结束消费，无需等待服务端关闭连接
@@ -145,7 +160,7 @@ export function useChatStream() {
         }
       }
       // 事件流消费完毕（done 事件或服务端关闭连接），自然完成收尾
-      finalizeStream({ aborted: false })
+      await finalizeStream({ aborted: false })
     } catch (error) {
       // 用户主动中止：静默退出，收尾由 store.stopStream 负责（消息保留已流出内容）
       if (state.conversationInAbortController?.signal.aborted) {
@@ -160,6 +175,11 @@ export function useChatStream() {
       const targetState = chatStore.conversationStates[conversationId]
       if (targetState) {
         targetState.conversationInProgress = false
+      }
+      // 流提前结束但已流出部分内容：markstream 最终渲染仍可能异步增高内容，
+      // 若用户当前仍在该对话且跟随底部，补一次稳健滚动，避免滚动条停在中间
+      if (chatStore.activeConversationId === conversationId) {
+        emitScrollBottomFinalize()
       }
     }
   }

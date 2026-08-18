@@ -189,13 +189,15 @@ const useChatStore = defineStore('chat', {
     },
 
     /**
-     * 从 API 获取当前对话的消息列表并写入缓存
+     * 获取指定（或当前）对话的消息列表并写入缓存
      * 流式传输自然完成后调用，用真实数据替换占位消息，并清除"需刷新"标记
+     * @param {number|string} [id] 对话 ID；缺省时使用当前选中对话
      */
-    async getMessageList() {
-      if (this.activeConversationId === null) return
-      const response = await getMyChatMessageListByConversationId(this.activeConversationId)
-      const state = this.getOrCreateConversationState(this.activeConversationId)
+    async getMessageList(id) {
+      const key = id ?? this.activeConversationId
+      if (key == null) return
+      const response = await getMyChatMessageListByConversationId(key)
+      const state = this.getOrCreateConversationState(key)
       state.messageList = response.data
       // 清除"流式完成后需刷新"标记
       state.needRefreshAfterStream = false

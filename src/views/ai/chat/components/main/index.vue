@@ -2,9 +2,12 @@
   <el-main class="chat-main">
     <div class="chat-main-body">
       <div ref="messageContainer" class="chat-main-body-scroll">
-        <div v-for="item in chatStore.messageList" :key="item.id" class="chat-main-message">
-          <assistant-message v-if="item.type !== 'user'" :item="item" />
-          <user-message v-else :item="item" />
+        <!-- 消息内容包装层：供 ResizeObserver 监听渲染高度变化，异步渲染完成后自动滚动到底部 -->
+        <div ref="messageContent" class="chat-main-body-content">
+          <div v-for="item in chatStore.messageList" :key="item.id" class="chat-main-message">
+            <assistant-message v-if="item.type !== 'user'" :item="item" />
+            <user-message v-else :item="item" />
+          </div>
         </div>
       </div>
       <!-- 回到底部 -->
@@ -26,9 +29,11 @@ import { ArrowDownBold } from '@element-plus/icons-vue'
 
 const chatStore = useChatStore()
 const messageContainer = ref(null)
+// 消息内容包装层 ref：用于监听渲染高度变化，异步渲染增高时自动滚动到底部
+const messageContent = ref(null)
 
 // 消息列表滚动：订阅事件总线，处理来自 store / Aside / Header 的滚动指令
-const { isAboveBottom } = useChatScroll(messageContainer)
+const { isAboveBottom } = useChatScroll(messageContainer, messageContent)
 
 /** 回到底部（平滑滚动，"回到底部"按钮专用） */
 const handleGoBottom = () => {
