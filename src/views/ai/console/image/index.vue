@@ -109,7 +109,7 @@
             :active-value="true"
             :inactive-value="false"
             @change="handleUpdatePublicStatusChange(scope.row)"
-            :disabled="scope.row.generateStatus !== AiImageStatusEnum.SUCCESS"
+            :disabled="scope.row.generateStatus !== AiImageGenerateStatusEnum.SUCCESS"
             v-hasPermission="['ai:image:edit']"
           />
         </template>
@@ -145,7 +145,7 @@
 <script setup name="ImageManager">
 import { listImage, updateImage, delImage } from "@/api/ai/console/image"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
-import { AiImageStatusEnum } from '@/enums/ai'
+import { AiImageGenerateStatusEnum } from '@/enums/ai'
 
 const { proxy } = getCurrentInstance()
 const { ai_image_status, ai_platform, boolean_string } = useDict('ai_image_status', 'ai_platform', 'boolean_string')
