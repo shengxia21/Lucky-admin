@@ -52,9 +52,9 @@ provide('openChatSearch', () => {
   chatAsideRef.value?.openSearch?.()
 })
 
-// 提供给 ChatFooter 的侧边栏列表刷新方法（用于欢迎页发送消息创建新对话后刷新列表）
+// 提供给 ChatFooter 的侧边栏列表刷新方法（返回最新对话列表，用于创建新对话后按 id 定位选中）
 provide('refreshAsideConversationList', () => {
-  chatAsideRef.value?.getChatConversationList?.()
+  return chatAsideRef.value?.getChatConversationList?.()
 })
 
 /** 转发 Header 的"开启新对话"事件，复用 Aside 内部的清空+展示欢迎页逻辑 */

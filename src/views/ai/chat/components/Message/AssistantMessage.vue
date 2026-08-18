@@ -77,8 +77,12 @@ const props = defineProps({
   }
 })
 
-/** 角色头像 */
-const roleAvatar = computed(() => chatStore.activeConversation?.avatar || roleAvatarDefaultImg)
+/** 角色头像（拼接 base API，与侧边栏列表的头像映射保持一致） */
+const roleAvatar = computed(() => {
+  return chatStore.activeConversation?.avatar
+    ? import.meta.env.VITE_APP_BASE_API + chatStore.activeConversation.avatar
+    : roleAvatarDefaultImg
+})
 
 /** 提供商字段翻译为字典 label（字典未加载时回退为原始 value） */
 const providerLabel = computed(() => {

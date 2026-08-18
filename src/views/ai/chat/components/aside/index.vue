@@ -31,6 +31,12 @@
 
     <!-- 对话列表 -->
     <div class="chat-aside-list" v-loading="loading">
+      <!-- 空状态提示：无任何对话时展示 -->
+      <el-empty
+        v-if="!loading && conversationList.length === 0"
+        description="暂无对话，快来开启新对话吧~"
+        :image-size="80"
+      />
       <template v-for="conversationKey in Object.keys(conversationMap)" :key="conversationKey">
         <!-- 分组标题 -->
         <div v-if="conversationMap[conversationKey].length" class="chat-aside-group">
@@ -85,7 +91,6 @@
 import { getMyChatConversationList, addMyChatConversation,
   updateMyChatConversation, deleteMyChatConversation,
   deleteMyUnpinnedChatConversation } from '@/api/ai/chat/conversation'
-import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
 import RoleDrawer from '../Role/index.vue'
 import ConversationForm from './ConversationForm.vue'
 import ConversationItem from './ConversationItem.vue'
@@ -172,26 +177,19 @@ const getChatConversationList = async () => {
   try {
     // 加载中
     loading.value = true
-    // 1.1 获取对话数据
-    const { data: conversationListData } = await getMyChatConversationList()
-    conversationList.value = conversationListData.map(item => {
-      return {
-        ...item,
-        avatar: item.avatar ? import.meta.env.VITE_APP_BASE_API + item.avatar : roleAvatarDefaultImg
-      }
-    })
-    // 1.2 排序（以更新时间 updateTime 为准，倒序）
-    conversationList.value.sort((a, b) => {
-      return new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()
-    })
-    // 1.3 没有任何对话情况
+    // 获取对话数据
+    const { data: conversationData } = await getMyChatConversationList()
+    conversationList.value = conversationData
+    // 没有任何对话情况
     if (conversationList.value.length === 0) {
       chatStore.clearActiveConversation()
       conversationMap.value = {}
-      return
+      return conversationList.value
     }
-    // 2. 对话根据更新时间分组(置顶、今天、昨天、7天内、30天内、年-月)
+    // 对话根据更新时间分组(置顶、今天、昨天、7天内、30天内、年-月)
     conversationMap.value = groupByUpdateTime(conversationList.value)
+    // 返回对话列表（供创建新对话后按返回的 id 定位选中）
+    return conversationList.value
   } finally {
     // 加载完成
     loading.value = false
@@ -200,6 +198,11 @@ const getChatConversationList = async () => {
 
 /** 新建对话 */
 const createConversation = async () => {
+  // 当前已是欢迎页（无活动对话），提示用户
+  if (chatStore.activeConversationId == null) {
+    proxy.$modal.msgSuccess('已是最新对话')
+    return
+  }
   // 仅清空当前选中的对话，展示欢迎页（实际对话在首次发送消息时按需创建）
   chatStore.clearActiveConversation()
 }
@@ -225,10 +228,13 @@ const deleteChatConversation = (conversation) => {
 
 /** 使用角色 */
 const handleRoleUse = async (role) => {
-  // 1. 创建角色对话
-  await addMyChatConversation({ roleId: role.id })
-  // 2. 刷新列表
+  // 1. 创建角色对话，后端返回创建后的对话 id
+  const { data: newId } = await addMyChatConversation({ roleId: role.id })
+  // 2. 直接拉取对话列表（含刚创建的角色对话）
   await getChatConversationList()
+  // 3. 依据返回的新对话 id 在列表中定位，并设为当前选中的对话
+  const conversation = conversationList.value.find((item) => item.id === newId)
+  chatStore.setActiveConversation(conversation)
 }
 
 /** 清空对话 */

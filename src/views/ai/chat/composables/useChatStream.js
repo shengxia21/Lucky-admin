@@ -135,10 +135,10 @@ export function useChatStream() {
           lastMessage.loading = false
         }
         // 仅当本流仍属于当前激活会话时才滚动到底部，
-        // 避免切换会话后旧会话的流继续通过事件总线驱动 Main 滚动（节流 100ms）
+        // 避免切换会话后旧会话的流继续通过事件总线驱动 Main 滚动（节流 20ms）
         if (chatStore.activeConversationId === conversationId) {
           const now = Date.now()
-          if (now - lastEmitScrollAt >= 100) {
+          if (now - lastEmitScrollAt >= 20) {
             lastEmitScrollAt = now
             emitScrollBottom()
           }

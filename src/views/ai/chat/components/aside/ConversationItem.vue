@@ -5,7 +5,7 @@
     @click="$emit('select', conversation.id)"
   >
     <div class="chat-aside-item-info">
-      <img class="chat-aside-item-avatar" :src="conversation.avatar" />
+      <img class="chat-aside-item-avatar" :src="avatarUrl" />
       <span class="chat-aside-item-title">
         {{ conversation.title }}
       </span>
@@ -37,11 +37,13 @@
 </template>
 
 <script setup>
+import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
+
 /**
  * 单条对话项：头像 + 标题 + 更多操作 dropdown
  * 通过 select / command 事件与父级通信，自身不持有业务逻辑。
  */
-defineProps({
+const props = defineProps({
   conversation: {
     type: Object,
     required: true
@@ -53,6 +55,13 @@ defineProps({
 })
 
 defineEmits(['select', 'command'])
+
+// 处理头像 URL：有 avatar 则拼接 base API，否则使用默认头像
+const avatarUrl = computed(() => {
+  return props.conversation.avatar
+    ? import.meta.env.VITE_APP_BASE_API + props.conversation.avatar
+    : roleAvatarDefaultImg
+})
 </script>
 
 <style lang="scss" scoped>

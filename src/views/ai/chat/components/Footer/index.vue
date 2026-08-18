@@ -75,8 +75,7 @@ import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { AiModelType } from '@/enums/ai'
 import { MagicStick, Search } from '@element-plus/icons-vue'
-import { addMyChatConversation, getMyChatConversation } from '@/api/ai/chat/conversation'
-import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
+import { addMyChatConversation } from '@/api/ai/chat/conversation'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
@@ -181,22 +180,16 @@ const validateAndSend = (silent = false) => {
  * 首次发送时按需创建对话，避免"开启新对话"即落库
  */
 const sendFromWelcome = async (content) => {
-  // 1. 创建新对话
-  const { data: created } = await addMyChatConversation({})
-  // 兼容后端返回新 ID 或完整对话对象两种情况
-  const newId = created && typeof created === 'object' ? created.id : created
-  // 2. 拉取完整对话信息并处理头像（与侧边栏列表的 avatar 映射保持一致）
-  const { data: conversation } = await getMyChatConversation(newId)
-  conversation.avatar = conversation.avatar
-    ? import.meta.env.VITE_APP_BASE_API + conversation.avatar
-    : roleAvatarDefaultImg
+  // 1. 创建新对话，后端返回创建后的对话 id
+  const { data: newId } = await addMyChatConversation({ content: content })
+  // 2. 直接拉取对话列表（含刚创建的新对话），并依据返回的新对话 id 在列表中定位
+  const conversationList = await refreshAsideConversationList()
+  const conversation = conversationList?.find((item) => item.id === newId)
   // 3. 设为当前活动对话（触发视图从欢迎页切换到对话页）
   chatStore.setActiveConversation(conversation)
   // 4. 清空本地输入
   localPrompt.value = ''
-  // 5. 通知侧边栏刷新对话列表
-  refreshAsideConversationList()
-  // 6. 发送消息（此时 activeConversationId 已就绪，sendMessage 内部快照将使用新对话 ID）
+  // 5. 发送消息（此时 activeConversationId 已就绪，sendMessage 内部快照将使用新对话 ID）
   sendMessage(content, {
     enableThinking: enableThinking.value,
     enableSearch: enableSearch.value,
