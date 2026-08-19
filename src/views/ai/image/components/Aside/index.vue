@@ -2,8 +2,8 @@
   <div class="image-aside">
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top" require-asterisk-position="right">
       <!-- 模型选择 -->
-      <el-form-item label="生成模型" prop="modelId">
-        <el-select v-model="form.modelId" placeholder="请选择生成图片模型">
+      <el-form-item label="图片模型" prop="modelId">
+        <el-select v-model="form.modelId" placeholder="请选择图片模型">
           <el-option
             v-for="item in modelOption"
             :key="item.id"
@@ -159,10 +159,6 @@ onMounted(async() => {
   // 获取模型列表
   const response = await getModelOptionSelect(AiModelType.IMAGE)
   modelOption.value = response.data
-  // 初始化模型ID为第一个模型
-  if (modelOption.value.length > 0) {
-    form.value.modelId = modelOption.value[0].id
-  }
 })
 </script>
 

@@ -33,7 +33,7 @@
           <el-select
             v-model="activeModelId"
             class="chat-footer-model-select"
-            placeholder="请选择模型"
+            placeholder="请选择聊天模型"
           >
             <el-option-group
               v-for="group in groupedModelOptions"
@@ -227,13 +227,10 @@ const handleStop = () => {
   stopStream()
 }
 
-// 拉取聊天模型下拉列表，并默认选中第一个
+// 拉取聊天模型下拉列表
 onMounted(async () => {
   const { data: modelList } = await getModelOptionSelect(AiModelType.CHAT)
   modelOption.value = modelList
-  if (modelOption.value.length > 0 && activeModelId.value == null) {
-    activeModelId.value = modelOption.value[0].id
-  }
 })
 </script>
 
