@@ -4,11 +4,8 @@ import { getToken } from '@/utils/auth'
 /**
  * 发送流式消息，返回 SSE 事件的异步迭代器
  *
- * 使用原生 fetch 建立 POST 连接（可携带自定义请求头与请求体，弥补原生 EventSource
- * 仅支持 GET 且无法设置 Authorization 头的不足），响应体经
  * TextDecoderStream + EventSourceParserStream 完成 SSE 文本协议解析
  * （分块缓冲、CRLF、多行 data 拼接、多字节字符跨块切断），逐个产出后端事件。
- * fetch 不受页面可见性影响，后台标签页连接保持活跃（等价于原 openWhenHidden: true）。
  *
  * 错误语义：
  * - HTTP 非 2xx 或响应非 text/event-stream → 迭代器抛出异常
@@ -34,7 +31,7 @@ export async function* streamChatEvents(params, signal) {
 
   const contentType = response.headers.get('content-type') || ''
   if (!response.ok || !contentType.startsWith('text/event-stream')) {
-    throw new Error(`对话请求失败（${response.status}）`)
+    throw new Error(`对话请求失败，请尝试刷新页面后重试（错误码: ${response.status}）`)
   }
 
   const reader = response.body

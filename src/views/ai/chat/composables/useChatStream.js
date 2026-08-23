@@ -116,10 +116,10 @@ export function useChatStream() {
       for await (const rawEvent of streamChatEvents(
         {
           conversationId,
-          content,
-          useThinking: enableThinking,
-          useSearch: enableSearch,
           modelId,
+          content,
+          enableThinking,
+          enableSearch,
           attachmentUrls: attachmentUrls || []
         },
         state.conversationInAbortController.signal
