@@ -77,7 +77,12 @@
         </template>
       </el-table-column>
       <el-table-column label="密钥" align="center" prop="apiKey" />
-      <el-table-column label="自定义 API URL" align="center" prop="url" />
+      <el-table-column label="自定义 API URL" align="center" prop="url" >
+        <template #default="scope">
+          <span v-if="scope.row.url">{{ scope.row.url}}</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
           <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>

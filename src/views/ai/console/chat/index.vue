@@ -143,9 +143,24 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="提示词 Token 数量" align="center" prop="promptTokens" width="140" />
-        <el-table-column label="生成 Token 数量" align="center" prop="completionTokens" width="140" />
-        <el-table-column label="总 Token 数量" align="center" prop="totalTokens" width="140" />
+        <el-table-column label="提示词 Token 数量" align="center" prop="promptTokens" width="140" >
+          <template #default="scope">
+            <span v-if="scope.row.promptTokens">{{ scope.row.promptTokens}}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="生成 Token 数量" align="center" prop="completionTokens" width="140" >
+          <template #default="scope">
+            <span v-if="scope.row.completionTokens">{{ scope.row.completionTokens}}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="总 Token 数量" align="center" prop="totalTokens" width="140" >
+          <template #default="scope">
+            <span v-if="scope.row.totalTokens">{{ scope.row.totalTokens}}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="创建时间" align="center" prop="createTime" width="170">
           <template #default="scope">
             <span>{{ parseTime(scope.row.createTime) }}</span>
