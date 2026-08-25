@@ -22,9 +22,6 @@
       <span v-if="chatStore.activeConversation" class="chat-header-title">
         {{ chatStore.activeConversation.title }}
       </span>
-      <span v-if="chatStore.activeMessageList.length" class="chat-header-count">
-        {{ chatStore.activeMessageList.length }}
-      </span>
     </div>
 
     <div v-if="chatStore.activeConversation" class="chat-header-right">
@@ -37,14 +34,9 @@
       </div>
 
       <div class="chat-header-actions">
-        <el-tooltip content="清空对话消息" placement="bottom">
+        <el-tooltip content="清空对话消息" placement="bottom-end">
           <el-button size="small" class="chat-header-btn" @click="handlerMessageClear" text>
             <el-icon><Delete /></el-icon>
-          </el-button>
-        </el-tooltip>
-        <el-tooltip content="滚动到顶部" placement="bottom-end">
-          <el-button size="small" class="chat-header-btn" @click="handleGoTopMessage" text>
-            <el-icon><Top /></el-icon>
           </el-button>
         </el-tooltip>
       </div>
@@ -55,12 +47,9 @@
 <script setup>
 import useChatStore from '@/store/modules/chat'
 import { deleteMyChatMessageByConversationId } from '@/api/ai/chat/message'
-import { useChatScrollBus } from '../../composables/useChatScrollBus'
 
 const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
-// 滚动事件总线：触发 Main 内 useChatScroll 订阅的滚动行为
-const { emitScrollTop } = useChatScrollBus()
 
 // 注入父组件提供的搜索弹层触发方法
 const openChatSearch = inject('openChatSearch', () => {})
@@ -102,11 +91,6 @@ const handlerMessageClear = async () => {
   }
   await deleteMyChatMessageByConversationId(chatStore.activeConversationId)
   chatStore.clearMessageList()
-}
-
-/** 处理聊天消息的滚动到顶部（通过事件总线通知 Main） */
-const handleGoTopMessage = () => {
-  emitScrollTop()
 }
 </script>
 
@@ -162,11 +146,6 @@ const handleGoTopMessage = () => {
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 60vw;
-    }
-
-    .chat-header-count {
-      font-size: 13px;
-      color: var(--el-text-color-secondary);
     }
   }
 

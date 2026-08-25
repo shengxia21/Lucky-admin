@@ -26,10 +26,8 @@ export function useChatScroll(containerRef, contentRef) {
   // 是否锁定底部：强制滚动后内容异步增高期间持续回到底部，仅用户主动上滑解除
   const forceToBottom = ref(false)
   const {
-    onScrollTop,
     onScrollBottom,
     onScrollBottomFinalize,
-    offScrollTop,
     offScrollBottom,
     offScrollBottomFinalize
   } = useChatScrollBus()
@@ -105,14 +103,6 @@ export function useChatScroll(containerRef, contentRef) {
       })
     }
     tick()
-  }
-
-  /** 滚动到顶部（平滑动画） */
-  const scrollToTop = () => {
-    // 点击滚动到顶部时强制解除底部锁定，避免稳定检测循环 / handleScroll
-    // 把正在向上滚动的滚动条拉回底部，导致"滚动到顶部"按钮不生效
-    forceToBottom.value = false
-    containerRef.value?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   /**
@@ -194,8 +184,7 @@ export function useChatScroll(containerRef, contentRef) {
     forceToBottom.value = false
   }
 
-  // 订阅事件总线（来自 store / Aside / Header 的滚动指令）
-  onScrollTop(scrollToTop)
+  // 订阅事件总线（来自 store / Aside 的滚动指令）
   onScrollBottom(({ isIgnore }) => scrollToBottom(isIgnore))
   onScrollBottomFinalize(scrollToBottomFinalize)
 
@@ -234,10 +223,9 @@ export function useChatScroll(containerRef, contentRef) {
     resizeObserver?.disconnect()
     stopSettleLoop()
     clearFinalizeRescrollTimers()
-    offScrollTop(scrollToTop)
     offScrollBottom(scrollToBottom)
     offScrollBottomFinalize(scrollToBottomFinalize)
   })
 
-  return { isAboveBottom, scrollToTop, scrollToBottom, scrollToBottomFinalize, handleScroll }
+  return { isAboveBottom, scrollToBottom, scrollToBottomFinalize, handleScroll }
 }
