@@ -74,7 +74,7 @@ const handleOpenSearch = () => {
   openChatSearch()
 }
 
-/** 开启新对话：通知父组件调用 ChatAside.createConversation，复用统一的创建+选中+刷新流程 */
+/** 开启新对话：通知父组件调用 ChatAside.createConversation，复用流程 */
 const handleNewConversation = () => {
   emit('new-conversation')
 }

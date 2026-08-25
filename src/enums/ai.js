@@ -1,5 +1,5 @@
 /**
- * 大模型类型枚举
+ * AI 模型类型枚举
  */
 export const AiModelType = {
   CHAT: 1, // 聊天
@@ -11,7 +11,7 @@ export const AiModelType = {
 }
 
 /**
- * AI 图像生成状态的枚举
+ * AI 图片生成状态枚举
  */
 export const AiImageGenerateStatus = {
   IN_PROGRESS: 10, // 进行中
@@ -20,7 +20,7 @@ export const AiImageGenerateStatus = {
 }
 
 /**
- * 图片分辨率选项（所有模型尺寸合并去重）
+ * 图片分辨率选项（覆盖大多数模型的尺寸范围）
  */
 export const modelSize = [
   { label: '1280*1280', value: '1280*1280' },

@@ -56,6 +56,7 @@
         <el-button
           v-if="!chatStore.conversationInProgress"
           type="primary"
+          :disabled="!hasContent"
           @click="handleSendByButton"
         >
           发送
@@ -111,6 +112,9 @@ const enableThinking = ref(cache.local.getJSON('chat_enableThinking') ?? false)
 const enableSearch = ref(cache.local.getJSON('chat_enableSearch') ?? false)
 // 输入法组合状态
 const isComposing = ref(false)
+
+// 是否有可发送的内容（去除首尾空白后非空），控制发送按钮的禁用状态
+const hasContent = computed(() => !!promptModel.value?.trim())
 // 当前选中的模型 ID
 const activeModelId = ref(cache.local.getJSON('chat_activeModelId') ?? null)
 
@@ -169,15 +173,13 @@ watch(activeModelId, (val) => {
 
 /**
  * 校验并发送消息
- * @param {boolean} silent 校验不通过时是否静默（Enter 键静默，按钮点击提示）
  * @returns {boolean} 是否已触发发送
  */
-const validateAndSend = (silent = false) => {
+const validateAndSend = () => {
   // 无活动对话（欢迎页）：内容校验通过后异步创建对话并发送
   if (chatStore.activeConversationId == null) {
     const content = localPrompt.value?.trim()
     if (!content) {
-      if (!silent) proxy.$modal.msgError('发送失败，内容不能为空！')
       return false
     }
     // 同步返回 true，以便调用方（Enter 键）据此阻止默认换行；实际发送走异步流程
@@ -187,7 +189,6 @@ const validateAndSend = (silent = false) => {
   // 有活动对话：原有同步发送逻辑
   const content = chatStore.currentPrompt?.trim()
   if (!content) {
-    if (!silent) proxy.$modal.msgError('发送失败，内容不能为空！')
     return false
   }
   sendMessage(content, {
@@ -227,7 +228,7 @@ const handleEnter = (event) => {
     return
   }
   // 校验通过后阻止默认换行并发送（空内容静默返回，允许换行）
-  if (validateAndSend(true)) {
+  if (validateAndSend()) {
     event.preventDefault()
   }
 }
@@ -242,7 +243,7 @@ const handleShiftEnter = (event) => {
 
 /** 处理发送按钮点击 */
 const handleSendByButton = () => {
-  validateAndSend(false)
+  validateAndSend()
 }
 
 /** 处理停止按钮点击 */
