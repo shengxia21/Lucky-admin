@@ -1,7 +1,7 @@
 <template>
   <div
     class="chat-aside-item"
-    :class="{ 'chat-aside-item--active': isActive }"
+    :class="{ 'chat-aside-item--active': isActive, 'chat-aside-item--streaming': showStreamingIndicator }"
     @click="$emit('select', conversation.id)"
   >
     <div class="chat-aside-item-info">
@@ -10,6 +10,10 @@
         {{ conversation.title }}
       </span>
       <div class="chat-aside-item-trigger">
+        <!-- 流式渲染中加载标识：覆盖操作按钮，hover 时隐藏露出原操作按钮 -->
+        <div v-if="showStreamingIndicator" class="chat-aside-item-streaming" @click.stop>
+          <el-icon class="is-loading"><Loading /></el-icon>
+        </div>
         <el-dropdown trigger="click" placement="bottom-end" popper-class="chat-aside-popper" @command="(cmd) => $emit('command', cmd, conversation)">
           <el-button class="chat-aside-more-btn" link @click.stop>
             <el-icon><MoreFilled /></el-icon>
@@ -51,6 +55,11 @@ const props = defineProps({
   isActive: {
     type: Boolean,
     default: false
+  },
+  /** 对话是否正在进行流式渲染（用于切换对话后显示加载标识） */
+  inProgress: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -62,6 +71,13 @@ const avatarUrl = computed(() => {
     ? import.meta.env.VITE_APP_BASE_API + props.conversation.avatar
     : roleAvatarDefaultImg
 })
+
+/**
+ * 是否显示流式渲染中加载标识
+ * 仅当对话正在进行流式渲染且不是当前激活对话（用户已切走）时显示，
+ * 避免在当前对话流式渲染时干扰原操作按钮的默认显隐逻辑
+ */
+const showStreamingIndicator = computed(() => props.inProgress && !props.isActive)
 </script>
 
 <style lang="scss" scoped>
@@ -84,6 +100,11 @@ const avatarUrl = computed(() => {
       .chat-aside-item-trigger {
         opacity: 1;
         pointer-events: auto;
+
+        // 同步加载标识背景为 hover 态，避免与 item 背景色不一致产生色差
+        .chat-aside-item-streaming {
+          background-color: var(--chat-aside-item-hover-bg);
+        }
       }
     }
   }
@@ -95,6 +116,16 @@ const avatarUrl = computed(() => {
     .chat-aside-item-info {
       .chat-aside-item-title {
         color: var(--chat-aside-item-active-title-color);
+      }
+    }
+  }
+
+  // 流式渲染中且非激活：持续显示 trigger（含加载标识），不依赖父级 hover
+  &.chat-aside-item--streaming {
+    .chat-aside-item-info {
+      .chat-aside-item-trigger {
+        opacity: 1;
+        pointer-events: auto;
       }
     }
   }
@@ -125,6 +156,7 @@ const avatarUrl = computed(() => {
     }
 
     .chat-aside-item-trigger {
+      position: relative;
       display: flex;
       align-items: center;
       flex-shrink: 0;
@@ -135,6 +167,26 @@ const avatarUrl = computed(() => {
       .chat-aside-more-btn {
         padding: 2px;
         z-index: 1;
+      }
+
+      // 流式渲染中加载标识：absolute 覆盖操作按钮，hover trigger 时隐藏露出操作按钮
+      .chat-aside-item-streaming {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--el-color-primary);
+        // 背景与对话列表区域一致，避免透出下方操作按钮
+        background-color: var(--chat-aside-bg);
+        z-index: 2;
+        transition: opacity 0.15s ease;
+      }
+
+      // hover trigger 时隐藏加载标识，露出原操作按钮
+      &:hover .chat-aside-item-streaming {
+        opacity: 0;
+        pointer-events: none;
       }
     }
   }

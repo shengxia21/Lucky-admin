@@ -50,6 +50,7 @@
           :key="conversation.id"
           :conversation="conversation"
           :is-active="conversation.id == chatStore.activeConversationId"
+          :in-progress="!!chatStore.conversationStates[conversation.id]?.conversationInProgress"
           @select="handleConversationClick"
           @command="handleItemCommand"
         />
@@ -203,8 +204,10 @@ const createConversation = async () => {
     proxy.$modal.msgSuccess('已是最新对话')
     return
   }
-  // 仅清空当前选中的对话，展示欢迎页（实际对话在首次发送消息时按需创建）
-  chatStore.clearActiveConversation()
+  // 仅取消选中当前对话以展示欢迎页（实际对话在首次发送消息时按需创建）
+  // 保留原对话缓存与进行中的流：流式期间切走时流继续在后台执行，
+  // 自然完成后由 finalizeStream 标记 needRefreshAfterStream，等切回时拉取真实数据
+  chatStore.deactivateActiveConversation()
 }
 
 /** 删除聊天对话 */

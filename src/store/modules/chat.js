@@ -139,6 +139,15 @@ const useChatStore = defineStore('chat', {
     },
 
     /**
+     * 仅取消选中当前对话（展示欢迎页），保留对话缓存与进行中的流
+     * 用于"开启新对话"等场景：流式期间切走时，流继续在后台执行，
+     * 自然完成后由 finalizeStream 标记 needRefreshAfterStream，等切回时拉取真实数据
+     */
+    deactivateActiveConversation() {
+      this.activeConversation = null
+    },
+
+    /**
      * 移除指定对话的缓存状态
      * 中止进行中的流后删除缓存，并从 LRU 顺序中移除
      * @param {number|string} id 对话 ID
