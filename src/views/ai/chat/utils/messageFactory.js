@@ -1,7 +1,7 @@
 /**
  * 消息对象工厂
  *
- * 职责：集中创建各类消息对象（用户、assistant 占位、系统消息、欢迎语），
+ * 职责：集中创建各类消息对象（用户、assistant 占位、系统消息），
  * 保证字段结构和默认值的一致性。
  */
 
@@ -10,9 +10,6 @@ const PLACEHOLDER_USER_ID = -1
 const PLACEHOLDER_ASSISTANT_ID = -2
 /** 系统消息使用的固定 ID */
 const SYSTEM_MESSAGE_ID = 0
-
-/** 欢迎语文本 */
-const WELCOME_TEXT = '你好！我是 Lucky-AI 助手，有什么问题尽管问我，我会尽力为你解答。'
 
 /**
  * 创建用户占位消息（发送时立即插入，等待流返回后由 getMessageList 刷新替换）
@@ -48,7 +45,7 @@ export function createAssistantPlaceholderMessage() {
 }
 
 /**
- * 创建系统消息（用于展示对话的 persona 或欢迎语）
+ * 创建系统消息（用于展示对话的 persona）
  * @param {string} content 系统消息内容
  * @returns {Object} 系统消息对象
  */
@@ -65,7 +62,7 @@ export function createSystemMessage(content) {
  * 构建消息列表的兜底逻辑：
  * - 有真实消息时直接返回
  * - 无消息但有 persona 时返回系统消息
- * - 都没有时返回欢迎语
+ * - 都没有时返回空数组
  *
  * @param {Array} messageList 当前对话的消息列表
  * @param {string|null} persona 当前对话的角色设定
@@ -78,5 +75,5 @@ export function buildMessageListWithFallback(messageList, persona) {
   if (persona) {
     return [createSystemMessage(persona)]
   }
-  return [createSystemMessage(WELCOME_TEXT)]
+  return []
 }

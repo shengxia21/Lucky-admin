@@ -13,7 +13,7 @@ const useChatStore = defineStore('chat', {
     activeConversation: null,
 
     // 每个对话的独立状态缓存，key 为 conversationId
-    // 结构：{ messageList, conversationInProgress, conversationInAbortController, prompt, uploadFiles, needRefreshAfterStream }
+    // 结构：{ messageList, messageListLoading, conversationInProgress, conversationInAbortController, prompt, uploadFiles, needRefreshAfterStream }
     conversationStates: {},
 
     // 对话访问顺序（LRU）：最旧在前，最新在后，用于淘汰策略
@@ -32,14 +32,16 @@ const useChatStore = defineStore('chat', {
     },
 
     /**
-     * 消息列表（含 persona / 欢迎语兜底）
-     * 兜底逻辑已提取至 messageFactory.buildMessageListWithFallback
+     * 消息列表（含 persona 兜底）
+     * 无缓存或正在加载且当前无内容时返回空数组，避免加载完成前 persona 闪烁；
+     * 其余情况交由 messageFactory.buildMessageListWithFallback 处理
      */
     messageList(state) {
-      return buildMessageListWithFallback(
-        this.activeConversationState?.messageList,
-        state.activeConversation?.persona
-      )
+      const convState = this.activeConversationState
+      if (!convState || (convState.messageListLoading && convState.messageList.length === 0)) {
+        return []
+      }
+      return buildMessageListWithFallback(convState.messageList, state.activeConversation?.persona)
     },
 
     /** 纯消息列表（不含兜底），供 Header 计数使用 */
@@ -95,6 +97,8 @@ const useChatStore = defineStore('chat', {
       }
       this.conversationStates[key] = {
         messageList: [],
+        // 消息列表是否正在加载（加载完成前 messageList getter 返回空数组，避免 persona 闪烁）
+        messageListLoading: false,
         conversationInProgress: false,
         conversationInAbortController: null,
         prompt: '',
@@ -196,11 +200,17 @@ const useChatStore = defineStore('chat', {
     async getMessageList(id) {
       const key = id ?? this.activeConversationId
       if (key == null) return
-      const response = await getMyChatMessageListByConversationId(key)
       const state = this.getOrCreateConversationState(key)
-      state.messageList = response.data
-      // 清除"流式完成后需刷新"标记
-      state.needRefreshAfterStream = false
+      // 标记加载中：加载完成前 messageList getter 返回空数组，避免 persona 闪烁
+      state.messageListLoading = true
+      try {
+        const response = await getMyChatMessageListByConversationId(key)
+        state.messageList = response.data
+        // 清除"流式完成后需刷新"标记
+        state.needRefreshAfterStream = false
+      } finally {
+        state.messageListLoading = false
+      }
     },
 
     /**
