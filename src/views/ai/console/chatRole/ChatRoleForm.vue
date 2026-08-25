@@ -91,6 +91,7 @@ function openDialog(type, id) {
     const roleRequest = isUser.value ? getMyRole : getRole
     roleRequest(id).then(response => {
       form.value = response.data
+      // 接口为boolean类型，字典为string类型，需要转换为字符串
       form.value.isPublic = form.value.isPublic.toString()
     })
   }

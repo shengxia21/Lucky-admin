@@ -26,8 +26,8 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="绘画状态" prop="generateStatus">
-        <el-select v-model="queryParams.generateStatus" placeholder="请选择绘画状态" clearable style="width: 200px;">
+      <el-form-item label="生成状态" prop="generateStatus">
+        <el-select v-model="queryParams.generateStatus" placeholder="请选择生成状态" clearable style="width: 200px;">
           <el-option
             v-for="dict in ai_image_generate_status"
             :key="dict.value"
@@ -97,7 +97,7 @@
       </el-table-column>
       <el-table-column label="宽度" align="center" prop="width" />
       <el-table-column label="高度" align="center" prop="height" />
-      <el-table-column label="绘画状态" align="center" prop="generateStatus" width="100">
+      <el-table-column label="生成状态" align="center" prop="generateStatus" width="100">
         <template #default="scope">
           <dict-tag :options="ai_image_generate_status" :value="scope.row.generateStatus"/>
         </template>
