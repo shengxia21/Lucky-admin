@@ -14,22 +14,26 @@
       ></textarea>
       <div class="chat-footer-actions">
         <div class="chat-footer-toggles">
-          <el-button
-            round
-            :icon="MagicStick"
-            :class="{ 'is-active': enableThinking }"
-            @click="enableThinking = !enableThinking"
-          >
-            深度思考
-          </el-button>
-          <el-button
-            round
-            :icon="Search"
-            :class="{ 'is-active': enableSearch }"
-            @click="enableSearch = !enableSearch"
-          >
-            联网搜索
-          </el-button>
+          <el-tooltip content="先思考后回答，解决推理问题" placement="top">
+            <el-button
+              round
+              :icon="MagicStick"
+              :class="{ 'is-active': enableThinking }"
+              @click="enableThinking = !enableThinking"
+            >
+              深度思考
+            </el-button>
+          </el-tooltip>
+          <el-tooltip :content="searchTooltip" placement="top">
+            <el-button
+              round
+              :icon="Search"
+              :class="{ 'is-active': enableSearch }"
+              @click="enableSearch = !enableSearch"
+            >
+              {{ searchText }}
+            </el-button>
+          </el-tooltip>
           <el-select
             v-model="activeModelId"
             class="chat-footer-model-select"
@@ -132,6 +136,25 @@ const groupedModelOptions = computed(() => {
   })
   return Array.from(groupMap.values())
 })
+
+// 当前选中的模型对象（用于读取模型能力字段，如 enableSearch）
+const activeModel = computed(() =>
+  modelOption.value.find((model) => model.id === activeModelId.value)
+)
+
+/**
+ * 搜索按钮文案与提示
+ * 模型 enableSearch=true：原生联网搜索，文案"联网搜索"，提示"模型原生搜索，由模型按需搜索网页"
+ * 模型 enableSearch=false：智能搜索（非原生），文案"智能搜索"，提示"按需搜索网页"
+ */
+const searchText = computed(() =>
+  activeModel.value?.enableSearch ? '联网搜索' : '智能搜索'
+)
+const searchTooltip = computed(() =>
+  activeModel.value?.enableSearch
+    ? '模型原生搜索，由模型按需搜索网页'
+    : '按需搜索网页'
+)
 
 // 缓存开关状态到本地存储
 watch(enableThinking, (val) => {
