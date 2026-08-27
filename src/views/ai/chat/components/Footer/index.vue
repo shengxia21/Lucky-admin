@@ -316,7 +316,15 @@ onMounted(async () => {
 
         .chat-footer-model-select {
           margin-left: 12px;
-          width: 160px;
+
+          :deep(.el-select__wrapper) {
+            box-shadow: none;
+          }
+
+          :deep(.el-select__placeholder) {
+            position: static;
+            transform: none;
+          }
         }
       }
     }
