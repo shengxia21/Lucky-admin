@@ -56,7 +56,7 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  /** 对话是否正在进行流式渲染（用于切换对话后显示加载标识） */
+  /** 对话是否正在进行流式渲染（用于显示加载标识） */
   inProgress: {
     type: Boolean,
     default: false
@@ -74,10 +74,9 @@ const avatarUrl = computed(() => {
 
 /**
  * 是否显示流式渲染中加载标识
- * 仅当对话正在进行流式渲染且不是当前激活对话（用户已切走）时显示，
- * 避免在当前对话流式渲染时干扰原操作按钮的默认显隐逻辑
+ * 对话正在进行流式渲染时默认展示，hover 时隐藏露出原操作按钮
  */
-const showStreamingIndicator = computed(() => props.inProgress && !props.isActive)
+const showStreamingIndicator = computed(() => props.inProgress)
 </script>
 
 <style lang="scss" scoped>
@@ -117,10 +116,17 @@ const showStreamingIndicator = computed(() => props.inProgress && !props.isActiv
       .chat-aside-item-title {
         color: var(--chat-aside-item-active-title-color);
       }
+
+      // 同步加载标识背景为激活态（含 hover，此时 item 背景仍为激活色），避免产生色差
+      .chat-aside-item-trigger {
+        .chat-aside-item-streaming {
+          background-color: var(--chat-aside-item-active-bg);
+        }
+      }
     }
   }
 
-  // 流式渲染中且非激活：持续显示 trigger（含加载标识），不依赖父级 hover
+  // 流式渲染中：持续显示 trigger（含加载标识），不依赖父级 hover
   &.chat-aside-item--streaming {
     .chat-aside-item-info {
       .chat-aside-item-trigger {

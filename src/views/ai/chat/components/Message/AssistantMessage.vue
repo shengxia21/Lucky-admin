@@ -94,7 +94,7 @@ const providerLabel = computed(() => {
   &.chat-message--assistant {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     margin-top: 25px;
 
     .chat-message-header {
@@ -115,7 +115,7 @@ const providerLabel = computed(() => {
     .chat-message-body {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: stretch;
       margin-top: 8px;
       min-width: 0;
 
