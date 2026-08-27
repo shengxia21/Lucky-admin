@@ -10,7 +10,7 @@
       <div class="chat-message-bubble">
         <assistant-reasoning
           :reasoning-content="props.item.reasoningContent || ''"
-          :content="props.item.content || ''"
+          :thinking="props.item.thinking ?? false"
         />
         <markdown-stream
           v-if="props.item.content"

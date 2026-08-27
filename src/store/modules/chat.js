@@ -237,6 +237,7 @@ const useChatStore = defineStore('chat', {
       const lastMessage = state.messageList[state.messageList.length - 1]
       if (lastMessage && lastMessage.type === 'assistant') {
         lastMessage.streamFinal = true
+        lastMessage.thinking = false
       }
     }
   }

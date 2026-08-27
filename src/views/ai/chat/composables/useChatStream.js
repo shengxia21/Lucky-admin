@@ -81,6 +81,8 @@ export function useChatStream() {
       const lastMessage = getLastAssistantMessage()
       if (lastMessage) {
         lastMessage.streamFinal = true
+        // 流已结束：无论是否输出过正文，思考状态一律结束
+        lastMessage.thinking = false
       }
       const targetState = chatStore.conversationStates[conversationId]
       if (!targetState) {
@@ -131,7 +133,8 @@ export function useChatStream() {
         if (parsed.type === 'thinking') {
           lastMessage.reasoningContent += parsed.content
         } else if (parsed.type === 'text') {
-          // 正文内容事件：追加到正文
+          // 正文内容事件：追加到正文，正文首字到达即思考完成
+          lastMessage.thinking = false
           lastMessage.content += parsed.content
         } else if (parsed.type === 'error') {
           // 错误事件：弹出错误提示并结束本次流（迭代器 finally 会主动断开连接）
@@ -171,6 +174,7 @@ export function useChatStream() {
       const lastMessage = getLastAssistantMessage()
       if (lastMessage) {
         lastMessage.streamFinal = true
+        lastMessage.thinking = false
       }
       const targetState = chatStore.conversationStates[conversationId]
       if (targetState) {

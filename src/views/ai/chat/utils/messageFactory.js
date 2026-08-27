@@ -38,6 +38,8 @@ export function createAssistantPlaceholderMessage() {
     content: '',
     reasoningContent: '',
     loading: true,
+    // 是否仍在思考中（流式期间为 true，正文首字到达 / 流结束时置为 false）
+    thinking: true,
     // 流式是否已结束（流结束时置为 true，通知 markstream-vue 渲染最终内容）
     streamFinal: false,
     createTime: new Date()

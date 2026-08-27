@@ -16,7 +16,7 @@
       </el-icon>
     </div>
 
-    <!-- 思考内容区域：final 以思考完成为准（正文首字到达） -->
+    <!-- 思考内容区域：final 以 thinking 字段为准（父组件在正文首字到达 / 流结束时置为 false） -->
     <el-collapse-transition>
       <div v-show="isExpanded" class="chat-reasoning-content">
         <markdown-stream
@@ -38,10 +38,10 @@ const props = defineProps({
     type: String,
     default: ''
   },
-  /** 回复内容（用于判断思考状态：正文开始即思考完成） */
-  content: {
-    type: String,
-    default: ''
+  /** 是否仍在思考中 */
+  thinking: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -53,13 +53,11 @@ const shouldShowComponent = computed(() => {
   return !!(props.reasoningContent && props.reasoningContent.trim())
 })
 
-/** 是否仍在思考中：正文尚未开始 */
-const isThinking = computed(() => {
-  return !(props.content && props.content.trim())
-})
+/** 是否仍在思考中 */
+const isThinking = computed(() => props.thinking)
 
-// 流式渲染期间：思考开始时自动展开供实时查看，思考结束（正文首字到达）时自动收起；
-// 历史消息（有正文内容，挂载即非思考中）保持默认收起
+// 流式渲染期间：思考开始时自动展开供实时查看，思考结束时自动收起；
+// 历史消息（即非思考中）保持默认收起
 watch(
   isThinking,
   (thinking, prev) => {
