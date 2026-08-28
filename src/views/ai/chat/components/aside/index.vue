@@ -236,9 +236,8 @@ const handleRoleUse = async (role) => {
   const { data: newId } = await addMyChatConversation({ roleId: role.id })
   // 2. 直接拉取对话列表（含刚创建的角色对话）
   await getChatConversationList()
-  // 3. 依据返回的新对话 id 在列表中定位，并设为当前选中的对话
-  const conversation = conversationList.value.find((item) => item.id === newId)
-  chatStore.setActiveConversation(conversation)
+  // 3. 依据返回的新对话 id 选中对话（内部会加载消息列表，确保角色的系统消息立即展示）
+  await handleConversationClick(newId)
 }
 
 /** 清空对话 */
