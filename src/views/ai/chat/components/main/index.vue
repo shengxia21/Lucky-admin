@@ -16,6 +16,8 @@
           <el-button :icon="ArrowDownBold" circle />
         </div>
       </transition>
+      <!-- 消息导航器：用户消息数大于 1 时展示，短横定位当前消息位置，点击可跳转（跳转前解除底部自动滚动锁定） -->
+      <message-navigator :scroll-container="messageContainer" :before-jump="releaseBottomLock" :max-visible="6" />
     </div>
   </el-main>
 </template>
@@ -23,6 +25,7 @@
 <script setup>
 import AssistantMessage from '../Message/AssistantMessage.vue'
 import UserMessage from '../Message/UserMessage.vue'
+import MessageNavigator from '../MessageNavigator/index.vue'
 import useChatStore from '@/store/modules/chat'
 import { useChatScroll } from '../../composables/useChatScroll'
 import { ArrowDownBold } from '@element-plus/icons-vue'
@@ -33,7 +36,7 @@ const messageContainer = ref(null)
 const messageContent = ref(null)
 
 // 消息列表滚动：订阅事件总线，处理来自 store / Aside / Header 的滚动指令
-const { isAboveBottom } = useChatScroll(messageContainer, messageContent)
+const { isAboveBottom, releaseBottomLock } = useChatScroll(messageContainer, messageContent)
 
 /** 回到底部（平滑滚动，"回到底部"按钮专用） */
 const handleGoBottom = () => {

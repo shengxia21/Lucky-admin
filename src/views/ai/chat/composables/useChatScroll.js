@@ -227,5 +227,5 @@ export function useChatScroll(containerRef, contentRef) {
     offScrollBottomFinalize(scrollToBottomFinalize)
   })
 
-  return { isAboveBottom, scrollToBottom, scrollToBottomFinalize, handleScroll }
+  return { isAboveBottom, scrollToBottom, scrollToBottomFinalize, handleScroll, releaseBottomLock }
 }
