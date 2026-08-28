@@ -27,7 +27,7 @@
       </el-form-item>
       <el-form-item label="是否公开" prop="isPublic" v-if="!isUser">
         <el-radio-group v-model="form.isPublic">
-          <el-radio v-for="dict in boolean_string" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+          <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
         </el-radio-group>
       </el-form-item>
       <el-form-item label="角色排序" prop="sort" v-if="!isUser">
@@ -50,10 +50,10 @@
 
 <script setup>
 import { getRole, addRole, updateRole, getMyRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
-import { DataStatus } from '@/enums/system'
+import { DataStatus, YesNo } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
-const { boolean_string, sys_normal_disable, ai_mcp_client_name } = useDict('boolean_string', 'sys_normal_disable', 'ai_mcp_client_name')
+const { sys_yes_no, sys_normal_disable, ai_mcp_client_name } = useDict('sys_yes_no', 'sys_normal_disable', 'ai_mcp_client_name')
 
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 
@@ -91,8 +91,6 @@ function openDialog(type, id) {
     const roleRequest = isUser.value ? getMyRole : getRole
     roleRequest(id).then(response => {
       form.value = response.data
-      // 接口为boolean类型，字典为string类型，需要转换为字符串
-      form.value.isPublic = form.value.isPublic.toString()
     })
   }
   open.value = true
@@ -114,7 +112,7 @@ function reset() {
     knowledgeIds: null,
     toolIds: null,
     mcpClientNames: null,
-    isPublic: 'false',
+    isPublic: YesNo.NO,
     sort: 0,
     status: DataStatus.OK
   }

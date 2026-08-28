@@ -1,3 +1,5 @@
+import { YesNo } from '@/enums/system'
+
 /** 时间分组标签（固定分组顺序：置顶、今天、昨天、7天内、30天内） */
 const GROUP_LABELS = {
   pinned: '置顶',
@@ -45,7 +47,7 @@ export function groupByUpdateTime(list) {
 
   for (const conversation of list) {
     // 置顶分组优先，独立于时间分组
-    if (conversation.pinned) {
+    if (conversation.pinned === YesNo.YES) {
       groupMap[GROUP_LABELS.pinned].push(conversation)
       continue
     }

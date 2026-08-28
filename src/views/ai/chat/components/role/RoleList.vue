@@ -107,6 +107,7 @@
 import ChatRoleForm from '@/views/ai/console/chatRole/ChatRoleForm.vue'
 import { listMyRole, delMyRole } from '@/api/ai/console/chatRole'
 import { Search } from '@element-plus/icons-vue'
+import { YesNo } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
 
@@ -136,7 +137,7 @@ const getList = () => {
   loading.value = true
   const params = {
     ...queryParams,
-    isPublic: props.roleType === 'public'
+    isPublic: props.roleType === 'public' ? YesNo.YES : YesNo.NO
   }
   listMyRole(params).then(response => {
     roleList.value = response.rows

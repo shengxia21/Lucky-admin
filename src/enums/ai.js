@@ -2,21 +2,21 @@
  * AI 模型类型枚举
  */
 export const AiModelType = {
-  CHAT: 1, // 聊天
-  IMAGE: 2, // 图像
-  VOICE: 3, // 音频
-  VIDEO: 4, // 视频
-  EMBEDDING: 5, // 向量
-  RERANK: 6 // 重排
+  CHAT: '1', // 聊天
+  IMAGE: '2', // 图像
+  VOICE: '3', // 音频
+  VIDEO: '4', // 视频
+  EMBEDDING: '5', // 向量
+  RERANK: '6' // 重排
 }
 
 /**
  * AI 图片生成状态枚举
  */
 export const AiImageGenerateStatus = {
-  IN_PROGRESS: 10, // 进行中
-  SUCCESS: 20, // 已完成
-  FAIL: 30 // 已失败
+  IN_PROGRESS: '1', // 进行中
+  SUCCESS: '2', // 已完成
+  FAIL: '3' // 已失败
 }
 
 /**

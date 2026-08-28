@@ -53,7 +53,7 @@
       <el-table-column label="对话标题" align="center" prop="title" width="180" fixed="left" />
       <el-table-column label="是否置顶" align="center" prop="pinned">
         <template #default="scope">
-          <dict-tag :options="boolean_string" :value="scope.row.pinned.toString()" />
+          <dict-tag :options="sys_yes_no" :value="scope.row.pinned" />
         </template>
       </el-table-column>
       <el-table-column label="角色头像" align="center" prop="avatar">
@@ -184,7 +184,7 @@ import { listConversation, listMessage } from "@/api/ai/console/chat"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 
 const { proxy } = getCurrentInstance()
-const { boolean_string, ai_provider} = useDict('boolean_string', 'ai_provider')
+const { sys_yes_no, ai_provider} = useDict('sys_yes_no', 'ai_provider')
 
 // 用户下拉选项
 const userOption = ref([])

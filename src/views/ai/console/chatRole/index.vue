@@ -22,7 +22,7 @@
       <el-form-item label="是否公开" prop="isPublic">
         <el-select v-model="queryParams.isPublic" placeholder="请选择是否公开" clearable style="width: 200px;">
           <el-option
-            v-for="dict in boolean_string"
+            v-for="dict in sys_yes_no"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -113,7 +113,7 @@
       </el-table-column>
       <el-table-column label="是否公开" align="center" prop="isPublic">
         <template #default="scope">
-          <dict-tag :options="boolean_string" :value="scope.row.isPublic.toString()" />
+          <dict-tag :options="sys_yes_no" :value="scope.row.isPublic" />
         </template>
       </el-table-column>
       <el-table-column label="角色排序" align="center" prop="sort" />
@@ -154,7 +154,7 @@ import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 import ChatRoleForm from './ChatRoleForm.vue'
 
 const { proxy } = getCurrentInstance()
-const { boolean_string, sys_normal_disable } = useDict('boolean_string', 'sys_normal_disable')
+const { sys_yes_no, sys_normal_disable } = useDict('sys_yes_no', 'sys_normal_disable')
 
 const roleList = ref([])
 const loading = ref(true)

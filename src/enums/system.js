@@ -18,3 +18,11 @@ export const DataStatus = {
   OK: '0', // 正常
   DISABLE: '1' // 停用
 }
+
+/**
+ * 系统是否枚举
+ */
+export const YesNo = {
+  YES: 'Y', // 是
+  NO: 'N' // 否
+}

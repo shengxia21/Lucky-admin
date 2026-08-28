@@ -85,13 +85,13 @@
       <el-table-column label="支持联网搜索" align="center" prop="enableSearch">
         <template #default="scope">
           <span v-if="scope.row.enableSearch == null">-</span>
-          <dict-tag v-else :options="boolean_string" :value="scope.row.enableSearch.toString()" />
+          <dict-tag v-else :options="sys_yes_no" :value="scope.row.enableSearch" />
         </template>
       </el-table-column>
       <el-table-column label="支持多模态" align="center" prop="enableMultimodal">
         <template #default="scope">
           <span v-if="scope.row.enableMultimodal == null">-</span>
-          <dict-tag v-else :options="boolean_string" :value="scope.row.enableMultimodal.toString()" />
+          <dict-tag v-else :options="sys_yes_no" :value="scope.row.enableMultimodal" />
         </template>
       </el-table-column>
       <el-table-column label="API 秘钥" align="center" prop="keyId">
@@ -139,12 +139,12 @@
         </el-form-item>
         <el-form-item label="模型类型" prop="type">
           <el-select v-model="form.type" placeholder="请选择模型类型" :disabled="!!form.id">
-            <el-option
-              v-for="dict in ai_model_type"
-              :key="dict.value"
-              :label="dict.label"
-              :value="parseInt(dict.value)"
-            ></el-option>
+          <el-option
+            v-for="dict in ai_model_type"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          ></el-option>
           </el-select>
         </el-form-item>
         <el-form-item label="模型标识" prop="model">
@@ -152,12 +152,12 @@
         </el-form-item>
         <el-form-item v-if="form.type === AiModelType.CHAT" label="支持联网搜索" prop="enableSearch">
           <el-radio-group v-model="form.enableSearch">
-            <el-radio v-for="dict in boolean_string" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+            <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="form.type === AiModelType.CHAT" label="支持多模态" prop="enableMultimodal">
           <el-radio-group v-model="form.enableMultimodal">
-            <el-radio v-for="dict in boolean_string" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+            <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="API 秘钥" prop="keyId">
@@ -196,11 +196,11 @@
 <script setup name="Model">
 import { listModel, getModel, delModel, addModel, updateModel } from "@/api/ai/console/model"
 import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
-import { DataStatus } from '@/enums/system'
+import { DataStatus, YesNo } from '@/enums/system'
 import { AiModelType } from '@/enums/ai'
 
 const { proxy } = getCurrentInstance()
-const { ai_model_type, ai_provider, sys_normal_disable, boolean_string } = useDict('ai_model_type', 'ai_provider', 'sys_normal_disable', 'boolean_string')
+const { ai_model_type, ai_provider, sys_normal_disable, sys_yes_no } = useDict('ai_model_type', 'ai_provider', 'sys_normal_disable', 'sys_yes_no')
 
 const modelList = ref([])
 const open = ref(false)
@@ -258,8 +258,8 @@ function reset() {
     name: null,
     provider: null,
     type: null,
-    enableSearch: 'false',
-    enableMultimodal: 'false',
+    enableSearch: YesNo.NO,
+    enableMultimodal: YesNo.NO,
     model: null,
     keyId: null,
     sort: 0,
@@ -300,9 +300,6 @@ function handleUpdate(row) {
   const _id = row.id || ids.value
   getModel(_id).then(response => {
     form.value = response.data
-    // 接口为boolean类型，字典为string类型，需要转换为字符串
-    form.value.enableSearch = form.value.enableSearch?.toString() ?? null
-    form.value.enableMultimodal = form.value.enableMultimodal?.toString() ?? null
     open.value = true
     title.value = "修改AI 模型"
   })

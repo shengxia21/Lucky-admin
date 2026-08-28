@@ -20,9 +20,9 @@
           </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item :command="conversation.pinned ? 'unpin' : 'pin'">
-                <el-icon><Top v-if="!conversation.pinned" /><Bottom v-if="conversation.pinned" /></el-icon>
-                {{ conversation.pinned ? '取消' : '置顶' }}
+              <el-dropdown-item :command="conversation.pinned === YesNo.YES ? 'unpin' : 'pin'">
+                <el-icon><Top v-if="conversation.pinned !== YesNo.YES" /><Bottom v-if="conversation.pinned === YesNo.YES" /></el-icon>
+                {{ conversation.pinned === YesNo.YES ? '取消' : '置顶' }}
               </el-dropdown-item>
               <el-dropdown-item command="edit">
                 <el-icon><Edit /></el-icon>
@@ -42,6 +42,7 @@
 
 <script setup>
 import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
+import { YesNo } from '@/enums/system'
 
 /**
  * 单条对话项：头像 + 标题 + 更多操作 dropdown

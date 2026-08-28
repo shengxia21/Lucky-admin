@@ -98,6 +98,7 @@ import ConversationItem from './ConversationItem.vue'
 import SearchPanel from './SearchPanel.vue'
 import { groupByUpdateTime } from '../../composables/useConversationGroup.js'
 import { useChatScrollBus } from '../../composables/useChatScrollBus'
+import { YesNo } from '@/enums/system'
 import useChatStore from '@/store/modules/chat'
 
 const { proxy } = getCurrentInstance()
@@ -274,7 +275,7 @@ const handleItemCommand = (command, conversation) => {
 /** 对话置顶 */
 const handleTop = async (conversation) => {
   // 更新对话置顶
-  const pinned = !conversation.pinned
+  const pinned = conversation.pinned === YesNo.YES ? YesNo.NO : YesNo.YES
   await updateMyChatConversation({ id: conversation.id, pinned: pinned })
   proxy.$modal.msgSuccess('操作成功!')
   // 刷新对话

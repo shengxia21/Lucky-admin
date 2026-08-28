@@ -79,6 +79,7 @@ import { useChatStream } from '../../composables/useChatStream'
 import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { AiModelType } from '@/enums/ai'
+import { YesNo } from '@/enums/system'
 import { MagicStick, Search } from '@element-plus/icons-vue'
 import { addMyChatConversation } from '@/api/ai/chat/conversation'
 
@@ -152,10 +153,10 @@ const activeModel = computed(() =>
  * 模型 enableSearch=false：智能搜索（非原生），文案"智能搜索"，提示"按需搜索网页"
  */
 const searchText = computed(() =>
-  activeModel.value?.enableSearch ? '联网搜索' : '智能搜索'
+  activeModel.value?.enableSearch === YesNo.YES ? '联网搜索' : '智能搜索'
 )
 const searchTooltip = computed(() =>
-  activeModel.value?.enableSearch
+  activeModel.value?.enableSearch === YesNo.YES
     ? '模型原生搜索，由模型按需搜索网页'
     : '按需搜索网页'
 )

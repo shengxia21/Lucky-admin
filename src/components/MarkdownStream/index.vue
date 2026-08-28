@@ -6,8 +6,8 @@
     - :final: 是否为最终内容，流式传输结束时置为 true，渲染器据此结束增量解析与动画
     - :is-dark: 是否暗黑模式，自动跟随 html 上的 .dark 类，控制代码块等组件的主题样式
     - html-policy="escape": HTML 安全策略，escape 表示转义 HTML 标签，防止 XSS 攻击
-    - smooth-streaming="true": 平滑流式渲染效果，true 表示启用平滑的字符级动画过渡
-    - fade="true": 是否启用淡入效果，true 表示启用内容淡入动画
+    - smooth-streaming="auto": 平滑流式渲染效果，auto 表示自动启用平滑的字符级动画过渡
+    - :fade="true": 是否启用淡入效果，true 表示启用内容淡入动画
     - code-renderer="shiki": 代码高亮渲染器，使用 shiki 提供语法高亮，支持更多语言和主题
   -->
   <MarkdownRender
@@ -16,8 +16,8 @@
     :final="final"
     :is-dark="isDark"
     html-policy="escape"
-    smooth-streaming="true"
-    fade="true"
+    smooth-streaming="auto"
+    :fade="true"
     code-renderer="shiki"
   />
 </template>

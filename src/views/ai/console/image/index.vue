@@ -39,7 +39,7 @@
       <el-form-item label="是否发布" prop="isPublic">
         <el-select v-model="queryParams.isPublic" placeholder="请选择是否发布" clearable style="width: 200px;">
           <el-option
-            v-for="dict in boolean_string"
+            v-for="dict in sys_yes_no"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -106,8 +106,8 @@
         <template #default="scope">
           <el-switch
             v-model="scope.row.isPublic"
-            :active-value="true"
-            :inactive-value="false"
+            :active-value="YesNo.YES"
+            :inactive-value="YesNo.NO"
             @change="handleUpdatePublicStatusChange(scope.row)"
             :disabled="scope.row.generateStatus !== AiImageGenerateStatus.SUCCESS"
             v-hasPermission="['ai:image:edit']"
@@ -150,10 +150,11 @@
 <script setup name="ImageManager">
 import { listImage, updateImage, delImage } from "@/api/ai/console/image"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
+import { YesNo } from '@/enums/system'
 import { AiImageGenerateStatus } from '@/enums/ai'
 
 const { proxy } = getCurrentInstance()
-const { ai_image_generate_status, ai_provider, boolean_string } = useDict('ai_image_generate_status', 'ai_provider', 'boolean_string')
+const { ai_image_generate_status, ai_provider, sys_yes_no } = useDict('ai_image_generate_status', 'ai_provider', 'sys_yes_no')
 
 const imageList = ref([])
 const loading = ref(true)
@@ -220,7 +221,7 @@ function handleDelete(row) {
 /** 更新图片公开状态 */
 function handleUpdatePublicStatusChange(row) {
   // 修改状态的二次确认
-  const text = row.isPublic ? '公开' : '私有'
+  const text = row.isPublic === YesNo.YES ? '公开' : '私有'
   proxy.$modal.confirm('确认要' + text + '该图片吗？').then(() => {
     return updateImage({
       id: row.id,
@@ -230,7 +231,7 @@ function handleUpdatePublicStatusChange(row) {
     getList()
     proxy.$modal.msgSuccess(text + "成功")
   }).catch(() => {
-    row.isPublic = !row.isPublic
+    row.isPublic = row.isPublic === YesNo.YES ? YesNo.NO : YesNo.YES
   })
 }
 
