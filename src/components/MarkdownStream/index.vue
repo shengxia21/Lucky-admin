@@ -7,7 +7,7 @@
     - :is-dark: 是否暗黑模式，自动跟随 html 上的 .dark 类，控制代码块等组件的主题样式
     - html-policy="escape": HTML 安全策略，escape 表示转义 HTML 标签，防止 XSS 攻击
     - smooth-streaming="auto": 平滑流式渲染效果，auto 表示自动启用平滑的字符级动画过渡
-    - :fade="true": 是否启用淡入效果，true 表示启用内容淡入动画
+    - :fade: 是否启用淡入效果，流式期间启用新节点淡入动画，final 后关闭避免重挂载时整段内容重播淡入动画
     - code-renderer="shiki": 代码高亮渲染器，使用 shiki 提供语法高亮，支持更多语言和主题
   -->
   <MarkdownRender
@@ -17,7 +17,7 @@
     :is-dark="isDark"
     html-policy="escape"
     smooth-streaming="auto"
-    :fade="true"
+    :fade="!final"
     code-renderer="shiki"
   />
 </template>

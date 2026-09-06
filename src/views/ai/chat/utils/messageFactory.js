@@ -11,8 +11,20 @@ const PLACEHOLDER_ASSISTANT_ID = -2
 /** 系统消息使用的固定 ID */
 const SYSTEM_MESSAGE_ID = 0
 
+/** 占位消息本地 key 自增序列（与后端无关，保证 v-for 的 key 在补齐真实 ID 前后保持稳定） */
+let localKeySeed = 0
+
 /**
- * 创建用户占位消息（发送时立即插入，等待流返回后由 getMessageList 刷新替换）
+ * 判断消息是否为占位消息（尚未被后端持久化，临时 ID 为负数）
+ * @param {Object} message 消息对象
+ * @returns {boolean} 是否为占位消息
+ */
+export function isPlaceholderMessage(message) {
+  return message?.id != null && message.id < 0
+}
+
+/**
+ * 创建用户占位消息（发送时立即插入，流开始时由 update(role=user) 事件携带的元数据就地补齐真实 ID 与时间）
  * @param {string} content 用户输入内容
  * @param {string[]} attachmentUrls 附件 URL 数组
  * @returns {Object} 用户消息对象
@@ -20,6 +32,8 @@ const SYSTEM_MESSAGE_ID = 0
 export function createUserPlaceholderMessage(content, attachmentUrls = []) {
   return {
     id: PLACEHOLDER_USER_ID,
+    // 本地稳定 key：补齐真实 ID 后 key 不变，避免 v-for 因 key 变化重建 DOM
+    localKey: `local-${++localKeySeed}`,
     type: 'user',
     content,
     attachmentUrls,
@@ -28,12 +42,15 @@ export function createUserPlaceholderMessage(content, attachmentUrls = []) {
 }
 
 /**
- * 创建 assistant 占位消息（流返回前展示加载动画，首字到达后切换为 markstream-vue 流式渲染）
+ * 创建 assistant 占位消息（流返回前展示加载动画，首字到达后切换为 markstream-vue 流式渲染，
+ * 流结束时由 update(role=assistant) 事件携带的元数据就地补齐真实 ID 与时间）
  * @returns {Object} assistant 消息对象
  */
 export function createAssistantPlaceholderMessage() {
   return {
     id: PLACEHOLDER_ASSISTANT_ID,
+    // 本地稳定 key：补齐真实 ID 后 key 不变，避免 v-for 因 key 变化重建 DOM
+    localKey: `local-${++localKeySeed}`,
     type: 'assistant',
     content: '',
     reasoningContent: '',
@@ -78,4 +95,39 @@ export function buildMessageListWithFallback(messageList, persona) {
     return [createSystemMessage(persona)]
   }
   return []
+}
+
+/**
+ * 依据 update 事件负载就地补齐对应角色的占位消息：
+ * 仅写入真实 ID、创建时间及模型 token 等元数据，不改动已流式渲染的内容。
+ * 占位消息对象本身保持同一引用（配合 localKey 稳定 key），DOM 不重建，
+ * 避免全量替换列表导致的渲染闪烁与滚动跳动。
+ *
+ * 事件以 role 区分 user / assistant，分两次到达（t0 用户、tN 助手）；
+ * 按 role 从末尾向前匹配最近的、尚未补齐（仍为占位）的对应角色消息，
+ * 不依赖固定的末尾位置，容错性更好。
+ *
+ * @param {Array} messageList 当前对话的消息列表
+ * @param {Object} update update 事件负载：{ role: 'user'|'assistant', id, createTime, provider?, model?, promptTokens?, completionTokens?, totalTokens? }
+ */
+export function applyMessageUpdate(messageList, update) {
+  if (!Array.isArray(messageList) || !update || !update.role) return
+  const targetType = update.role
+  // 从末尾向前找最近的、尚未补齐的对应角色占位消息
+  for (let i = messageList.length - 1; i >= 0; i--) {
+    const m = messageList[i]
+    if (m?.type === targetType && isPlaceholderMessage(m)) {
+      m.id = update.id
+      m.createTime = update.createTime
+      // 模型与 token 信息仅在字段存在时写入（错误场景下可能只含用户消息）
+      if (targetType === 'assistant') {
+        if (update.provider != null) m.provider = update.provider
+        if (update.model != null) m.model = update.model
+        if (update.promptTokens != null) m.promptTokens = update.promptTokens
+        if (update.completionTokens != null) m.completionTokens = update.completionTokens
+        if (update.totalTokens != null) m.totalTokens = update.totalTokens
+      }
+      break
+    }
+  }
 }

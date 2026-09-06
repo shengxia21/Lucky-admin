@@ -4,7 +4,8 @@
       <div ref="messageContainer" class="chat-main-body-scroll">
         <!-- 消息内容包装层：供 ResizeObserver 监听渲染高度变化，异步渲染完成后自动滚动到底部 -->
         <div ref="messageContent" class="chat-main-body-content">
-          <div v-for="item in chatStore.messageList" :key="item.id" class="chat-main-message">
+          <!-- key 优先使用占位消息的本地稳定 key（localKey）：流结束补齐真实 ID 后 key 不变，DOM 不重建，避免闪烁与滚动跳动；真实消息回退使用 id -->
+          <div v-for="item in chatStore.messageList" :key="item.localKey ?? item.id" class="chat-main-message">
             <assistant-message v-if="item.type !== 'user'" :item="item" />
             <user-message v-else :item="item" />
           </div>

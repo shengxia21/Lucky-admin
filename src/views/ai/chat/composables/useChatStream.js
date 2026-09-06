@@ -4,7 +4,9 @@ import { streamChatEvents } from '@/api/ai/chat/index'
 import { parseStreamEvent } from '../utils/streamParser'
 import {
   createUserPlaceholderMessage,
-  createAssistantPlaceholderMessage
+  createAssistantPlaceholderMessage,
+  applyMessageUpdate,
+  isPlaceholderMessage
 } from '../utils/messageFactory'
 import { useChatScrollBus } from './useChatScrollBus'
 import useChatStore from '@/store/modules/chat'
@@ -14,13 +16,20 @@ import useChatStore from '@/store/modules/chat'
  *
  * 职责：编排“发送消息 → 流式接收 → 增量渲染（markstream-vue）→ 状态同步”的完整流程。
  *
+ * 流结束后不再请求消息列表接口：后端推送 update 事件（携带消息的真实 ID、创建时间等元数据，role 区分 user/assistant），
+ * 由 applyMessageUpdate 就地补齐占位消息，消息对象引用不变、DOM 不重建，
+ * 避免列表全量替换导致的渲染闪烁与滚动跳动。
+ *
+ * update 事件按落库时机推送两次：用户消息在流开始即推送（断连或超时也能拿到真实 ID），
+ * 助手消息在流末尾推送；两次均走同一分支按 role 处理。
+ *
  * 使用方式：
  *   const { sendMessage, stopStream } = useChatStream()
  *   await sendMessage(content, { enableThinking, enableSearch, modelId })
  */
 export function useChatStream() {
   const chatStore = useChatStore()
-  const { emitScrollBottom, emitScrollBottomFinalize } = useChatScrollBus()
+  const { emitScrollBottom } = useChatScrollBus()
 
   /**
    * 发送消息（流式）
@@ -56,7 +65,7 @@ export function useChatStream() {
     state.conversationInAbortController = new AbortController()
     state.conversationInProgress = true
 
-    // 4. 插入占位消息（先添加用户消息和 assistant 等待消息，等流返回再替换）
+    // 4. 插入占位消息（用户消息与 assistant 等待消息，流结束时由 meta 元数据就地补齐）
     state.messageList.push(createUserPlaceholderMessage(content, attachmentUrls))
     state.messageList.push(createAssistantPlaceholderMessage())
 
@@ -71,18 +80,22 @@ export function useChatStream() {
 
     /**
      * 流结束统一收尾：
-     * - 将末尾 assistant 消息标记为最终内容（通知 markstream-vue 结束增量渲染）
-     * - 关闭进行中状态
-     * - 仅自然完成时刷新列表拉取真实数据（被中止时保留已流出的内容，避免替换闪烁）
-     * - 刷新完成后重新滚动到底部：真实数据替换占位消息会触发整段重新渲染，
-     *   若不在此重新锁定底部，滚动条可能停在替换前的旧位置，出现"跳到中部"的跳动
+     * - 将末尾 assistant 消息标记为最终内容（通知 markstream-vue 结束增量渲染）并关闭加载动画
+     * - 关闭进行中状态（占位消息已由 meta 事件补齐或保留已流出内容，无需刷新列表）
+     * - 补一次底部跟随滚动：markstream 最终渲染（高亮 / Mermaid / KaTeX 等）为异步完成，
+     *   内容高度后续仍会变化，由滚动组件的 ResizeObserver 持续补滚到底部
      */
-    const finalizeStream = async ({ aborted }) => {
+    const finalizeStream = async () => {
       const lastMessage = getLastAssistantMessage()
       if (lastMessage) {
         lastMessage.streamFinal = true
-        // 流已结束：无论是否输出过正文，思考状态一律结束
+        // 流已结束：无论是否输出过正文，思考与加载状态一律结束
         lastMessage.thinking = false
+        lastMessage.loading = false
+        // 未持久化（未收到 meta 元数据）且无任何输出：移除空气泡（如责任链校验失败的场景）
+        if (isPlaceholderMessage(lastMessage) && !lastMessage.content && !lastMessage.reasoningContent) {
+          state.messageList.splice(state.messageList.length - 1, 1)
+        }
       }
       const targetState = chatStore.conversationStates[conversationId]
       if (!targetState) {
@@ -90,26 +103,10 @@ export function useChatStream() {
         return
       }
       targetState.conversationInProgress = false
-      if (!aborted) {
-        if (chatStore.activeConversationId === conversationId) {
-          // 当前仍在该对话：立即拉取真实数据替换占位消息
-          try {
-            await chatStore.getMessageList(conversationId)
-          } catch {
-            // 刷新失败：保留已流出的占位内容，仅跳过列表替换，不阻断后续滚动收尾
-          }
-          // 等待真实数据渲染完成后再滚动，避免在 DOM 更新前滚动导致位置偏移；
-          // 使用"流式收尾"滚动：真实数据替换占位消息会重建整段 DOM，且 markstream 最终渲染
-          //（高亮 / Mermaid / KaTeX 等）为异步完成，内容高度会在之后多次变化，需持续补滚到底部
-          await nextTick()
-          // 仍停留在该对话时再滚动到底部（等待期间可能已切换到其它对话）
-          if (chatStore.activeConversationId === conversationId) {
-            emitScrollBottomFinalize()
-          }
-        } else {
-          // 用户已切走：标记需刷新，等切回时拉取，避免显示占位消息
-          targetState.needRefreshAfterStream = true
-        }
+      // 等待 DOM 更新后再补一次底部跟随（等待期间可能已切换到其它对话，切走则不滚动）
+      await nextTick()
+      if (chatStore.activeConversationId === conversationId) {
+        emitScrollBottom()
       }
     }
 
@@ -129,28 +126,29 @@ export function useChatStream() {
         const parsed = parseStreamEvent(rawEvent)
         const lastMessage = getLastAssistantMessage()
         if (!lastMessage) continue
-        // 思考内容事件：追加到推理内容
+        // 思考内容事件：追加到推理内容，首个 token 到达即关闭加载动画
         if (parsed.type === 'thinking') {
           lastMessage.reasoningContent += parsed.content
+          lastMessage.loading = false
         } else if (parsed.type === 'text') {
-          // 正文内容事件：追加到正文，正文首字到达即思考完成
+          // 正文内容事件：追加到正文，正文首字到达即思考完成、关闭加载动画
           lastMessage.thinking = false
           lastMessage.content += parsed.content
+          lastMessage.loading = false
+        } else if (parsed.type === 'update') {
+          // 消息更新事件：就地补齐占位消息的真实 ID 与创建时间（不改动已渲染内容）
+          // 按 role 区分 user/assistant，用户消息在流开始即到达，助手消息在流末尾到达，此处统一处理
+          // 注意：该事件不是内容 token，不可关闭加载动画，否则 t0 用户消息落库即吞掉动画
+          applyMessageUpdate(state.messageList, parsed.update)
         } else if (parsed.type === 'error') {
-          // 错误事件：弹出错误提示并结束本次流（迭代器 finally 会主动断开连接）
+          // 错误事件：弹出错误提示，继续消费后续事件（后端保证 error 后仍推送 meta / done）
           ElMessage.error(parsed.content)
-          await finalizeStream({ aborted: false })
-          return
         } else if (parsed.type === 'done') {
           // 流结束事件：done 为终止事件，主动结束消费，无需等待服务端关闭连接
           break
         } else {
           // ignore：未知事件直接跳过，不抛异常，避免流静默中断
           continue
-        }
-        // 首个 token 到达即关闭加载动画
-        if (lastMessage.loading) {
-          lastMessage.loading = false
         }
         // 仅当本流仍属于当前激活会话时才滚动到底部，
         // 避免切换会话后旧会话的流继续通过事件总线驱动 Main 滚动（节流 20ms）
@@ -163,7 +161,7 @@ export function useChatStream() {
         }
       }
       // 事件流消费完毕（done 事件或服务端关闭连接），自然完成收尾
-      await finalizeStream({ aborted: false })
+      await finalizeStream()
     } catch (error) {
       // 用户主动中止：静默退出，收尾由 store.stopStream 负责（消息保留已流出内容）
       if (state.conversationInAbortController?.signal.aborted) {
@@ -175,15 +173,17 @@ export function useChatStream() {
       if (lastMessage) {
         lastMessage.streamFinal = true
         lastMessage.thinking = false
+        lastMessage.loading = false
       }
       const targetState = chatStore.conversationStates[conversationId]
       if (targetState) {
         targetState.conversationInProgress = false
       }
       // 流提前结束但已流出部分内容：markstream 最终渲染仍可能异步增高内容，
-      // 若用户当前仍在该对话且跟随底部，补一次稳健滚动，避免滚动条停在中间
+      // 若用户当前仍在该对话，补一次底部跟随，避免滚动条停在中间
       if (chatStore.activeConversationId === conversationId) {
-        emitScrollBottomFinalize()
+        await nextTick()
+        emitScrollBottom()
       }
     }
   }

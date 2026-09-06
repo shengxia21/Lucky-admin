@@ -1,5 +1,5 @@
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
-import { buildMessageListWithFallback } from '@/views/ai/chat/utils/messageFactory'
+import { buildMessageListWithFallback, isPlaceholderMessage } from '@/views/ai/chat/utils/messageFactory'
 
 /**
  * 缓存的对话状态数量上限
@@ -13,7 +13,7 @@ const useChatStore = defineStore('chat', {
     activeConversation: null,
 
     // 每个对话的独立状态缓存，key 为 conversationId
-    // 结构：{ messageList, messageListLoading, conversationInProgress, conversationInAbortController, prompt, uploadFiles, needRefreshAfterStream }
+    // 结构：{ messageList, messageListLoading, conversationInProgress, conversationInAbortController, prompt, uploadFiles }
     conversationStates: {},
 
     // 对话访问顺序（LRU）：最旧在前，最新在后，用于淘汰策略
@@ -102,9 +102,7 @@ const useChatStore = defineStore('chat', {
         conversationInProgress: false,
         conversationInAbortController: null,
         prompt: '',
-        uploadFiles: [],
-        // 流式自然完成后若用户已切走，标记为 true，等切回时重新拉取真实数据
-        needRefreshAfterStream: false
+        uploadFiles: []
       }
       this.conversationStateOrder.push(key)
       return this.conversationStates[key]
@@ -141,7 +139,7 @@ const useChatStore = defineStore('chat', {
     /**
      * 仅取消选中当前对话（展示欢迎页），保留对话缓存与进行中的流
      * 用于"开启新对话"等场景：流式期间切走时，流继续在后台执行，
-     * 自然完成后由 finalizeStream 标记 needRefreshAfterStream，等切回时拉取真实数据
+     * 流结束时由 meta 事件就地补齐缓存中的占位消息，切回后直接展示真实数据
      */
     deactivateActiveConversation() {
       this.activeConversation = null
@@ -203,7 +201,7 @@ const useChatStore = defineStore('chat', {
 
     /**
      * 获取指定（或当前）对话的消息列表并写入缓存
-     * 流式传输自然完成后调用，用真实数据替换占位消息，并清除"需刷新"标记
+     * 用于首次加载对话 / 切换对话 / 网络异常兜底刷新等场景
      * @param {number|string} [id] 对话 ID；缺省时使用当前选中对话
      */
     async getMessageList(id) {
@@ -215,8 +213,6 @@ const useChatStore = defineStore('chat', {
       try {
         const response = await getMyChatMessageListByConversationId(key)
         state.messageList = response.data
-        // 清除"流式完成后需刷新"标记
-        state.needRefreshAfterStream = false
       } finally {
         state.messageListLoading = false
       }
@@ -238,6 +234,11 @@ const useChatStore = defineStore('chat', {
       if (lastMessage && lastMessage.type === 'assistant') {
         lastMessage.streamFinal = true
         lastMessage.thinking = false
+        lastMessage.loading = false
+        // 首字未到达即被中止：移除完全空的 assistant 占位消息，避免残留空气泡
+        if (isPlaceholderMessage(lastMessage) && !lastMessage.content && !lastMessage.reasoningContent) {
+          state.messageList.splice(state.messageList.length - 1, 1)
+        }
       }
     }
   }

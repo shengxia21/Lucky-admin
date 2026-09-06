@@ -162,9 +162,9 @@ const handleConversationClick = async (id) => {
   // 更新选中的对话
   chatStore.setActiveConversation(conversation)
 
-  // 无缓存 或 流式完成后未刷新（用户切走期间流结束）→ 从 API 加载真实数据
+  // 无缓存时从 API 加载消息（流式期间切走的对话，其占位消息已由 meta 事件就地补齐缓存，无需重新加载）
   const state = chatStore.conversationStates[id]
-  if (!state || state.needRefreshAfterStream) {
+  if (!state) {
     await chatStore.getMessageList()
   }
 
@@ -207,7 +207,7 @@ const createConversation = async () => {
   }
   // 仅取消选中当前对话以展示欢迎页（实际对话在首次发送消息时按需创建）
   // 保留原对话缓存与进行中的流：流式期间切走时流继续在后台执行，
-  // 自然完成后由 finalizeStream 标记 needRefreshAfterStream，等切回时拉取真实数据
+  // 流结束时由 meta 事件就地补齐缓存中的占位消息，切回后直接展示真实数据
   chatStore.deactivateActiveConversation()
 }
 
