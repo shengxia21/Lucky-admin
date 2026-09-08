@@ -109,7 +109,7 @@
             :active-value="YesNo.YES"
             :inactive-value="YesNo.NO"
             @change="handleUpdatePublicStatusChange(scope.row)"
-            :disabled="scope.row.generateStatus !== AiImageGenerateStatus.SUCCESS"
+            :disabled="scope.row.generateStatus !== GenerateStatus.SUCCESS"
             v-hasPermission="['ai:image:edit']"
           />
         </template>
@@ -151,7 +151,7 @@
 import { listImage, updateImage, delImage } from "@/api/ai/console/image"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 import { YesNo } from '@/enums/system'
-import { AiImageGenerateStatus } from '@/enums/ai'
+import { GenerateStatus } from '@/enums/ai'
 
 const { proxy } = getCurrentInstance()
 const { ai_image_generate_status, ai_provider, sys_yes_no } = useDict('ai_image_generate_status', 'ai_provider', 'sys_yes_no')

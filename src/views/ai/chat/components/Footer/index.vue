@@ -78,7 +78,7 @@ import useChatStore from '@/store/modules/chat'
 import { useChatStream } from '../../composables/useChatStream'
 import cache from '@/plugins/cache'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
-import { AiModelType } from '@/enums/ai'
+import { ModelType } from '@/enums/ai'
 import { YesNo } from '@/enums/system'
 import { MagicStick, Search } from '@element-plus/icons-vue'
 import { addMyChatConversation } from '@/api/ai/chat/conversation'
@@ -254,7 +254,7 @@ const handleStop = () => {
 
 // 拉取聊天模型下拉列表
 onMounted(async () => {
-  const { data: modelList } = await getModelOptionSelect(AiModelType.CHAT)
+  const { data: modelList } = await getModelOptionSelect(ModelType.CHAT)
   modelOption.value = modelList
 })
 </script>

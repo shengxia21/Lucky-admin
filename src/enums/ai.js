@@ -1,7 +1,7 @@
 /**
- * AI 模型类型枚举
+ * 模型类型枚举
  */
-export const AiModelType = {
+export const ModelType = {
   CHAT: '1', // 聊天
   IMAGE: '2', // 图像
   VOICE: '3', // 音频
@@ -11,9 +11,9 @@ export const AiModelType = {
 }
 
 /**
- * AI 图片生成状态枚举
+ * 图片生成状态枚举
  */
-export const AiImageGenerateStatus = {
+export const GenerateStatus = {
   IN_PROGRESS: '1', // 进行中
   SUCCESS: '2', // 已完成
   FAIL: '3' // 已失败

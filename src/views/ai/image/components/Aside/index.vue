@@ -80,7 +80,7 @@
 
 <script setup>
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
-import { AiModelType, modelSize } from '@/enums/ai'
+import { ModelType, modelSize } from '@/enums/ai'
 import { generateImage } from '@/api/ai/image'
 
 const { proxy } = getCurrentInstance()
@@ -157,7 +157,7 @@ const handleGenerateImage = async () => {
 /** 组件挂载的时候 */
 onMounted(async() => {
   // 获取模型列表
-  const response = await getModelOptionSelect(AiModelType.IMAGE)
+  const response = await getModelOptionSelect(ModelType.IMAGE)
   modelOption.value = response.data
 })
 </script>

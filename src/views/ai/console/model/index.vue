@@ -150,12 +150,12 @@
         <el-form-item label="模型标识" prop="model">
           <el-input v-model="form.model" placeholder="请输入模型标识" />
         </el-form-item>
-        <el-form-item v-if="form.type === AiModelType.CHAT" label="支持联网搜索" prop="enableSearch">
+        <el-form-item v-if="form.type === ModelType.CHAT" label="支持联网搜索" prop="enableSearch">
           <el-radio-group v-model="form.enableSearch">
             <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="form.type === AiModelType.CHAT" label="支持多模态" prop="enableMultimodal">
+        <el-form-item v-if="form.type === ModelType.CHAT" label="支持多模态" prop="enableMultimodal">
           <el-radio-group v-model="form.enableMultimodal">
             <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
           </el-radio-group>
@@ -197,7 +197,7 @@
 import { listModel, getModel, delModel, addModel, updateModel } from "@/api/ai/console/model"
 import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
 import { DataStatus, YesNo } from '@/enums/system'
-import { AiModelType } from '@/enums/ai'
+import { ModelType } from '@/enums/ai'
 
 const { proxy } = getCurrentInstance()
 const { ai_model_type, ai_provider, sys_normal_disable, sys_yes_no } = useDict('ai_model_type', 'ai_provider', 'sys_normal_disable', 'sys_yes_no')
