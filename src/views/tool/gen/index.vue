@@ -126,8 +126,10 @@
           :name="key.substring(key.lastIndexOf('/')+1,key.indexOf('.vm'))"
           :key="value"
         >
-          <el-link underline="never" icon="DocumentCopy" v-copyText="value" v-copyText:callback="copyTextSuccess" style="float:right">&nbsp;复制</el-link>
-          <pre><code class="hljs" v-html="highlightedCode(value, key)"></code></pre>
+          <div class="preview-container">
+            <el-link class="preview-copy" underline="never" icon="DocumentCopy" v-copyText="value" v-copyText:callback="copyTextSuccess">&nbsp;复制</el-link>
+            <div class="preview-code" v-html="highlightedCodeMap[key]"></div>
+          </div>
         </el-tab-pane>
       </el-tabs>
     </el-dialog>
@@ -138,22 +140,8 @@
 <script setup name="Gen">
 import { listTable, previewTable, delTable, genCode, syncDb } from "@/api/tool/gen"
 import importTable from "./importTable"
-import hljs from "highlight.js/lib/core"
-import "highlight.js/styles/github.css"
-import java from 'highlight.js/lib/languages/java'
-import xml from 'highlight.js/lib/languages/xml'
-import html from 'highlight.js/lib/languages/xml'
-import vue from 'highlight.js/lib/languages/xml'
-import javascript from 'highlight.js/lib/languages/javascript'
-import typescript from 'highlight.js/lib/languages/typescript'
-import sql from 'highlight.js/lib/languages/sql'
-hljs.registerLanguage("java", java)
-hljs.registerLanguage("xml", xml)
-hljs.registerLanguage("html", html)
-hljs.registerLanguage("vue", vue)
-hljs.registerLanguage("javascript", javascript)
-hljs.registerLanguage("typescript", typescript)
-hljs.registerLanguage("sql", sql)
+import { codeToHtml } from 'shiki'
+import { useDark } from '@vueuse/core'
 
 const route = useRoute()
 const { proxy } = getCurrentInstance()
@@ -189,6 +177,12 @@ const data = reactive({
 
 const { queryParams, preview } = toRefs(data)
 
+// 是否暗黑模式（自动跟随 html 上的 .dark 类）
+const isDark = useDark()
+
+// 高亮后的代码 HTML 缓存（key 为模板文件路径）
+const highlightedCodeMap = reactive({})
+
 onActivated(() => {
   const time = route.query.t
   if (time != null && time != uniqueId.value) {
@@ -197,6 +191,13 @@ onActivated(() => {
     dateRange.value = []
     proxy.resetForm("queryForm")
     getList()
+  }
+})
+
+// 暗黑模式切换时重新高亮预览代码
+watch(isDark, () => {
+  if (preview.value.open) {
+    highlightAllCode()
   }
 })
 
@@ -262,15 +263,33 @@ function handlePreview(row) {
     preview.value.data = response.data
     preview.value.open = true
     preview.value.activeName = "domain.java"
+    highlightAllCode()
   })
 }
 
-/** 高亮显示 */
-function highlightedCode(code, key) {
+/** 解析模板文件对应的代码语言 */
+function resolveLanguage(key) {
   const vmName = key.substring(key.lastIndexOf("/") + 1, key.indexOf(".vm"))
-  var language = vmName.substring(vmName.indexOf(".") + 1, vmName.length)
-  const result = hljs.highlight(code || "", { language: language, ignoreIllegals: true })
-  return result.value || '&nbsp;'
+  return vmName.substring(vmName.indexOf(".") + 1, vmName.length)
+}
+
+/** 高亮单段代码 */
+async function highlightCode(key, code) {
+  const theme = isDark.value ? 'github-dark' : 'github-light'
+  try {
+    return await codeToHtml(code || "", { lang: resolveLanguage(key), theme })
+  } catch {
+    // 未收录的语言回退为纯文本展示
+    return await codeToHtml(code || "", { lang: 'text', theme })
+  }
+}
+
+/** 异步高亮预览弹窗中的全部代码 */
+function highlightAllCode() {
+  const tasks = Object.entries(preview.value.data).map(([key, code]) =>
+    highlightCode(key, code).then(html => { highlightedCodeMap[key] = html })
+  )
+  return Promise.all(tasks)
 }
 
 /** 复制代码成功 */
@@ -314,3 +333,27 @@ function handleDelete(row) {
 
 getList()
 </script>
+
+<style lang="scss" scoped>
+/* 代码预览容器：相对定位，供复制按钮在容器内绝对定位 */
+.preview-container {
+  position: relative;
+
+  /* 复制按钮：位于代码容器右上角 */
+  .preview-copy {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    z-index: 1;
+  }
+
+  /* 代码预览内容：增加内边距，文本过长时自动换行 */
+  .preview-code {
+    :deep(pre) {
+      padding: 16px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  }
+}
+</style>
