@@ -8,7 +8,8 @@
     - html-policy="escape": HTML 安全策略，escape 表示转义 HTML 标签，防止 XSS 攻击
     - smooth-streaming="auto": 平滑流式渲染效果，auto 表示自动启用平滑的字符级动画过渡
     - :fade: 是否启用淡入效果，流式期间启用新节点淡入动画，final 后关闭避免重挂载时整段内容重播淡入动画
-    - code-renderer="shiki": 代码高亮渲染器，使用 shiki 提供语法高亮，支持更多语言和主题
+    - code-renderer="shiki": 代码高亮渲染器，经由 stream-diffs 运行时使用 shiki 提供语法高亮
+    - code-block-light-theme / code-block-dark-theme: 亮/暗模式各自使用的 shiki 主题，is-dark 切换时自动重渲染
   -->
   <MarkdownRender
     mode="chat"
@@ -19,6 +20,8 @@
     smooth-streaming="auto"
     :fade="!final"
     code-renderer="shiki"
+    code-block-light-theme="github-light"
+    code-block-dark-theme="github-dark"
   />
 </template>
 
