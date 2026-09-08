@@ -65,8 +65,8 @@
 </template>
 
 <script setup>
-import { getCodeImg } from "@/api/authentication/login"
-import { getRegisterEnabled } from "@/api/authentication/register"
+import { getCodeImg } from "@/api/auth/login"
+import { getRegisterEnabled } from "@/api/auth/register"
 import Cookies from "js-cookie"
 import { encrypt, decrypt } from "@/utils/jsencrypt"
 import useUserStore from '@/store/modules/user'

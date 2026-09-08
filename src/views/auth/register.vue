@@ -77,8 +77,8 @@
 
 <script setup>
 import { ElMessageBox } from "element-plus"
-import { getCodeImg } from "@/api/authentication/login"
-import { register } from "@/api/authentication/register"
+import { getCodeImg } from "@/api/auth/login"
+import { register } from "@/api/auth/register"
 import defaultSettings from '@/config/settings'
 import { usePasswordRule } from "@/utils/passwordRule"
 

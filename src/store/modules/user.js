@@ -1,7 +1,7 @@
 import router from '@/router'
 import cache from '@/plugins/cache'
 import { ElMessageBox, } from 'element-plus'
-import { login, logout, getInfo } from '@/api/authentication/login'
+import { login, logout, getInfo } from '@/api/auth/login'
 import { getToken, setToken, removeToken } from '@/utils/auth'
 import { isHttp, isEmpty } from "@/utils/validate"
 import useLockStore from '@/store/modules/lock'

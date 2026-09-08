@@ -39,12 +39,12 @@ export const constantRoutes = [
   },
   {
     path: '/login',
-    component: () => import('@/views/authentication/login'),
+    component: () => import('@/views/auth/login'),
     hidden: true
   },
   {
     path: '/register',
-    component: () => import('@/views/authentication/register'),
+    component: () => import('@/views/auth/register'),
     hidden: true
   },
   {
