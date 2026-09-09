@@ -62,7 +62,7 @@
 </template>
 
 <script setup name="Index">
-const version = ref('1.0.0-alpha.1')
+const version = ref('1.0.0-alpha.2')
 
 function goTarget(url) {
   window.open(url, '__blank')
