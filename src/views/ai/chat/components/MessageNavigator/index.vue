@@ -1,24 +1,3 @@
-<!--
-  消息导航器组件（MessageNavigator）
-
-  功能说明：
-  - 位于消息列表右侧靠近滚动条处、垂直居中，为每条用户消息显示一个短横导航标记
-  - 用户消息数大于 1 时才展示
-  - 高亮规则（两级判定）：优先锚定位于视口顶部容差区间内的用户消息（点击跳转后必命中）；
-    无顶部锚定时取最后一条完整进入可视区域的消息，对应短横与消息内容高亮为蓝色
-  - 短横默认最多显示 maxVisible 个（超出时折叠展示当前活跃位置附近的窗口），
-    鼠标悬浮组件时展开全部短横（超出可见高度时支持滚动），并自动定位到活跃项
-  - 悬浮时短横左侧显示用户消息内容（超长省略号截断）：
-    * 内容颜色：默认灰色，滚动位置命中时蓝色，悬浮该条内容时黑色，短横颜色同步
-  - 悬浮过长消息内容 1 秒后，通过 tooltip 展示完整用户消息内容
-  - 点击某条内容后直接滚动至对应用户消息，并使其位于可视区域顶部
-
-  Props：
-  - scrollContainer {Ref<HTMLElement|null>} 消息列表滚动容器 ref（由 Main 传入）
-  - beforeJump {Function|null} 跳转前置回调（由 Main 传入 useChatScroll 的 releaseBottomLock，
-    用于解除底部自动滚动锁定，避免跳转后又被稳定检测循环拉回底部）
-  - maxVisible {number} 短横最多显示数量，默认 6（可配置）
--->
 <template>
   <transition name="el-fade-in">
     <div
@@ -57,11 +36,6 @@ const props = defineProps({
   // 消息列表滚动容器 ref（由 Main 传入，用于测量消息位置与执行跳转滚动）
   scrollContainer: {
     type: Object,
-    default: null
-  },
-  // 跳转前置回调：解除底部自动滚动锁定，避免跳转后被稳定检测循环拉回底部
-  beforeJump: {
-    type: Function,
     default: null
   },
   // 短横最多显示数量：超出时折叠展示活跃位置附近的窗口，悬浮展开全部
@@ -181,9 +155,9 @@ const handleScroll = () => {
 }
 
 /**
- * 点击跳转：先解除底部自动滚动锁定（否则稳定检测循环/ResizeObserver 会把滚动条
- * 拉回底部，导致跳转失效与内容闪烁），再直接滚动至对应用户消息使其位于可视区域顶部，
- * 并立即基于新位置更新活跃项（不等异步滚动事件，避免高亮滞后或误判）
+ * 点击跳转：滚动至对应用户消息使其位于可视区域顶部，
+ * 并立即基于新位置更新活跃项（不等异步滚动事件，避免高亮滞后或误判）。
+ * 跳转后滚动位置偏离底部，自动跟随随之暂停，不会被拉回底部
  */
 const handleJump = (entry) => {
   const container = props.scrollContainer
@@ -191,7 +165,6 @@ const handleJump = (entry) => {
   const wrapper = container.querySelectorAll('.chat-main-message')[entry.index]
   const node = wrapper?.querySelector('.chat-message--user') || wrapper
   if (!node) return
-  props.beforeJump?.()
   const top = node.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
   container.scrollTop = Math.max(0, top - JUMP_TOP_GAP)
   updateActive()

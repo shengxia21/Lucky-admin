@@ -7,165 +7,78 @@ import { useChatScrollBus } from './useChatScrollBus'
  * store / Aside / Header 的滚动指令。
  *
  * 说明：
- * - 流式期间的高频滚动节流（20ms）已在 useChatStream 中对 emitScrollBottom 完成，
- *   且仅当本流属于当前激活会话时才触发，切换会话后旧会话流不会驱动滚动，
- *   此处 scrollToBottom 不再重复节流，避免双重节流导致延迟
- * - isAboveBottom 表示"用户是否上滑偏离底部"，用于控制自动滚动与"回到底部"按钮显示
- * - 消息内容可能异步渲染增高（代码高亮/图表/图片等），若只滚动一次位置可能停在中间。为此：
- *   a) 强制锁定底部（forceToBottom）：发送消息/切换对话时锁定，滚动到(接近)底部时重新锁定；
- *      仅当用户滚轮/触摸上滑时才解除锁定，避免流式内容增高瞬间的延迟 scroll 事件被误判为上滑
- *   b) 稳定检测循环 + ResizeObserver：内容增高时持续补滚到底部，直至高度稳定且已到底部，
- *      确保流式渲染完成后滚动条始终位于底部
- * - 流式结束时占位消息由 meta 事件就地补齐（消息对象引用不变、DOM 不重建），
- *   不存在"真实数据替换占位消息"导致的高度塌缩与跳动，上述通用跟随机制即可覆盖收尾场景
+ * - isAboveBottom 表示"是否偏离底部"，用于控制自动跟随与"回到底部"按钮显示；
+ *   用户上滑后暂停跟随，滚回底部后自动恢复
+ * - 流式内容为实时增量渲染（占位消息由 update-message 事件就地补齐 id，
+ *   消息对象引用不变、DOM 不重建），不存在流末尾整段重渲染导致的高度突跳，
+ *   因此无需底部锁定与稳定检测循环：内容增高（流式输出 / 代码高亮 / Mermaid / 图片等
+ *   异步渲染）统一由 ResizeObserver 监听，位于底部时直接跳转跟随
+ * - 所有滚动到底部均为无动画直接跳转，不做平滑滚动
  *
  * @param {import('vue').Ref<HTMLElement|null>} containerRef 滚动容器 ref
  * @param {import('vue').Ref<HTMLElement|null>} contentRef 消息内容容器 ref（用于监听渲染高度变化）
  */
 export function useChatScroll(containerRef, contentRef) {
-  // 是否偏离底部（用户上滑时为 true，此时暂停自动滚动并显示"回到底部"按钮）
+  // 是否偏离底部（用户上滑时为 true，此时暂停自动跟随并显示"回到底部"按钮）
   const isAboveBottom = ref(false)
-  // 是否锁定底部：强制滚动后内容异步增高期间持续回到底部，仅用户主动上滑解除
-  const forceToBottom = ref(false)
   const { onScrollBottom, offScrollBottom } = useChatScrollBus()
 
-  // 高度稳定后再保持补滚的静默时长：流结束后 markstream 会做一次最终全量渲染
-  //（代码高亮 / Mermaid / KaTeX 等异步完成），若循环过早退出，滚动条会停在旧位置出现跳动
-  const SETTLE_QUIET_MS = 200
-
-  // 稳定检测循环状态（rAF 驱动，内容增高时持续补滚，稳定后自动结束）
-  let settleRafId = null
-  let settleLastHeight = -1
-  // 高度安静（不再变化）的截止时间戳：到达前持续补滚到底部，覆盖延迟的异步渲染
-  let settleQuietUntil = 0
-
-  /** 结束稳定检测循环 */
-  const stopSettleLoop = () => {
-    if (settleRafId) {
-      cancelAnimationFrame(settleRafId)
-      settleRafId = null
-    }
-  }
-
-  /**
-   * 稳定检测循环
-   * 在锁定底部期间，每帧检查滚动位置：内容因异步渲染增高时持续补滚到底部；
-   * 内容高度停止变化达到静默时长且已到底部时结束；用户上滑（forceToBottom 变 false）时立即退出
-   */
-  const startSettleLoop = () => {
-    // 已在运行则直接复用，避免滚动事件互相触发造成循环反复重启
-    if (settleRafId) return
-    settleLastHeight = -1
-    settleQuietUntil = Date.now() + SETTLE_QUIET_MS
-    const tick = () => {
-      settleRafId = requestAnimationFrame(() => {
-        const el = containerRef.value
-        if (!el || !forceToBottom.value) {
-          settleRafId = null
-          return
-        }
-        const { scrollHeight, offsetHeight, scrollTop } = el
-        const atBottom = scrollTop + offsetHeight >= scrollHeight - 1
-        const heightChanged = scrollHeight !== settleLastHeight
-        if (heightChanged) {
-          settleLastHeight = scrollHeight
-          // 高度仍在变化：延长静默截止时间，持续补滚到底部
-          settleQuietUntil = Date.now() + SETTLE_QUIET_MS
-        }
-        if (!atBottom) {
-          el.scrollTop = scrollHeight - offsetHeight
-        }
-        // 高度稳定且静默期已过且已到底部，结束循环
-        if (!heightChanged && Date.now() >= settleQuietUntil && atBottom) {
-          settleRafId = null
-          return
-        }
-        tick()
-      })
-    }
-    tick()
-  }
-
-  /**
-   * 滚动到底部（无动画，立即跳转）
-   * @param {boolean} isIgnore true 时强制滚动，忽略"用户已上滑"的判断
-   */
-  const scrollToBottom = async (isIgnore = false) => {
-    await nextTick()
+  /** 直接跳转到滚动容器底部（无动画） */
+  const jumpToBottom = () => {
     const el = containerRef.value
     if (!el) return
-    // 强制滚动（切换对话/发送消息）或用户当前位于底部时，滚动到底部并锁定底部：
-    // 内容异步增高期间（流式输出 / 最终渲染）由锁定与稳定检测循环持续跟随底部
+    el.scrollTop = el.scrollHeight - el.offsetHeight
+  }
+
+  /**
+   * 滚动到底部（无动画，直接跳转）
+   * @param {boolean} isIgnore true 时强制滚动，忽略"用户已上滑"的判断（发送消息、切换对话等场景）
+   */
+  const scrollToBottom = async (isIgnore = false) => {
+    // 等待 DOM 更新后再读取实际高度（如发送消息后占位消息刚入列）
+    await nextTick()
+    if (!containerRef.value) return
     if (isIgnore || !isAboveBottom.value) {
-      forceToBottom.value = true
-      el.scrollTop = el.scrollHeight - el.offsetHeight
-    }
-    // 锁定底部时启动稳定检测循环
-    if (forceToBottom.value) {
-      startSettleLoop()
+      jumpToBottom()
     }
   }
 
-  /** 监听滚动：判断是否偏离底部（用于显示"回到底部"按钮）；已锁定底部且仍在底部时维持锁定 */
+  /** 监听滚动：实时判断是否偏离底部（容差 5px，避免亚像素抖动误判） */
   const handleScroll = () => {
     const el = containerRef.value
     if (!el) return
     const { scrollTop, scrollHeight, offsetHeight } = el
-    const above = scrollTop + offsetHeight < scrollHeight - 5
-    isAboveBottom.value = above
-    // 仅在"已锁定底部（forceToBottom 为 true）"且仍位于（接近）底部时才维持锁定并继续稳定检测：
-    // 用户滚轮/触摸上滑触发 releaseBottomLock 已把 forceToBottom 置为 false，
-    // 此时即使滚动位置仍处于底部附近也不重新锁定，否则稳定检测循环会把滚动条拉回底部，
-    // 导致"需多次向上滚动才能脱离底部"以及"滚动到顶部按钮不生效"的问题
-    if (!above && forceToBottom.value) {
-      startSettleLoop()
-    }
+    isAboveBottom.value = scrollTop + offsetHeight < scrollHeight - 5
   }
 
-  /** 用户主动上滑（滚轮向上/触摸下滑）：解除底部锁定，停止自动补滚 */
-  const releaseBottomLock = () => {
-    forceToBottom.value = false
-  }
-
-  // 订阅事件总线（来自 store / Aside 的滚动指令）
+  // 订阅事件总线（来自 store / Aside / Header 的滚动指令）
   onScrollBottom(({ isIgnore }) => scrollToBottom(isIgnore))
 
-  // 内容尺寸变化监听：异步渲染使内容增高时，若在底部或锁定底部则自动补齐滚动
+  // 内容尺寸变化监听：流式输出或异步渲染（代码高亮 / Mermaid / 图片等）使内容增高时，
+  // 若用户位于底部则直接跳转跟随；已偏离底部则不干扰阅读
   let resizeObserver = null
   const initResizeObserver = () => {
     const contentEl = contentRef.value
     if (!contentEl || resizeObserver) return
     resizeObserver = new ResizeObserver(() => {
-      const el = containerRef.value
-      if (!el) return
-      if (forceToBottom.value || !isAboveBottom.value) {
-        el.scrollTop = el.scrollHeight - el.offsetHeight
-        if (forceToBottom.value) {
-          startSettleLoop()
-        }
+      if (!isAboveBottom.value) {
+        jumpToBottom()
       }
     })
     resizeObserver.observe(contentEl)
   }
 
   onMounted(() => {
-    const el = containerRef.value
-    el?.addEventListener('scroll', handleScroll)
-    // 用户滚轮/触摸上滑视为主动阅读，解除底部锁定（解除后由 handleScroll 按实际位置决定是否重新锁定）
-    el?.addEventListener('wheel', releaseBottomLock, { passive: true })
-    el?.addEventListener('touchmove', releaseBottomLock, { passive: true })
+    containerRef.value?.addEventListener('scroll', handleScroll, { passive: true })
     initResizeObserver()
   })
 
   onUnmounted(() => {
-    const el = containerRef.value
-    el?.removeEventListener('scroll', handleScroll)
-    el?.removeEventListener('wheel', releaseBottomLock)
-    el?.removeEventListener('touchmove', releaseBottomLock)
+    containerRef.value?.removeEventListener('scroll', handleScroll)
     resizeObserver?.disconnect()
-    stopSettleLoop()
+    resizeObserver = null
     offScrollBottom(scrollToBottom)
   })
 
-  return { isAboveBottom, scrollToBottom, handleScroll, releaseBottomLock }
+  return { isAboveBottom, scrollToBottom }
 }

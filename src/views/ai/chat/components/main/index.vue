@@ -17,8 +17,8 @@
           <el-button :icon="ArrowDownBold" circle />
         </div>
       </transition>
-      <!-- 消息导航器：用户消息数大于 1 时展示，短横定位当前消息位置，点击可跳转（跳转前解除底部自动滚动锁定） -->
-      <message-navigator :scroll-container="messageContainer" :before-jump="releaseBottomLock" :max-visible="6" />
+      <!-- 消息导航器：用户消息数大于 1 时展示，短横定位当前消息位置，点击可跳转 -->
+      <message-navigator :scroll-container="messageContainer" :max-visible="6" />
     </div>
   </el-main>
 </template>
@@ -37,14 +37,11 @@ const messageContainer = ref(null)
 const messageContent = ref(null)
 
 // 消息列表滚动：订阅事件总线，处理来自 store / Aside / Header 的滚动指令
-const { isAboveBottom, releaseBottomLock } = useChatScroll(messageContainer, messageContent)
+const { isAboveBottom, scrollToBottom } = useChatScroll(messageContainer, messageContent)
 
-/** 回到底部（平滑滚动，"回到底部"按钮专用） */
+/** 回到底部（"回到底部"按钮专用，直接跳转不做平滑滚动） */
 const handleGoBottom = () => {
-  const el = messageContainer.value
-  if (el) {
-    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  }
+  scrollToBottom(true)
 }
 </script>
 

@@ -98,6 +98,7 @@ import ConversationItem from './ConversationItem.vue'
 import SearchPanel from './SearchPanel.vue'
 import { groupByUpdateTime } from '../../composables/useConversationGroup.js'
 import { useChatScrollBus } from '../../composables/useChatScrollBus'
+import { useConversationUpdateBus } from '../../composables/useConversationUpdateBus'
 import { YesNo } from '@/enums/system'
 import useChatStore from '@/store/modules/chat'
 
@@ -105,6 +106,8 @@ const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 // 滚动事件总线：切换对话后触发 Main 滚动到底部
 const { emitScrollBottom } = useChatScrollBus()
+// 对话更新事件总线：流式期间 update-conversation 事件触发，更新时间后重新分组
+const { onConversationUpdate, offConversationUpdate } = useConversationUpdateBus()
 
 // 是否收起对话列表（true 收起，false 展开）
 const props = defineProps({
@@ -172,6 +175,16 @@ const handleConversationClick = async (id) => {
   await nextTick()
   // 滚动到底部（通过事件总线通知 Main）
   emitScrollBottom(true)
+}
+
+/** 应用对话更新事件：更新对应对话的更新时间并重新计算时间分组 */
+const applyConversationUpdate = ({ id, updateTime }) => {
+  // 按对话编号查找目标对话（编号统一为字符串，兼容前后端类型差异）
+  const conversation = conversationList.value.find((item) => String(item.id) === String(id))
+  if (!conversation || !updateTime) return
+  // 对话对象引用不变，仅更新时间后重新计算分组
+  conversation.updateTime = updateTime
+  conversationMap.value = groupByUpdateTime(conversationList.value)
 }
 
 /** 获取对话列表 */
@@ -295,8 +308,15 @@ const refreshConversationList = async (id) => {
 defineExpose({ openSearch, createConversation, getChatConversationList })
 
 onMounted(async () => {
+  // 订阅对话更新事件（流式期间更新对话时间后重新分组）
+  onConversationUpdate(applyConversationUpdate)
   // 获取对话列表
   await getChatConversationList()
+})
+
+onBeforeUnmount(() => {
+  // 取消订阅，避免组件销毁后仍处理对话更新
+  offConversationUpdate(applyConversationUpdate)
 })
 </script>
 

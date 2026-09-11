@@ -4,15 +4,6 @@ import { getToken } from '@/utils/auth'
 /**
  * 发送流式消息，返回 SSE 事件的异步迭代器
  *
- * TextDecoderStream + EventSourceParserStream 完成 SSE 文本协议解析
- * （分块缓冲、CRLF、多行 data 拼接、多字节字符跨块切断），逐个产出后端事件。
- *
- * 错误语义：
- * - HTTP 非 2xx 或响应非 text/event-stream → 迭代器抛出异常
- * - signal 中止（用户停止生成）→ 迭代器抛出 AbortError，调用方以 signal.aborted 区分
- * - 流自然结束 → 迭代器正常结束，不抛异常
- * - 消费方提前退出（break/return/抛错）→ 迭代器 finally 主动断开底层连接
- *
  * @param {Object} params 请求参数，字段与后端 /ai/chat/stream 接口一一对应
  * @param {AbortSignal} signal 中止信号
  * @yields {{ event?: string, data: string }} 解析后的 SSE 事件
