@@ -18,7 +18,7 @@
         </div>
       </transition>
       <!-- 消息导航器：用户消息数大于 1 时展示，短横定位当前消息位置，点击可跳转 -->
-      <message-navigator :scroll-container="messageContainer" :max-visible="6" />
+      <message-navigator :scroll-container="messageContainer" />
     </div>
   </el-main>
 </template>

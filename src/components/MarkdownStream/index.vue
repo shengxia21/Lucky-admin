@@ -25,14 +25,6 @@
   />
 </template>
 
-<script>
-// 普通 script 块：仅在组件模块首次加载时执行一次
-// 在此启用 markstream-vue 的 KaTeX 公式与 Mermaid 图表能力
-import { enableKatex, enableMermaid } from 'markstream-vue'
-enableKatex()
-enableMermaid()
-</script>
-
 <script setup>
 import MarkdownRender from 'markstream-vue'
 import { useDark } from '@vueuse/core'
