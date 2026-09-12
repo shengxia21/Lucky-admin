@@ -110,7 +110,7 @@ const { emitScrollBottom } = useChatScrollBus()
 const { onConversationUpdate, offConversationUpdate } = useConversationUpdateBus()
 
 // 是否收起对话列表（true 收起，false 展开）
-const props = defineProps({
+defineProps({
   collapsed: {
     type: Boolean,
     default: false
@@ -138,14 +138,10 @@ const handleCollapse = () => {
   emit('update:collapsed', true)
 }
 
-/** 搜索弹层选中对话：选中 + 展开侧边栏 */
+/** 搜索弹层选中对话 */
 const handleSearchSelect = async (id) => {
   // 选中对话（内部已处理 store 更新与消息加载）
   await handleConversationClick(id)
-  // 选中后展开侧边栏，方便用户查看列表位置
-  if (props.collapsed) {
-    emit('update:collapsed', false)
-  }
 }
 
 /** 编辑对话 */

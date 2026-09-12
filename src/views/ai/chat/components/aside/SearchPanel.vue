@@ -21,7 +21,7 @@
               <el-icon><Search /></el-icon>
             </template>
           </el-input>
-          <div class="chat-search-list">
+          <div v-if="hasKeyword" class="chat-search-list">
             <template v-if="filteredSearchList.length">
               <div
                 v-for="conversation in filteredSearchList"
@@ -46,7 +46,7 @@
  * 对话搜索弹层
  *
  * 通过 defineExpose 暴露 open() 供父组件触发；
- * 选中对话时通过 select 事件通知父组件，由父组件统一处理选中 + 列表展开。
+ * 选中对话时通过 select 事件通知父组件处理选中。
  */
 const props = defineProps({
   // 对话列表全集（用于搜索匹配）
@@ -67,12 +67,14 @@ const visible = ref(false)
 const searchKeyword = ref('')
 const searchInputRef = ref()
 const filteredSearchList = ref([])
+// 是否已输入关键字（未输入时不展示消息列表）
+const hasKeyword = computed(() => searchKeyword.value.trim().length > 0)
 
-/** 打开搜索弹层（同步最新列表 + 聚焦输入框） */
+/** 打开搜索弹层（清空关键字 + 聚焦输入框） */
 const open = () => {
   visible.value = true
-  // 立即基于内存中最新的对话列表同步搜索结果，避免残留已删除的对话
-  filteredSearchList.value = [...props.conversationList]
+  // 搜索结果
+  filteredSearchList.value = []
   nextTick(() => {
     searchInputRef.value?.focus?.()
   })
@@ -84,14 +86,14 @@ const close = () => {
   // 清空搜索关键字
   searchKeyword.value = ''
   // 重置过滤列表，避免下次打开时残留上次的搜索结果
-  filteredSearchList.value = [...props.conversationList]
+  filteredSearchList.value = []
 }
 
 /** 根据关键字过滤搜索列表（不区分大小写、按标题包含匹配） */
 const filterSearchList = () => {
   const keyword = searchKeyword.value.trim().toLowerCase()
   if (!keyword) {
-    filteredSearchList.value = [...props.conversationList]
+    filteredSearchList.value = []
   } else {
     filteredSearchList.value = props.conversationList.filter((item) => {
       return (item.title || '').toLowerCase().includes(keyword)
@@ -144,10 +146,10 @@ defineExpose({ open })
     display: flex;
     flex-direction: column;
     background-color: var(--el-bg-color);
-    border-radius: 16px;
+    border-radius: 15px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
     overflow: hidden;
-    padding: 16px 16px 8px;
+    padding: 12px 12px;
 
     .chat-search-input {
       flex-shrink: 0;
