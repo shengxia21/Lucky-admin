@@ -154,7 +154,7 @@ const stopPolling = () => {
 }
 
 const refreshWatchImages = async () => {
-  const imageIds = Object.keys(inProgressImageMap.value).map(Number)
+  const imageIds = Object.keys(inProgressImageMap.value)
   if (imageIds.length === 0) {
     stopPolling()
     return

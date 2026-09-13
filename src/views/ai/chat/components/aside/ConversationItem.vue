@@ -2,14 +2,18 @@
   <div
     class="chat-aside-item"
     :class="{ 'chat-aside-item--active': isActive, 'chat-aside-item--streaming': showStreamingIndicator }"
-    @click="$emit('select', conversation.id)"
+    @click="batchMode ? $emit('toggle', conversation.id) : $emit('select', conversation.id)"
   >
     <div class="chat-aside-item-info">
-      <img class="chat-aside-item-avatar" :src="avatarUrl" />
+      <!-- 批量管理模式：圆形选择框替代头像 -->
+      <span v-if="batchMode" class="chat-aside-item-checkbox" :class="{ 'is-checked': checked }">
+        <el-icon v-if="checked"><Check /></el-icon>
+      </span>
+      <img v-else class="chat-aside-item-avatar" :src="avatarUrl" />
       <span class="chat-aside-item-title">
         {{ conversation.title }}
       </span>
-      <div class="chat-aside-item-trigger">
+      <div v-if="!batchMode" class="chat-aside-item-trigger">
         <!-- 流式渲染中加载标识：覆盖操作按钮，hover 时隐藏露出原操作按钮 -->
         <div v-if="showStreamingIndicator" class="chat-aside-item-streaming" @click.stop>
           <el-icon class="is-loading"><Loading /></el-icon>
@@ -46,7 +50,8 @@ import { YesNo } from '@/enums/system'
 
 /**
  * 单条对话项：头像 + 标题 + 更多操作 dropdown
- * 通过 select / command 事件与父级通信，自身不持有业务逻辑。
+ * 批量管理模式下以圆形选择框替代头像，点击切换选中状态
+ * 通过 select / toggle / command 事件与父级通信，自身不持有业务逻辑。
  */
 const props = defineProps({
   conversation: {
@@ -61,10 +66,20 @@ const props = defineProps({
   inProgress: {
     type: Boolean,
     default: false
+  },
+  /** 是否处于批量管理模式 */
+  batchMode: {
+    type: Boolean,
+    default: false
+  },
+  /** 批量管理模式下是否已选中 */
+  checked: {
+    type: Boolean,
+    default: false
   }
 })
 
-defineEmits(['select', 'command'])
+defineEmits(['select', 'toggle', 'command'])
 
 // 处理头像 URL：有 avatar 则拼接 base API，否则使用默认头像
 const avatarUrl = computed(() => {
@@ -148,6 +163,32 @@ const showStreamingIndicator = computed(() => props.inProgress)
       height: 24px;
       border-radius: var(--el-border-radius-base);
       flex-shrink: 0;
+    }
+
+    // 批量管理模式圆形选择框
+    .chat-aside-item-checkbox {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      margin: 0 3px;
+      border: 1px solid var(--el-border-color);
+      border-radius: 50%;
+      background-color: var(--el-bg-color);
+      color: var(--el-color-white);
+      font-size: 12px;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+
+      &:hover {
+        border-color: var(--el-color-primary);
+      }
+
+      &.is-checked {
+        border-color: var(--el-color-primary);
+        background-color: var(--el-color-primary);
+      }
     }
 
     .chat-aside-item-title {

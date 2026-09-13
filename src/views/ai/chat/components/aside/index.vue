@@ -8,7 +8,7 @@
           <span class="chat-aside-header-name">Lucky-AI</span>
         </div>
         <div class="chat-aside-header-actions">
-          <el-tooltip content="搜索对话" placement="bottom">
+          <el-tooltip v-if="!batchMode" content="搜索对话" placement="bottom">
             <el-button class="chat-aside-icon-btn" circle @click="openSearch">
               <el-icon><Search /></el-icon>
             </el-button>
@@ -20,12 +20,22 @@
           </el-tooltip>
         </div>
       </div>
-      <!-- 第二行：开启新对话（圆角白色按钮） -->
+      <!-- 第二行：开启新对话（圆角白色按钮）/ 批量管理模式下展示选择状态 -->
       <div class="chat-aside-header-new">
-        <el-button class="chat-aside-new-btn" @click="createConversation">
+        <el-button v-if="!batchMode" class="chat-aside-new-btn" @click="createConversation">
           <el-icon><Plus /></el-icon>
           <span>开启新对话</span>
         </el-button>
+        <div v-else class="chat-aside-batch-header">
+          <span class="chat-aside-batch-title">
+            {{ selectedIds.length > 0 ? `已选择 ${selectedIds.length} 个对话` : '选择对话' }}
+          </span>
+          <el-tooltip content="退出批量管理" placement="bottom">
+            <el-button class="chat-aside-icon-btn chat-aside-batch-exit" circle @click="exitBatchMode">
+              <el-icon><Close /></el-icon>
+            </el-button>
+          </el-tooltip>
+        </div>
       </div>
     </div>
 
@@ -49,9 +59,12 @@
           v-for="conversation in conversationMap[conversationKey]"
           :key="conversation.id"
           :conversation="conversation"
-          :is-active="conversation.id == chatStore.activeConversationId"
+          :is-active="!batchMode && conversation.id == chatStore.activeConversationId"
           :in-progress="!!chatStore.conversationStates[conversation.id]?.conversationInProgress"
+          :batch-mode="batchMode"
+          :checked="selectedIds.includes(String(conversation.id))"
           @select="handleConversationClick"
+          @toggle="toggleSelectConversation"
           @command="handleItemCommand"
         />
       </template>
@@ -59,14 +72,28 @@
 
     <!-- 底部工具栏 -->
     <div class="chat-aside-toolbar" v-if="conversationList.length > 0">
-      <div class="chat-aside-toolbar-item" @click="handleRoleRepository">
-        <el-icon><User /></el-icon>
-        <el-text class="chat-aside-toolbar-text" size="small">角色仓库</el-text>
-      </div>
-      <div class="chat-aside-toolbar-item" @click="handleClearConversation">
-        <el-icon><Delete /></el-icon>
-        <el-text class="chat-aside-toolbar-text" size="small">清空未置顶对话</el-text>
-      </div>
+      <!-- 常规模式：角色仓库 + 批量管理入口 -->
+      <template v-if="!batchMode">
+        <div class="chat-aside-toolbar-item" @click="handleRoleRepository">
+          <el-icon><User /></el-icon>
+          <el-text class="chat-aside-toolbar-text" size="small">角色仓库</el-text>
+        </div>
+        <div class="chat-aside-toolbar-item" @click="enterBatchMode">
+          <el-icon><Finished /></el-icon>
+          <el-text class="chat-aside-toolbar-text" size="small">批量管理</el-text>
+        </div>
+      </template>
+      <!-- 批量管理模式：置顶/取消置顶 + 删除（未选择对话时禁用） -->
+      <template v-else>
+        <div class="chat-aside-toolbar-item" :class="{ 'is-disabled': selectedIds.length === 0 }" @click="handleBatchPin">
+          <el-icon><Top v-if="!allSelectedPinned" /><Bottom v-else /></el-icon>
+          <el-text class="chat-aside-toolbar-text" size="small">{{ batchPinText }}</el-text>
+        </div>
+        <div class="chat-aside-toolbar-item is-danger" :class="{ 'is-disabled': selectedIds.length === 0 }" @click="handleBatchDelete">
+          <el-icon><Delete /></el-icon>
+          <el-text class="chat-aside-toolbar-text" size="small">删除</el-text>
+        </div>
+      </template>
     </div>
 
     <!-- 角色仓库抽屉 -->
@@ -91,7 +118,7 @@
 <script setup>
 import { getMyChatConversationList, addMyChatConversation,
   updateMyChatConversation, deleteMyChatConversation,
-  deleteMyUnpinnedChatConversation } from '@/api/ai/chat/conversation'
+  updateMyChatConversationPinned } from '@/api/ai/chat/conversation'
 import RoleDrawer from '../Role/index.vue'
 import ConversationForm from './ConversationForm.vue'
 import ConversationItem from './ConversationItem.vue'
@@ -127,6 +154,23 @@ const loading = ref(false) // 加载中
 const roleDrawerRef = ref() // 角色仓库引用
 const conversationFormRef = ref() // 更新对话 Form 引用
 const searchPanelRef = ref() // 搜索弹层引用
+const batchMode = ref(false) // 是否处于批量管理模式
+const selectedIds = ref([]) // 批量管理模式下已选择的对话编号（统一转为字符串，兼容前后端类型差异）
+
+/** 已选择的对话列表 */
+const selectedConversations = computed(() => {
+  return conversationList.value.filter((item) => selectedIds.value.includes(String(item.id)))
+})
+
+/** 已选对话是否全部为置顶（仅包含置顶对话时按钮文案显示"取消置顶"） */
+const allSelectedPinned = computed(() => {
+  return selectedConversations.value.length > 0 && selectedConversations.value.every((item) => item.pinned === YesNo.YES)
+})
+
+/** 置顶按钮文案：选中仅包含置顶对话时为"取消置顶"，包含未置顶对话时始终为"置顶" */
+const batchPinText = computed(() => {
+  return allSelectedPinned.value ? '取消置顶' : '置顶'
+})
 
 /** 打开搜索弹层（委托给 SearchPanel 子组件） */
 const openSearch = () => {
@@ -220,11 +264,11 @@ const createConversation = async () => {
   chatStore.deactivateActiveConversation()
 }
 
-/** 删除聊天对话 */
+/** 删除聊天对话（走批量删除接口，单个编号以列表形式提交） */
 const deleteChatConversation = (conversation) => {
   // 删除的二次确认
   proxy.$modal.confirm(`是否确认删除对话 - ${conversation.title}?`).then(() => {
-    return deleteMyChatConversation(conversation.id)
+    return deleteMyChatConversation([conversation.id])
   }).then(async () => {
     proxy.$modal.msgSuccess('对话已删除')
     // 刷新列表
@@ -249,18 +293,57 @@ const handleRoleUse = async (role) => {
   await handleConversationClick(newId)
 }
 
-/** 清空对话 */
-const handleClearConversation = () => {
-  proxy.$modal.confirm('确认后对话会全部清空，置顶的对话除外。').then(() => {
-    return deleteMyUnpinnedChatConversation()
-  }).then(() => {
-    proxy.$modal.msgSuccess('操作成功!')
-    // 清除所有对话的缓存状态，中止进行中的流
-    chatStore.clearAllConversationStates()
-    // 清空当前选中的对话
-    chatStore.clearActiveConversation()
-    // 获取对话列表
-    getChatConversationList()
+/** 进入批量管理模式 */
+const enterBatchMode = () => {
+  batchMode.value = true
+  selectedIds.value = []
+}
+
+/** 退出批量管理模式 */
+const exitBatchMode = () => {
+  batchMode.value = false
+  selectedIds.value = []
+}
+
+/** 批量管理模式下切换对话选中状态 */
+const toggleSelectConversation = (id) => {
+  const key = String(id)
+  const index = selectedIds.value.indexOf(key)
+  if (index > -1) {
+    selectedIds.value.splice(index, 1)
+  } else {
+    selectedIds.value.push(key)
+  }
+}
+
+/** 批量置顶/取消置顶（未选择对话时禁用） */
+const handleBatchPin = async () => {
+  if (selectedIds.value.length === 0) return
+  // 仅包含置顶对话时执行取消置顶，包含未置顶对话时执行置顶
+  const pinned = allSelectedPinned.value ? YesNo.NO : YesNo.YES
+  await updateMyChatConversationPinned({ ids: selectedIds.value, pinned: pinned })
+  proxy.$modal.msgSuccess('操作成功!')
+  // 退出批量管理并刷新对话列表
+  exitBatchMode()
+  await getChatConversationList()
+}
+
+/** 批量删除（未选择对话时禁用） */
+const handleBatchDelete = () => {
+  if (selectedIds.value.length === 0) return
+  proxy.$modal.confirm(`是否确认删除已选择的 ${selectedIds.value.length} 个对话?`).then(async () => {
+    const ids = [...selectedIds.value]
+    await deleteMyChatConversation(ids)
+    proxy.$modal.msgSuccess('对话已删除')
+    // 逐一移除已删除对话的缓存状态（中止进行中的流）
+    ids.forEach((id) => chatStore.removeConversationState(id))
+    // 删除的对话包含当前选中的对话时，清空选中
+    if (ids.includes(String(chatStore.activeConversationId))) {
+      chatStore.setActiveConversation(null)
+    }
+    // 退出批量管理并刷新对话列表
+    exitBatchMode()
+    await getChatConversationList()
   }).catch(() => {})
 }
 
@@ -399,6 +482,34 @@ onBeforeUnmount(() => {
           color: var(--el-color-primary);
         }
       }
+
+      // 批量管理模式：选择状态 + 退出按钮
+      .chat-aside-batch-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 40px;
+        padding: 0 4px;
+
+        .chat-aside-batch-title {
+          font-size: 14px;
+          color: var(--el-text-color-primary);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .chat-aside-batch-exit {
+          border: 1px solid var(--el-border-color);
+          background-color: var(--el-bg-color);
+
+          &:hover {
+            color: var(--el-color-primary);
+            border-color: var(--el-color-primary);
+            background-color: var(--el-bg-color);
+          }
+        }
+      }
     }
   }
 
@@ -439,7 +550,8 @@ onBeforeUnmount(() => {
     justify-content: space-between;
     align-items: center;
     height: 36px;
-    padding: 0 20px;
+    // 左右内边距加大，使工具项向中间靠拢，避免文本贴边
+    padding: 0 36px;
     margin: 0 -10px;
     background-color: var(--chat-aside-toolbar-bg);
     box-shadow: var(--chat-aside-toolbar-shadow);
@@ -461,6 +573,22 @@ onBeforeUnmount(() => {
 
       .chat-aside-toolbar-text {
         margin-left: 4px;
+      }
+
+      // 删除操作：字体及图标红色显示
+      &.is-danger {
+        color: var(--el-color-danger);
+
+        .chat-aside-toolbar-text {
+          color: var(--el-color-danger);
+        }
+      }
+
+      // 未选择对话时禁用置顶/删除
+      &.is-disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        pointer-events: none;
       }
     }
   }

@@ -35,17 +35,18 @@ export function updateMyChatConversation(data) {
 }
 
 // 删除【我的】聊天对话
-export function deleteMyChatConversation(id) {
+export function deleteMyChatConversation(ids) {
   return request({
-    url: '/ai/chat/conversation/my/' + id,
+    url: '/ai/chat/conversation/my/' + ids.join(','),
     method: 'delete',
   })
 }
 
-// 删除【我的】未置顶聊天对话
-export function deleteMyUnpinnedChatConversation() {
+// 置顶/取消置顶【我的】聊天对话
+export function updateMyChatConversationPinned(data) {
   return request({
-    url: '/ai/chat/conversation/my/unpinned',
-    method: 'delete'
+    url: '/ai/chat/conversation/my/pinned',
+    method: 'put',
+    data: data
   })
 }
