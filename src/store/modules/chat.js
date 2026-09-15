@@ -1,5 +1,7 @@
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
+import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { buildMessageListWithFallback, isPlaceholderMessage } from '@/views/ai/chat/utils/messageFactory'
+import { ModelType } from '@/enums/ai'
 
 /**
  * 缓存的对话状态数量上限
@@ -17,7 +19,12 @@ const useChatStore = defineStore('chat', {
     conversationStates: {},
 
     // 对话访问顺序（LRU）：最旧在前，最新在后，用于淘汰策略
-    conversationStateOrder: []
+    conversationStateOrder: [],
+
+    // 聊天模型下拉列表（进入聊天模块后仅请求一次，供欢迎页/对话页复用）
+    modelOptions: [],
+    // 聊天模型下拉列表是否已加载成功
+    modelOptionsLoaded: false
   }),
 
   getters: {
@@ -62,10 +69,33 @@ const useChatStore = defineStore('chat', {
     /** 当前对话的附件文件列表 */
     currentUploadFiles() {
       return this.activeConversationState?.uploadFiles || []
+    },
+
+    /** 当前对话是否处于消息勾选模式（批量删除） */
+    messageSelectMode() {
+      return this.activeConversationState?.messageSelectMode || false
+    },
+
+    /** 当前对话勾选的组编号列表（每组即用户消息编号） */
+    selectedMessageIds() {
+      return this.activeConversationState?.selectedMessageIds || []
     }
   },
 
   actions: {
+    /**
+     * 确保聊天模型下拉列表已加载
+     *
+     * 首次调用时请求接口并写入缓存，后续调用直接复用；
+     * 请求失败时不置成功标记，下次调用会重新尝试
+     */
+    async ensureModelOptions() {
+      if (this.modelOptionsLoaded) return
+      const { data } = await getModelOptionSelect(ModelType.CHAT)
+      this.modelOptions = data || []
+      this.modelOptionsLoaded = true
+    },
+
     /**
      * 获取或创建对话的状态缓存（带 LRU 淘汰）
      *
@@ -102,7 +132,11 @@ const useChatStore = defineStore('chat', {
         conversationInProgress: false,
         conversationInAbortController: null,
         prompt: '',
-        uploadFiles: []
+        uploadFiles: [],
+        // 消息勾选模式（批量删除）：用户/助手回复为一组，勾选状态按组联动
+        messageSelectMode: false,
+        // 勾选的组编号列表（每组即用户消息编号）
+        selectedMessageIds: []
       }
       this.conversationStateOrder.push(key)
       return this.conversationStates[key]
@@ -191,12 +225,65 @@ const useChatStore = defineStore('chat', {
       }
     },
 
-    /** 清空当前对话的消息列表 */
-    clearMessageList() {
+    /**
+     * 进入消息勾选模式（批量删除），可携带预选的组编号
+     * @param {any} [groupUserId] 预选组编号（用户消息编号）
+     */
+    enterMessageSelectMode(groupUserId) {
+      const state = this.getOrCreateConversationState(this.activeConversationId)
+      state.messageSelectMode = true
+      state.selectedMessageIds = groupUserId != null ? [groupUserId] : []
+    },
+
+    /** 退出消息勾选模式并清空勾选 */
+    exitMessageSelectMode() {
       const state = this.activeConversationState
-      if (state) {
-        state.messageList = []
+      if (!state) return
+      state.messageSelectMode = false
+      state.selectedMessageIds = []
+    },
+
+    /**
+     * 切换指定组的勾选状态
+     * @param {any} groupUserId 组编号（用户消息编号）
+     */
+    toggleMessageGroup(groupUserId) {
+      const state = this.activeConversationState
+      if (!state) return
+      const index = state.selectedMessageIds.indexOf(groupUserId)
+      if (index > -1) {
+        state.selectedMessageIds.splice(index, 1)
+      } else {
+        state.selectedMessageIds.push(groupUserId)
       }
+    },
+
+    /**
+     * 全选/清空所有组
+     * @param {Array} groupIds 全部组编号列表（用户消息编号）
+     * @param {boolean} selected true 全选，false 清空
+     */
+    setMessageGroupsSelected(groupIds, selected) {
+      const state = this.activeConversationState
+      if (!state) return
+      state.selectedMessageIds = selected ? [...groupIds] : []
+    },
+
+    /**
+     * 本地移除勾选组的消息并退出勾选模式
+     * 一组 = 用户消息 + 其助手回复（reply_id 指向该用户消息；旧数据缺失 reply_id 时由组映射兜底）
+     * @param {Map<any, any>} groupMap 消息编号 → 组编号映射
+     */
+    removeSelectedMessageGroups(groupMap) {
+      const state = this.activeConversationState
+      if (!state) return
+      const ids = state.selectedMessageIds
+      state.messageList = state.messageList.filter((m) => {
+        const group = groupMap.get(m.id)
+        return group == null || !ids.includes(group)
+      })
+      state.messageSelectMode = false
+      state.selectedMessageIds = []
     },
 
     /**
@@ -210,6 +297,9 @@ const useChatStore = defineStore('chat', {
       const state = this.getOrCreateConversationState(key)
       // 标记加载中：加载完成前 messageList getter 返回空数组，避免 persona 闪烁
       state.messageListLoading = true
+      // 重新加载消息列表时重置勾选状态，避免残留上一轮的选中
+      state.messageSelectMode = false
+      state.selectedMessageIds = []
       try {
         const response = await getMyChatMessageListByConversationId(key)
         state.messageList = response.data

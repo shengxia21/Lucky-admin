@@ -8,18 +8,10 @@ export function getMyChatMessageListByConversationId(conversationId) {
   })
 }
 
-// 删除【我的】指定消息
-export function deleteMyChatMessage(id) {
+// 删除【我的】消息
+export function deleteMyChatMessageByIds(ids) {
   return request({
-    url: '/ai/chat/message/my/' + id,
-    method: 'delete',
-  })
-}
-
-// 删除【我的】指定对话的消息
-export function deleteMyChatMessageByConversationId(conversationId) {
-  return request({
-    url: '/ai/chat/message/my/conversation/' + conversationId,
+    url: '/ai/chat/message/my/' + ids.join(','),
     method: 'delete',
   })
 }

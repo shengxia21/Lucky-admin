@@ -108,7 +108,7 @@ export function buildMessageListWithFallback(messageList, persona) {
  * 不依赖固定的末尾位置，容错性更好。
  *
  * @param {Array} messageList 当前对话的消息列表
- * @param {Object} update update 事件负载：{ role: 'user'|'assistant', id, createTime, provider?, model?, promptTokens?, completionTokens?, totalTokens? }
+ * @param {Object} update update 事件负载：{ role: 'user'|'assistant', id, replyId?, createTime, provider?, model?, promptTokens?, completionTokens?, totalTokens? }
  */
 export function applyMessageUpdate(messageList, update) {
   if (!Array.isArray(messageList) || !update || !update.role) return
@@ -121,6 +121,7 @@ export function applyMessageUpdate(messageList, update) {
       m.createTime = update.createTime
       // 模型与 token 信息仅在字段存在时写入（错误场景下可能只含用户消息）
       if (targetType === 'assistant') {
+        if (update.replyId != null) m.replyId = update.replyId
         if (update.provider != null) m.provider = update.provider
         if (update.model != null) m.model = update.model
         if (update.promptTokens != null) m.promptTokens = update.promptTokens
@@ -130,4 +131,30 @@ export function applyMessageUpdate(messageList, update) {
       break
     }
   }
+}
+
+/**
+ * 构建 消息编号 → 组编号（用户消息编号） 映射：
+ * 用户/助手回复为一组，一组仅一个勾选项，勾选状态按组联动。
+ * - 用户消息：组编号为自身编号
+ * - 助手消息：优先取 replyId（后端回复关系）；旧数据缺失时回退为列表中其前面最近的用户消息编号
+ *
+ * @param {Array} messageList 消息列表
+ * @returns {Map<any, any>} 消息编号 → 组编号（用户消息编号）
+ */
+export function buildMessageGroupMap(messageList) {
+  const map = new Map()
+  let lastUserId = null
+  for (const m of messageList || []) {
+    if (m.type === 'user') {
+      if (m.id > 0) {
+        map.set(m.id, m.id)
+        lastUserId = m.id
+      }
+    } else if (m.type === 'assistant') {
+      const groupId = m.replyId != null && m.replyId > 0 ? m.replyId : lastUserId
+      if (groupId != null) map.set(m.id, groupId)
+    }
+  }
+  return map
 }

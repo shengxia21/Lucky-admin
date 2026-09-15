@@ -25,30 +25,18 @@
     </div>
 
     <div v-if="chatStore.activeConversation" class="chat-header-right">
-      <div class="chat-header-params">
-        <el-tooltip content="每次请求携带的历史消息数" placement="bottom">
-          <el-tag size="small" type="danger" class="chat-header-tag">
-            对话记忆长度: {{ chatStore.activeConversation?.historyMessageCount }} 轮
-          </el-tag>
-        </el-tooltip>
-      </div>
-
-      <div class="chat-header-actions">
-        <el-tooltip content="清空对话消息" placement="bottom-end">
-          <el-button size="small" class="chat-header-btn" @click="handlerMessageClear" text>
-            <el-icon><Delete /></el-icon>
-          </el-button>
-        </el-tooltip>
-      </div>
+      <el-tooltip content="每次请求携带的历史消息数" placement="bottom">
+        <el-tag size="small" type="danger" class="chat-header-tag">
+          对话记忆长度: {{ chatStore.activeConversation.historyMessageCount }} 轮
+        </el-tag>
+      </el-tooltip>
     </div>
   </el-header>
 </template>
 
 <script setup>
 import useChatStore from '@/store/modules/chat'
-import { deleteMyChatMessageByConversationId } from '@/api/ai/chat/message'
 
-const { proxy } = getCurrentInstance()
 const chatStore = useChatStore()
 
 // 注入父组件提供的搜索弹层触发方法
@@ -77,20 +65,6 @@ const handleOpenSearch = () => {
 /** 开启新对话：通知父组件调用 ChatAside.createConversation，复用流程 */
 const handleNewConversation = () => {
   emit('new-conversation')
-}
-
-/** 处理聊天消息的清空 */
-const handlerMessageClear = async () => {
-  if (!chatStore.activeConversationId) {
-    return
-  }
-  try {
-    await proxy.$modal.confirm('确认清空对话消息？')
-  } catch {
-    return
-  }
-  await deleteMyChatMessageByConversationId(chatStore.activeConversationId)
-  chatStore.clearMessageList()
 }
 </script>
 
@@ -152,38 +126,14 @@ const handlerMessageClear = async () => {
   .chat-header-right {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 12px;
     min-width: 0;
     overflow: hidden;
 
-    .chat-header-params {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      min-width: 0;
-      overflow: hidden;
-
-      .chat-header-tag {
-        border-radius: var(--el-border-radius-base);
-        white-space: nowrap;
-      }
-    }
-
-    .chat-header-actions {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      flex-shrink: 0;
-
-      .chat-header-btn {
-        color: var(--el-text-color-placeholder);
-
-        &:hover {
-          color: var(--el-color-primary);
-          background-color: var(--el-fill-color-light);
-        }
-      }
+    .chat-header-tag {
+      border-radius: var(--el-border-radius-base);
+      white-space: nowrap;
     }
   }
 }

@@ -90,6 +90,9 @@ $--color-info: #909399;
   /* AI 对话用户消息气泡 */
   --chat-user-bubble-bg: #edf3fe;
 
+  /* AI 对话消息勾选（批量删除）分组背景 */
+  --chat-select-group-bg: #f7f7f9;
+
 }
 
 // 暗黑模式变量
@@ -458,6 +461,9 @@ html.dark {
 
   /* AI 对话用户消息气泡暗色变量 */
   --chat-user-bubble-bg: color-mix(in srgb, var(--el-color-primary) 15%, var(--el-bg-color) 85%);
+
+  /* AI 对话消息勾选（批量删除）分组背景暗色变量 */
+  --chat-select-group-bg: #1d1e1f;
 
 }
 
