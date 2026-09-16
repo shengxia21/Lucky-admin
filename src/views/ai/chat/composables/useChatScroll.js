@@ -70,7 +70,9 @@ export function useChatScroll(containerRef, contentRef) {
   }
 
   onMounted(() => {
-    containerRef.value?.addEventListener('scroll', handleScroll, { passive: true })
+    containerRef.value?.addEventListener('scroll', handleScroll, {
+      passive: true,
+    })
     initResizeObserver()
   })
 

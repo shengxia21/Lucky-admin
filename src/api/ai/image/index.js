@@ -5,7 +5,7 @@ export function generateImage(data) {
   return request({
     url: '/ai/image/generate',
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -14,7 +14,7 @@ export function getMyImageList(query) {
   return request({
     url: '/ai/image/my/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 

@@ -1,5 +1,9 @@
 <template>
-  <div :style="'height:' + height" v-loading="loading" element-loading-text="正在加载页面，请稍候！">
+  <div
+    :style="'height:' + height"
+    v-loading="loading"
+    element-loading-text="正在加载页面，请稍候！"
+  >
     <iframe
       :id="iframeId"
       style="width: 100%; height: 100%"
@@ -17,11 +21,11 @@ import { onMounted, ref } from 'vue'
 defineProps({
   src: {
     type: String,
-    default: "/"
+    default: '/',
   },
   iframeId: {
-    type: String
-  }
+    type: String,
+  },
 })
 
 const loading = ref(true)

@@ -42,9 +42,9 @@ function smoothScrollTo(target) {
 
   function ease(t, b, c, d) {
     t /= d / 2
-    if (t < 1) return c / 2 * t * t + b
+    if (t < 1) return (c / 2) * t * t + b
     t--
-    return -c / 2 * (t * (t - 2) - 1) + b
+    return (-c / 2) * (t * (t - 2) - 1) + b
   }
 
   function step(timestamp) {
@@ -127,7 +127,8 @@ function getScrollState() {
   const $scrollWrapper = scrollWrapper.value
   return {
     canLeft: $scrollWrapper.scrollLeft > 0,
-    canRight: $scrollWrapper.scrollLeft < $scrollWrapper.scrollWidth - $scrollWrapper.clientWidth - 1
+    canRight:
+      $scrollWrapper.scrollLeft < $scrollWrapper.scrollWidth - $scrollWrapper.clientWidth - 1,
   }
 }
 
@@ -135,11 +136,11 @@ defineExpose({
   moveToTarget,
   scrollToStart,
   scrollToEnd,
-  getScrollState
+  getScrollState,
 })
 </script>
 
-<style lang='scss' scoped>
+<style lang="scss" scoped>
 .scroll-container {
   white-space: nowrap;
   position: relative;

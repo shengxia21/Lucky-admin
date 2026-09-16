@@ -1,17 +1,8 @@
 <template>
   <el-dialog title="对话配置" v-model="open" width="40%" draggable destroy-on-close>
-    <el-form
-      ref="formRef"
-      :model="form"
-      :rules="rules"
-      label-width="110px"
-      v-loading="loading"
-    >
+    <el-form ref="formRef" :model="form" :rules="rules" label-width="110px" v-loading="loading">
       <el-form-item label="对话标题" prop="title">
-        <el-input
-          v-model="form.title"
-          placeholder="请输入对话标题"
-        />
+        <el-input v-model="form.title" placeholder="请输入对话标题" />
       </el-form-item>
       <el-form-item label="携带消息数" prop="historyMessageCount">
         <el-slider
@@ -52,14 +43,14 @@ const data = reactive({
   form: {},
   rules: {
     title: [{ required: true, message: '对话标题不能为空', trigger: 'blur' }],
-    historyMessageCount: [{ required: true, message: '携带历史消息数不能为空', trigger: 'blur' }]
-  }
+    historyMessageCount: [{ required: true, message: '携带历史消息数不能为空', trigger: 'blur' }],
+  },
 })
 
 const { form, rules } = toRefs(data)
 
 /** 打开弹窗 */
-const openForm = async (id) => {
+const openForm = async id => {
   reset()
   open.value = true
   loading.value = true
@@ -93,9 +84,9 @@ const reset = () => {
     id: undefined,
     title: undefined,
     persona: undefined,
-    historyMessageCount: 0
+    historyMessageCount: 0,
   }
-  proxy.resetForm("formRef")
+  proxy.resetForm('formRef')
 }
 
 // 暴露 openForm 方法，用于打开弹窗

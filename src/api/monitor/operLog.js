@@ -5,7 +5,7 @@ export function list(query) {
   return request({
     url: '/monitor/operLog/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -13,7 +13,7 @@ export function list(query) {
 export function delOperLog(operId) {
   return request({
     url: '/monitor/operLog/' + operId,
-    method: 'delete'
+    method: 'delete',
   })
 }
 
@@ -21,6 +21,6 @@ export function delOperLog(operId) {
 export function cleanOperLog() {
   return request({
     url: '/monitor/operLog/clean',
-    method: 'delete'
+    method: 'delete',
   })
 }

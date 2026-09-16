@@ -5,7 +5,7 @@ export function listConversation(query) {
   return request({
     url: '/ai/chat/conversation/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -14,6 +14,6 @@ export function listMessage(query) {
   return request({
     url: '/ai/chat/message/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }

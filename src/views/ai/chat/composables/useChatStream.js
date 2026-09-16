@@ -5,7 +5,7 @@ import {
   createUserPlaceholderMessage,
   createAssistantPlaceholderMessage,
   applyMessageUpdate,
-  isPlaceholderMessage
+  isPlaceholderMessage,
 } from '../utils/messageFactory'
 import { useChatScrollBus } from './useChatScrollBus'
 import { useConversationUpdateBus } from './useConversationUpdateBus'
@@ -94,7 +94,11 @@ export function useChatStream() {
         lastMessage.thinking = false
         lastMessage.loading = false
         // 未持久化（未收到元数据）且无任何输出：移除空气泡（如责任链校验失败的场景）
-        if (isPlaceholderMessage(lastMessage) && !lastMessage.content && !lastMessage.reasoningContent) {
+        if (
+          isPlaceholderMessage(lastMessage) &&
+          !lastMessage.content &&
+          !lastMessage.reasoningContent
+        ) {
           state.messageList.splice(state.messageList.length - 1, 1)
         }
       }
@@ -114,9 +118,9 @@ export function useChatStream() {
           content,
           enableThinking,
           enableSearch,
-          attachmentUrls: attachmentUrls || []
+          attachmentUrls: attachmentUrls || [],
         },
-        state.conversationInAbortController.signal
+        state.conversationInAbortController.signal,
       )) {
         const parsed = parseStreamEvent(rawEvent)
         const lastMessage = getLastAssistantMessage()

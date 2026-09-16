@@ -29,7 +29,7 @@ const openDrawer = () => {
 }
 
 /** Tab 切换 */
-const handleTabsClick = (tab) => {
+const handleTabsClick = tab => {
   activeTab.value = tab.paneName
   if (activeTab.value === 'my-role') {
     myRoleListRef.value.refresh()
@@ -39,7 +39,7 @@ const handleTabsClick = (tab) => {
 }
 
 /** 角色使用回调 */
-const handleRoleUse = (role) => {
+const handleRoleUse = role => {
   emits('onUseRole', role)
   open.value = false
 }

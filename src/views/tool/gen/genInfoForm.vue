@@ -118,7 +118,11 @@
           <el-tree-select
             v-model="info.parentMenuId"
             :data="menuOptions"
-            :props="{ value: 'menuId', label: 'menuName', children: 'children' }"
+            :props="{
+              value: 'menuId',
+              label: 'menuName',
+              children: 'children',
+            }"
             placeholder="请选择系统菜单"
             check-strictly
           />
@@ -142,7 +146,9 @@
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item @click="info.genPath = '/'">恢复默认的生成基础路径</el-dropdown-item>
+                    <el-dropdown-item @click="info.genPath = '/'">
+                      恢复默认的生成基础路径
+                    </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -151,7 +157,7 @@
         </el-form-item>
       </el-col>
     </el-row>
-    
+
     <template v-if="info.tplCategory == 'tree'">
       <h4 class="form-header">其他信息</h4>
       <el-row v-show="info.tplCategory == 'tree'">
@@ -253,13 +259,12 @@
         </el-col>
       </el-row>
     </template>
-
   </el-form>
 </template>
 
 <script setup>
 import { getCurrentInstance, onMounted, ref, watch } from 'vue'
-import { listMenu } from "@/api/system/menu"
+import { listMenu } from '@/api/system/menu'
 
 const subColumns = ref([])
 const menuOptions = ref([])
@@ -268,33 +273,33 @@ const { proxy } = getCurrentInstance()
 const props = defineProps({
   tables: {
     type: Array,
-    default: null
-  }
+    default: null,
+  },
 })
 
 // 生成配置由父组件持有，表单直接编辑这份对象，故用 defineModel 声明双向绑定
 const info = defineModel('info', {
   type: Object,
-  default: null
+  default: null,
 })
 
 // 表单校验
 const rules = ref({
-  tplCategory: [{ required: true, message: "请选择生成模板", trigger: "blur" }],
-  packageName: [{ required: true, message: "请输入生成包路径", trigger: "blur" }],
-  moduleName: [{ required: true, message: "请输入生成模块名", trigger: "blur" }],
-  businessName: [{ required: true, message: "请输入生成业务名", trigger: "blur" }],
-  functionName: [{ required: true, message: "请输入生成功能名", trigger: "blur" }]
+  tplCategory: [{ required: true, message: '请选择生成模板', trigger: 'blur' }],
+  packageName: [{ required: true, message: '请输入生成包路径', trigger: 'blur' }],
+  moduleName: [{ required: true, message: '请输入生成模块名', trigger: 'blur' }],
+  businessName: [{ required: true, message: '请输入生成业务名', trigger: 'blur' }],
+  functionName: [{ required: true, message: '请输入生成功能名', trigger: 'blur' }],
 })
 
 function subSelectChange(value) {
-  info.value.subTableFkName = ""
+  info.value.subTableFkName = ''
 }
 
 function tplSelectChange(value) {
-  if (value !== "sub") {
-    info.value.subTableName = ""
-    info.value.subTableFkName = ""
+  if (value !== 'sub') {
+    info.value.subTableName = ''
+    info.value.subTableFkName = ''
   }
 }
 
@@ -311,7 +316,7 @@ function setSubTableColumns(value) {
 /** 查询菜单下拉树结构 */
 function getMenuTreeselect() {
   listMenu().then(response => {
-    menuOptions.value = proxy.handleTree(response.data, "menuId")
+    menuOptions.value = proxy.handleTree(response.data, 'menuId')
   })
 }
 
@@ -319,13 +324,19 @@ onMounted(() => {
   getMenuTreeselect()
 })
 
-watch(() => info.value.subTableName, val => {
-  setSubTableColumns(val)
-})
+watch(
+  () => info.value.subTableName,
+  val => {
+    setSubTableColumns(val)
+  },
+)
 
-watch(() => info.value.tplWebType, val => {
-  if (val === '') {
-    info.value.tplWebType = "element-plus"
-  }
-})
+watch(
+  () => info.value.tplWebType,
+  val => {
+    if (val === '') {
+      info.value.tplWebType = 'element-plus'
+    }
+  },
+)
 </script>

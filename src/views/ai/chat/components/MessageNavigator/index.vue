@@ -26,7 +26,11 @@
         </div>
       </div>
       <!-- 覆盖式自定义滚动条：不占布局空间，位置与高度由滚动状态实时计算 -->
-      <div ref="navigatorThumb" class="message-navigator-scrollbar" @pointerdown="handleThumbPointerDown" />
+      <div
+        ref="navigatorThumb"
+        class="message-navigator-scrollbar"
+        @pointerdown="handleThumbPointerDown"
+      />
     </div>
   </transition>
 </template>
@@ -39,8 +43,8 @@ const props = defineProps({
   // 消息列表滚动容器 ref（由 Main 传入，用于测量消息位置与执行跳转滚动）
   scrollContainer: {
     type: Object,
-    default: null
-  }
+    default: null,
+  },
 })
 
 const chatStore = useChatStore()
@@ -65,14 +69,19 @@ const userEntries = computed(() => {
   const entries = []
   chatStore.messageList.forEach((msg, index) => {
     if (msg.type === 'user') {
-      entries.push({ index, seq: entries.length, id: msg.id, content: msg.content || '' })
+      entries.push({
+        index,
+        seq: entries.length,
+        id: msg.id,
+        content: msg.content || '',
+      })
     }
   })
   return entries
 })
 
 /** 用户消息集合变化标识：仅当用户消息增删时触发重新计算（避免流式期间高频触发） */
-const entriesKey = computed(() => userEntries.value.map((entry) => entry.id).join(','))
+const entriesKey = computed(() => userEntries.value.map(entry => entry.id).join(','))
 
 /** 是否展示导航器：用户消息数大于 1 时展示 */
 const visible = computed(() => userEntries.value.length > 1)
@@ -148,13 +157,14 @@ const handleScroll = () => {
  * 并立即基于新位置更新活跃项（不等异步滚动事件，避免高亮滞后或误判）。
  * 跳转后滚动位置偏离底部，自动跟随随之暂停，不会被拉回底部
  */
-const handleJump = (entry) => {
+const handleJump = entry => {
   const container = props.scrollContainer
   if (!container) return
   const wrapper = container.querySelectorAll('.chat-main-message')[entry.index]
   const node = wrapper?.querySelector('.chat-message--user') || wrapper
   if (!node) return
-  const top = node.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
+  const top =
+    node.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
   container.scrollTop = Math.max(0, top - 8)
   updateActive()
 }
@@ -197,7 +207,7 @@ const updateScrollbar = () => {
 }
 
 /** 拖拽滑块滚动列表（pointer capture 保证移出滑块后仍持续跟踪） */
-const handleThumbPointerDown = (e) => {
+const handleThumbPointerDown = e => {
   const listEl = navigatorList.value
   const thumbEl = navigatorThumb.value
   if (!listEl || !thumbEl) return
@@ -209,7 +219,7 @@ const handleThumbPointerDown = (e) => {
   const startY = e.clientY
   const startScrollTop = listEl.scrollTop
   const ratio = maxScroll / (track - thumbEl.offsetHeight)
-  const move = (ev) => {
+  const move = ev => {
     listEl.scrollTop = startScrollTop + (ev.clientY - startY) * ratio
   }
   const up = () => {
@@ -234,7 +244,7 @@ watch(
       updateScrollbar()
     })
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 列表自身滚动（滚轮 / 拖拽滑块 / 程序化滚动）时同步滑块位置；
@@ -254,7 +264,7 @@ watch(
       updateActive()
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 onUnmounted(() => {
@@ -348,7 +358,9 @@ onUnmounted(() => {
     opacity: 0;
     pointer-events: none;
     // 高度与 top 由 JS 按滚动状态计算，此处做显隐与 hover 反馈
-    transition: opacity 0.2s, background-color 0.2s;
+    transition:
+      opacity 0.2s,
+      background-color 0.2s;
 
     &:hover {
       background-color: rgba(0, 0, 0, 0.15);
@@ -396,7 +408,9 @@ onUnmounted(() => {
         height: 100%;
         border-radius: 2px;
         background-color: var(--el-border-color-darker);
-        transition: width 0.2s, background-color 0.2s;
+        transition:
+          width 0.2s,
+          background-color 0.2s;
       }
     }
 

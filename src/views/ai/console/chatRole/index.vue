@@ -1,8 +1,19 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="68px">
+    <el-form
+      :model="queryParams"
+      ref="queryRef"
+      :inline="true"
+      v-show="showSearch"
+      label-width="68px"
+    >
       <el-form-item label="用户编号" prop="userId">
-        <el-select v-model="queryParams.userId" placeholder="请选择用户" clearable style="width: 200px;">
+        <el-select
+          v-model="queryParams.userId"
+          placeholder="请选择用户"
+          clearable
+          style="width: 200px"
+        >
           <el-option
             v-for="user in userOption"
             :key="user.userId"
@@ -20,7 +31,12 @@
         />
       </el-form-item>
       <el-form-item label="是否公开" prop="isPublic">
-        <el-select v-model="queryParams.isPublic" placeholder="请选择是否公开" clearable style="width: 200px;">
+        <el-select
+          v-model="queryParams.isPublic"
+          placeholder="请选择是否公开"
+          clearable
+          style="width: 200px"
+        >
           <el-option
             v-for="dict in sys_yes_no"
             :key="dict.value"
@@ -30,7 +46,12 @@
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 200px;">
+        <el-select
+          v-model="queryParams.status"
+          placeholder="请选择状态"
+          clearable
+          style="width: 200px"
+        >
           <el-option
             v-for="dict in sys_normal_disable"
             :key="dict.value"
@@ -53,7 +74,9 @@
           icon="Plus"
           @click="openForm('create', null)"
           v-hasPermission="['ai:chat-role:add']"
-        >新增</el-button>
+        >
+          新增
+        </el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -63,7 +86,9 @@
           :disabled="single"
           @click="openForm('update', ids)"
           v-hasPermission="['ai:chat-role:edit']"
-        >修改</el-button>
+        >
+          修改
+        </el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -73,17 +98,26 @@
           :disabled="multiple"
           @click="handleDelete"
           v-hasPermission="['ai:chat-role:remove']"
-        >删除</el-button>
+        >
+          删除
+        </el-button>
       </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
-    <el-table v-loading="loading" :data="roleList" @selection-change="handleSelectionChange" :show-overflow-tooltip="true">
+    <el-table
+      v-loading="loading"
+      :data="roleList"
+      @selection-change="handleSelectionChange"
+      :show-overflow-tooltip="true"
+    >
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="用户" align="center" prop="userId" fixed="left">
         <template #default="scope">
           <span v-if="scope.row.userId === null">管理员</span>
-          <span v-else>{{ userOption.find((item) => item.userId === scope.row.userId)?.nickName }}</span>
+          <span v-else>
+            {{ userOption.find(item => item.userId === scope.row.userId)?.nickName }}
+          </span>
         </template>
       </el-table-column>
       <el-table-column label="角色名称" align="center" prop="name" width="140px" />
@@ -119,7 +153,7 @@
       <el-table-column label="角色排序" align="center" prop="sort" />
       <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status"/>
+          <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
         </template>
       </el-table-column>
       <el-table-column label="创建时间" align="center" prop="createTime" width="170px">
@@ -127,16 +161,38 @@
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="160" fixed="right">
+      <el-table-column
+        label="操作"
+        align="center"
+        class-name="small-padding fixed-width"
+        width="160"
+        fixed="right"
+      >
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="openForm('update', scope.row.id)" v-hasPermission="['ai:chat-role:edit']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermission="['ai:chat-role:remove']">删除</el-button>
+          <el-button
+            link
+            type="primary"
+            icon="Edit"
+            @click="openForm('update', scope.row.id)"
+            v-hasPermission="['ai:chat-role:edit']"
+          >
+            修改
+          </el-button>
+          <el-button
+            link
+            type="primary"
+            icon="Delete"
+            @click="handleDelete(scope.row)"
+            v-hasPermission="['ai:chat-role:remove']"
+          >
+            删除
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
 
     <pagination
-      v-show="total>0"
+      v-show="total > 0"
       :total="total"
       v-model:page="queryParams.pageNum"
       v-model:limit="queryParams.pageSize"
@@ -151,8 +207,8 @@
 <script setup name="ChatRole">
 import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
 import { useDict } from '@/utils/dict'
-import { listRole, delRole } from "@/api/ai/console/chatRole"
-import { optionSelect as getUserOptionSelect } from "@/api/system/user"
+import { listRole, delRole } from '@/api/ai/console/chatRole'
+import { optionSelect as getUserOptionSelect } from '@/api/system/user'
 import ChatRoleForm from './ChatRoleForm.vue'
 
 const { proxy } = getCurrentInstance()
@@ -175,8 +231,8 @@ const data = reactive({
     name: null,
     isPublic: null,
     userId: null,
-    status: null
-  }
+    status: null,
+  },
 })
 
 const { queryParams } = toRefs(data)
@@ -206,7 +262,7 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  proxy.resetForm("queryRef")
+  proxy.resetForm('queryRef')
   handleQuery()
 }
 
@@ -225,12 +281,16 @@ function openForm(type, id) {
 /** 删除按钮操作 */
 function handleDelete(row) {
   const _ids = row.id || ids.value
-  proxy.$modal.confirm('是否确认删除AI 聊天角色编号为"' + _ids + '"的数据项？').then(() => {
-    return delRole(_ids)
-  }).then(() => {
-    getList()
-    proxy.$modal.msgSuccess("删除成功")
-  }).catch(() => {})
+  proxy.$modal
+    .confirm('是否确认删除AI 聊天角色编号为"' + _ids + '"的数据项？')
+    .then(() => {
+      return delRole(_ids)
+    })
+    .then(() => {
+      getList()
+      proxy.$modal.msgSuccess('删除成功')
+    })
+    .catch(() => {})
 }
 
 getList()

@@ -12,12 +12,12 @@ export async function* streamChatEvents(params, signal) {
   const response = await fetch(import.meta.env.VITE_APP_BASE_API + '/ai/chat/stream', {
     method: 'post',
     headers: {
-      'Authorization': 'Bearer ' + getToken(),
+      Authorization: 'Bearer ' + getToken(),
       'Content-Type': 'application/json',
-      'Accept': 'text/event-stream'
+      Accept: 'text/event-stream',
     },
     body: JSON.stringify(params),
-    signal
+    signal,
   })
 
   const contentType = response.headers.get('content-type') || ''

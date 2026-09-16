@@ -6,8 +6,14 @@
       </el-tab-pane>
       <el-tab-pane label="字段信息" name="columnInfo">
         <el-table ref="dragTable" :data="columns" row-key="columnId" :max-height="tableHeight">
-          <el-table-column label="序号" type="index" min-width="5%" class-name="allowDrag"/>
-          <el-table-column label="字段列名" prop="columnName" min-width="10%" :show-overflow-tooltip="true" class-name="allowDrag"/>
+          <el-table-column label="序号" type="index" min-width="5%" class-name="allowDrag" />
+          <el-table-column
+            label="字段列名"
+            prop="columnName"
+            min-width="10%"
+            :show-overflow-tooltip="true"
+            class-name="allowDrag"
+          />
           <el-table-column label="字段描述" min-width="10%">
             <template #default="scope">
               <el-input v-model="scope.row.columnComment"></el-input>
@@ -40,7 +46,11 @@
 
           <el-table-column label="插入" min-width="5%">
             <template #default="scope">
-              <el-checkbox true-value="1" false-value="0" v-model="scope.row.isInsert"></el-checkbox>
+              <el-checkbox
+                true-value="1"
+                false-value="0"
+                v-model="scope.row.isInsert"
+              ></el-checkbox>
             </template>
           </el-table-column>
           <el-table-column label="编辑" min-width="5%">
@@ -74,7 +84,11 @@
           </el-table-column>
           <el-table-column label="必填" min-width="5%">
             <template #default="scope">
-              <el-checkbox true-value="1" false-value="0" v-model="scope.row.isRequired"></el-checkbox>
+              <el-checkbox
+                true-value="1"
+                false-value="0"
+                v-model="scope.row.isRequired"
+              ></el-checkbox>
             </template>
           </el-table-column>
           <el-table-column label="显示类型" min-width="12%">
@@ -99,10 +113,13 @@
                   v-for="dict in dictOptions"
                   :key="dict.dictType"
                   :label="dict.dictName"
-                  :value="dict.dictType">
+                  :value="dict.dictType"
+                >
                   <span style="float: left">{{ dict.dictName }}</span>
-                  <span style="float: right; color: #8492a6; font-size: 13px">{{ dict.dictType }}</span>
-              </el-option>
+                  <span style="float: right; color: #8492a6; font-size: 13px">
+                    {{ dict.dictType }}
+                  </span>
+                </el-option>
               </el-select>
             </template>
           </el-table-column>
@@ -113,7 +130,7 @@
       </el-tab-pane>
     </el-tabs>
     <el-form label-width="100px">
-      <div style="text-align: center;margin-left:-100px;margin-top:10px;">
+      <div style="text-align: center; margin-left: -100px; margin-top: 10px">
         <el-button type="primary" @click="submitForm()">提交</el-button>
         <el-button @click="close()">返回</el-button>
       </div>
@@ -124,17 +141,17 @@
 <script setup name="GenEdit">
 import { getCurrentInstance, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { getGenTable, updateGenTable } from "@/api/tool/gen"
-import { optionSelect as getDictOptionSelect } from "@/api/system/dict/type"
-import basicInfoForm from "./basicInfoForm"
-import genInfoForm from "./genInfoForm"
+import { getGenTable, updateGenTable } from '@/api/tool/gen'
+import { optionSelect as getDictOptionSelect } from '@/api/system/dict/type'
+import basicInfoForm from './basicInfoForm'
+import genInfoForm from './genInfoForm'
 import Sortable from 'sortablejs'
 
 const route = useRoute()
 const { proxy } = getCurrentInstance()
 
-const activeName = ref("columnInfo")
-const tableHeight = ref(document.documentElement.scrollHeight - 245 + "px")
+const activeName = ref('columnInfo')
+const tableHeight = ref(document.documentElement.scrollHeight - 245 + 'px')
 const tables = ref([])
 const columns = ref([])
 const dictOptions = ref([])
@@ -154,7 +171,7 @@ function submitForm() {
         treeCode: info.value.treeCode,
         treeName: info.value.treeName,
         treeParentCode: info.value.treeParentCode,
-        parentMenuId: info.value.parentMenuId
+        parentMenuId: info.value.parentMenuId,
       }
       updateGenTable(genTable).then(res => {
         proxy.$modal.msgSuccess(res.msg)
@@ -163,7 +180,7 @@ function submitForm() {
         }
       })
     } else {
-      proxy.$modal.msgError("表单校验未通过，请重新检查提交内容")
+      proxy.$modal.msgError('表单校验未通过，请重新检查提交内容')
     }
   })
 }
@@ -177,11 +194,14 @@ function getFormPromise(form) {
 }
 
 function close() {
-  const obj = { path: "/tool/gen", query: { t: Date.now(), pageNum: route.query.pageNum } }
+  const obj = {
+    path: '/tool/gen',
+    query: { t: Date.now(), pageNum: route.query.pageNum },
+  }
   proxy.$tab.closeOpenPage(obj)
 }
 
-(() => {
+;(() => {
   const tableId = route.params && route.params.tableId
   if (tableId) {
     // 获取表详细信息
@@ -201,14 +221,14 @@ function close() {
 onMounted(() => {
   const element = document.querySelector('.el-table__body > tbody')
   Sortable.create(element, {
-    handle: ".allowDrag",
-    onEnd: (evt) => {
+    handle: '.allowDrag',
+    onEnd: evt => {
       const targetRow = columns.value.splice(evt.oldIndex, 1)[0]
       columns.value.splice(evt.newIndex, 0, targetRow)
       for (const index in columns.value) {
         columns.value[index].sort = parseInt(index) + 1
       }
-    }
+    },
   })
 })
 </script>

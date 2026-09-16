@@ -10,17 +10,17 @@
 
 ### 在线演示
 
-|   平台   | 地址  | 账号 |
-|:------:|------------------------------------------------|---|
-|  用户端   | 待实现  | admin / admin123 |
-| 管理后台 | 暂无 | admin / admin123 |
+|   平台   | 地址   | 账号             |
+| :------: | ------ | ---------------- |
+|  用户端  | 待实现 | admin / admin123 |
+| 管理后台 | 暂无   | admin / admin123 |
 
 ### 项目源码
 
-| 项目模块     | GitHub 仓库 | Gitee 仓库 | GitCode 仓库 |
-|----------|----------------------------------------------------|------------------------------------------------------|--------------------------------------------------------|
-| 🔧 后端服务  | [lucky-vue](https://github.com/shengxia21/Lucky-Vue.git)   | [lucky-vue](https://gitee.com/fushengxuyu/lucky-vue.git) | [lucky-vue](https://gitcode.com/aimoyudexiaoyu/lucky-vue.git) |
-| 🎨 用户前端  | 待实现  | 待实现  | 待实现 |
+| 项目模块    | GitHub 仓库                                                  | Gitee 仓库                                                   | GitCode 仓库                                                      |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| 🔧 后端服务 | [lucky-vue](https://github.com/shengxia21/Lucky-Vue.git)     | [lucky-vue](https://gitee.com/fushengxuyu/lucky-vue.git)     | [lucky-vue](https://gitcode.com/aimoyudexiaoyu/lucky-vue.git)     |
+| 🎨 用户前端 | 待实现                                                       | 待实现                                                       | 待实现                                                            |
 | 🛠️ 管理后台 | [lucky-admin](https://github.com/shengxia21/Lucky-admin.git) | [lucky-admin](https://gitee.com/fushengxuyu/lucky-admin.git) | [lucky-admin](https://gitcode.com/aimoyudexiaoyu/lucky-admin.git) |
 
 ## 环境要求
@@ -88,4 +88,5 @@ pnpm run dev
 ## 🙏 特别鸣谢
 
 感谢以下优秀的开源项目为本项目提供支持：
+
 - [RuoYi-Vue3](https://gitcode.com/yangzongzhuan/RuoYi-Vue3) - 现代化的 Vue 后台管理模板

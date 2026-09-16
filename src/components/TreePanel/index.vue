@@ -1,10 +1,25 @@
 <template>
-  <div class="tree-sidebar" :class="{ collapsed: collapsed, resizing: isResizing, 'no-initial-transition': isLoadingFromStorage}" :style="{ width: sidebarWidth + 'px' }">
+  <div
+    class="tree-sidebar"
+    :class="{
+      collapsed: collapsed,
+      resizing: isResizing,
+      'no-initial-transition': isLoadingFromStorage,
+    }"
+    :style="{ width: sidebarWidth + 'px' }"
+  >
     <!-- 右侧拖动条 -->
-    <div v-if="!collapsed" class="resize-handle" @mousedown="startResize" @touchstart="startResize" :class="{ active: isResizing }" />
+    <div
+      v-if="!collapsed"
+      class="resize-handle"
+      @mousedown="startResize"
+      @touchstart="startResize"
+      :class="{ active: isResizing }"
+    />
     <div class="tree-header">
       <span class="tree-title" v-show="!collapsed">
-        <el-icon><component :is="titleIcon" /></el-icon> {{ title }}
+        <el-icon><component :is="titleIcon" /></el-icon>
+        {{ title }}
       </span>
       <div class="tree-actions" v-show="!collapsed">
         <el-tooltip :content="isExpandedAll ? '收起全部' : '展开全部'" placement="right">
@@ -19,7 +34,7 @@
         <slot name="actions"></slot>
       </div>
     </div>
-    
+
     <!-- 侧边栏展开/收起按钮 -->
     <div class="collapse-button-container">
       <el-tooltip :content="collapsed ? '展开' : '收起'" placement="right">
@@ -39,10 +54,10 @@
     </div>
 
     <div class="tree-wrap" v-show="!collapsed">
-      <el-tree 
-        ref="treeRef" 
-        :data="treeData" 
-        :props="treeProps" 
+      <el-tree
+        ref="treeRef"
+        :data="treeData"
+        :props="treeProps"
         :expand-on-click-node="expandOnClickNode"
         :filter-node-method="filterNodeMethod"
         :default-expand-all="defaultExpandAll"
@@ -78,106 +93,106 @@ const props = defineProps({
   // 树形数据
   treeData: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   // 标题
   title: {
     type: String,
-    default: '树形结构'
+    default: '树形结构',
   },
   // 标题图标
   titleIcon: {
     type: [String, Object],
-    default: 'OfficeBuilding'
+    default: 'OfficeBuilding',
   },
   // 是否显示搜索框
   showSearch: {
     type: Boolean,
-    default: true
+    default: true,
   },
   // 搜索框占位符
   searchPlaceholder: {
     type: String,
-    default: '请输入名称'
+    default: '请输入名称',
   },
   // 是否默认收起侧边栏
   defaultCollapsed: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 树配置项
   treeProps: {
     type: Object,
     default: () => ({
-      children: "children",
-      label: "label"
-    })
+      children: 'children',
+      label: 'label',
+    }),
   },
   // 节点唯一标识字段
   nodeKey: {
     type: String,
-    default: 'id'
+    default: 'id',
   },
   // 是否在点击节点时展开或收起
   expandOnClickNode: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 是否显示复选框
   showCheckbox: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 是否严格的遵循父子不互相关联
   checkStrictly: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 是否默认展开所有节点
   defaultExpandAll: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 默认展开的节点的key数组
   defaultExpandedKeys: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   // 默认宽度
   defaultWidth: {
     type: Number,
-    default: 220
+    default: 220,
   },
   // 收起时的宽度
   collapsedWidth: {
     type: Number,
-    default: 20
+    default: 20,
   },
   // 最小宽度
   minWidth: {
     type: Number,
-    default: 180
+    default: 180,
   },
   // 最大宽度
   maxWidth: {
     type: Number,
-    default: 400
+    default: 400,
   },
   // 本地存储的宽度key
   storageKey: {
     type: String,
-    default: 'tree-sidebar-width'
+    default: 'tree-sidebar-width',
   },
   // 是否启用本地存储宽度
   enableStorage: {
     type: Boolean,
-    default: true
+    default: true,
   },
   // 自定义过滤方法
   filterMethod: {
     type: Function,
-    default: null
-  }
+    default: null,
+  },
 })
 
 const emit = defineEmits([
@@ -188,7 +203,7 @@ const emit = defineEmits([
   'check',
   'node-expand',
   'node-collapse',
-  'search'
+  'search',
 ])
 
 const treeRef = ref(null)
@@ -208,9 +223,9 @@ const expandedAll = ref(props.defaultExpandAll)
 // 计算属性
 const isExpandedAll = computed({
   get: () => expandedAll.value,
-  set: (val) => {
+  set: val => {
     expandedAll.value = val
-  }
+  },
 })
 
 // 节点过滤方法
@@ -231,7 +246,7 @@ watch(collapsed, (newVal, oldVal) => {
 })
 
 // 监听内部展开状态变化，触发实际树的展开/收起
-watch(expandedAll, (newVal) => {
+watch(expandedAll, newVal => {
   nextTick(() => {
     if (newVal) {
       expandAllNodes()
@@ -243,7 +258,7 @@ watch(expandedAll, (newVal) => {
 })
 
 // 监听搜索关键词
-watch(searchKeyword, (val) => {
+watch(searchKeyword, val => {
   if (treeRef.value) {
     treeRef.value.filter(val)
     emit('search', val)
@@ -263,7 +278,7 @@ const cleanup = () => {
 }
 
 // 处理收起/展开状态变化
-const handleCollapseChange = (isCollapsed) => {
+const handleCollapseChange = isCollapsed => {
   if (isCollapsed) {
     saveWidthToStorage()
     sidebarWidth.value = props.collapsedWidth
@@ -324,9 +339,9 @@ const expandAllNodes = () => {
 }
 
 // 获取所有节点
-const getAllNodes = (rootNode) => {
+const getAllNodes = rootNode => {
   const nodes = []
-  const traverse = (node) => {
+  const traverse = node => {
     if (!node) return
     nodes.push(node)
     if (node.childNodes && node.childNodes.length) {
@@ -373,7 +388,7 @@ const onNodeCollapse = (data, node, e) => {
   emit('node-collapse', data, node, e)
 }
 
-const setCurrentKey = (key) => {
+const setCurrentKey = key => {
   if (treeRef.value) {
     treeRef.value.setCurrentKey(key)
   }
@@ -393,7 +408,7 @@ const getCurrentKey = () => {
   return null
 }
 
-const setCheckedKeys = (keys) => {
+const setCheckedKeys = keys => {
   if (treeRef.value && props.showCheckbox) {
     treeRef.value.setCheckedKeys(keys)
   }
@@ -414,23 +429,23 @@ const getCheckedNodes = () => {
 }
 
 const clearSearch = () => {
-  searchKeyword.value = ""
+  searchKeyword.value = ''
   if (treeRef.value) {
-    treeRef.value.filter("")
+    treeRef.value.filter('')
   }
 }
 
-const filter = (value) => {
+const filter = value => {
   searchKeyword.value = value
 }
 
-const startResize = (e) => {
+const startResize = e => {
   e.preventDefault()
   e.stopPropagation()
   isResizing.value = true
   startX.value = e.type === 'mousedown' ? e.clientX : e.touches[0].clientX
   startWidth.value = sidebarWidth.value
-  
+
   if (e.type === 'mousedown') {
     document.addEventListener('mousemove', handleResizeMove)
     document.addEventListener('mouseup', stopResize)
@@ -441,7 +456,7 @@ const startResize = (e) => {
   disableUserSelect()
 }
 
-const handleResizeMove = (e) => {
+const handleResizeMove = e => {
   if (!isResizing.value) return
   if (rafId.value) {
     cancelAnimationFrame(rafId.value)
@@ -499,7 +514,7 @@ const getCurrentWidth = () => {
   return sidebarWidth.value
 }
 
-const setWidth = (width) => {
+const setWidth = width => {
   if (typeof width === 'number' && width >= props.minWidth && width <= props.maxWidth) {
     sidebarWidth.value = width
     if (!collapsed.value) {
@@ -523,7 +538,7 @@ defineExpose({
   expandAllNodes,
   collapseAllNodes,
   toggleCollapsed,
-  treeRef
+  treeRef,
 })
 
 onMounted(() => {
@@ -560,20 +575,20 @@ onBeforeUnmount(() => {
   overflow: hidden;
   position: relative;
   transition: width 0.25s ease;
-  
+
   &.collapsed {
     width: 42px;
   }
-  
+
   &.resizing {
     transition: none;
     will-change: width;
-    
+
     * {
       pointer-events: none !important;
     }
   }
-  
+
   &.no-initial-transition {
     transition: none;
   }
@@ -589,11 +604,11 @@ onBeforeUnmount(() => {
   z-index: 20;
   background: transparent;
   transition: background 0.2s;
-  
+
   &:hover {
     background: rgba(64, 158, 255, 0.3);
   }
-  
+
   &.active {
     background: rgba(64, 158, 255, 0.5);
   }
@@ -614,13 +629,13 @@ onBeforeUnmount(() => {
   border-radius: 0 4px 4px 0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   transition: all 0.2s ease;
-  
+
   .tree-sidebar.collapsed & {
     right: 0;
     background: #f7f8fa;
     border-radius: 0 4px 4px 0;
   }
-  
+
   .tree-sidebar.resizing & {
     pointer-events: none;
   }
@@ -633,7 +648,7 @@ onBeforeUnmount(() => {
   padding: 4px;
   border-radius: 4px;
   transition: all 0.2s;
-  
+
   &:hover {
     color: #409eff;
     background: #ecf5ff;
@@ -697,7 +712,7 @@ onBeforeUnmount(() => {
   flex: 1;
   overflow-y: auto;
   padding: 6px 6px 12px;
-  
+
   .tree-sidebar.resizing & {
     overflow: hidden;
   }
@@ -709,7 +724,7 @@ onBeforeUnmount(() => {
   &::-webkit-scrollbar-thumb {
     background: #dcdfe6;
     border-radius: 4px;
-    
+
     &:hover {
       background: #c0c4cc;
     }

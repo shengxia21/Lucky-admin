@@ -5,7 +5,7 @@ export function listModel(query) {
   return request({
     url: '/ai/model/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -22,7 +22,7 @@ export function addModel(data) {
   return request({
     url: '/ai/model',
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -31,7 +31,7 @@ export function updateModel(data) {
   return request({
     url: '/ai/model',
     method: 'put',
-    data: data
+    data: data,
   })
 }
 
@@ -48,6 +48,6 @@ export function optionSelect(type) {
   return request({
     url: '/ai/model/optionSelect',
     method: 'get',
-    params: { type: type }
+    params: { type: type },
   })
 }

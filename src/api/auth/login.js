@@ -6,10 +6,10 @@ export function login(data) {
     url: '/login',
     headers: {
       isToken: false,
-      repeatSubmit: false
+      repeatSubmit: false,
     },
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -18,10 +18,10 @@ export function getCodeImg() {
   return request({
     url: '/captchaImage',
     headers: {
-      isToken: false
+      isToken: false,
     },
     method: 'get',
-    timeout: 20000
+    timeout: 20000,
   })
 }
 
@@ -29,7 +29,7 @@ export function getCodeImg() {
 export function getInfo() {
   return request({
     url: '/getInfo',
-    method: 'get'
+    method: 'get',
   })
 }
 
@@ -37,7 +37,7 @@ export function getInfo() {
 export const getRouters = () => {
   return request({
     url: '/getRouters',
-    method: 'get'
+    method: 'get',
   })
 }
 
@@ -46,7 +46,7 @@ export function unlockScreen(password) {
   return request({
     url: '/unlockscreen',
     method: 'post',
-    data: { password }
+    data: { password },
   })
 }
 
@@ -54,6 +54,6 @@ export function unlockScreen(password) {
 export function logout() {
   return request({
     url: '/logout',
-    method: 'post'
+    method: 'post',
   })
 }

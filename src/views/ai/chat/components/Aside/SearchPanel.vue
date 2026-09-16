@@ -2,11 +2,7 @@
   <!-- 搜索弹层（Teleport 到 body，避免收起时随侧边栏隐藏） -->
   <Teleport to="body">
     <transition name="fade">
-      <div
-        v-if="visible"
-        class="chat-search-mask"
-        @click.self="close"
-      >
+      <div v-if="visible" class="chat-search-mask" @click.self="close">
         <div class="chat-search-popup">
           <el-input
             v-model="searchKeyword"
@@ -27,7 +23,9 @@
                 v-for="conversation in filteredSearchList"
                 :key="conversation.id"
                 class="chat-search-item"
-                :class="{ 'chat-search-item--active': conversation.id == activeConversationId }"
+                :class="{
+                  'chat-search-item--active': conversation.id == activeConversationId,
+                }"
                 @click="handleSearchItemClick(conversation)"
               >
                 {{ conversation.title }}
@@ -48,13 +46,13 @@ const props = defineProps({
   // 对话列表全集（用于搜索匹配）
   conversationList: {
     type: Array,
-    required: true
+    required: true,
   },
   // 当前选中的对话 ID（高亮匹配项）
   activeConversationId: {
     type: [Number, String, null],
-    default: null
-  }
+    default: null,
+  },
 })
 
 const emit = defineEmits(['select'])
@@ -91,14 +89,14 @@ const filterSearchList = () => {
   if (!keyword) {
     filteredSearchList.value = []
   } else {
-    filteredSearchList.value = props.conversationList.filter((item) => {
+    filteredSearchList.value = props.conversationList.filter(item => {
       return (item.title || '').toLowerCase().includes(keyword)
     })
   }
 }
 
 /** 点击搜索结果中的对话 */
-const handleSearchItemClick = (conversation) => {
+const handleSearchItemClick = conversation => {
   // 关闭弹层
   close()
   // 通知父组件选中对话
@@ -106,7 +104,7 @@ const handleSearchItemClick = (conversation) => {
 }
 
 // 监听 ESC 关闭搜索弹层
-const onKeydown = (e) => {
+const onKeydown = e => {
   if (e.key === 'Escape' && visible.value) {
     close()
   }
@@ -168,7 +166,9 @@ defineExpose({ open })
         font-size: 14px;
         color: var(--el-text-color-regular);
         cursor: pointer;
-        transition: background-color 0.15s ease, color 0.15s ease;
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;

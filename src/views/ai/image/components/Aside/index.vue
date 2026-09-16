@@ -1,6 +1,12 @@
 <template>
   <div class="image-aside">
-    <el-form ref="formRef" :model="form" :rules="rules" label-position="top" require-asterisk-position="right">
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-position="top"
+      require-asterisk-position="right"
+    >
       <!-- 模型选择 -->
       <el-form-item label="图片模型" prop="modelId">
         <el-select v-model="form.modelId" placeholder="请选择图片模型">
@@ -39,19 +45,9 @@
           </el-button>
         </div>
         <div class="image-aside-size-custom">
-          <el-input
-            v-model="form.width"
-            type="number"
-            placeholder="宽度"
-            :min="1"
-          />
+          <el-input v-model="form.width" type="number" placeholder="宽度" :min="1" />
           <span class="image-aside-size-divider">×</span>
-          <el-input
-            v-model="form.height"
-            type="number"
-            placeholder="高度"
-            :min="1"
-          />
+          <el-input v-model="form.height" type="number" placeholder="高度" :min="1" />
         </div>
       </el-form-item>
 
@@ -69,7 +65,7 @@
           :loading="drawIn"
           :disabled="form.prompt.length === 0"
           @click="validateForm"
-          style="width: 100%;"
+          style="width: 100%"
         >
           {{ drawIn ? '生成中' : '生成内容' }}
         </el-button>
@@ -95,12 +91,12 @@ const data = reactive({
     prompt: '',
     width: '',
     height: '',
-    promptExtend: false
+    promptExtend: false,
   },
   rules: {
     modelId: [{ required: true, message: '请选择生成图片模型', trigger: 'change' }],
-    prompt: [{ required: true, message: '请输入提示词', trigger: 'blur' }]
-  }
+    prompt: [{ required: true, message: '请输入提示词', trigger: 'blur' }],
+  },
 })
 
 const { form, rules } = toRefs(data)
@@ -108,12 +104,12 @@ const { form, rules } = toRefs(data)
 const emits = defineEmits(['onComplete'])
 
 // 判断尺寸预设按钮是否激活
-const isSizeActive = (sizeValue) => {
+const isSizeActive = sizeValue => {
   return `${form.value.width}*${form.value.height}` === sizeValue
 }
 
 // 点击预设尺寸
-const selectSize = (sizeValue) => {
+const selectSize = sizeValue => {
   const [w, h] = sizeValue.split('*').map(Number)
   form.value.width = w
   form.value.height = h
@@ -121,7 +117,7 @@ const selectSize = (sizeValue) => {
 
 // 校验表单参数
 const validateForm = async () => {
-  await proxy.$refs["formRef"].validate()
+  await proxy.$refs['formRef'].validate()
   if (!form.value.width || !form.value.height) {
     proxy.$modal.msgError('请选择或输入图片宽度和高度')
     return
@@ -134,7 +130,7 @@ const validateForm = async () => {
 const handleGenerateImage = async () => {
   try {
     drawIn.value = true
-    proxy.$modal.msg("正在生成,请稍后查看!")
+    proxy.$modal.msg('正在生成,请稍后查看!')
 
     const request = {
       modelId: form.value.modelId,
@@ -142,8 +138,8 @@ const handleGenerateImage = async () => {
       width: Number(form.value.width),
       height: Number(form.value.height),
       options: {
-        promptExtend: form.value.promptExtend
-      }
+        promptExtend: form.value.promptExtend,
+      },
     }
     await generateImage(request)
     form.value.prompt = ''
@@ -156,7 +152,7 @@ const handleGenerateImage = async () => {
 }
 
 /** 组件挂载的时候 */
-onMounted(async() => {
+onMounted(async () => {
   // 获取模型列表
   const response = await getModelOptionSelect(ModelType.IMAGE)
   modelOption.value = response.data

@@ -2,17 +2,11 @@
   <div class="image-main">
     <!-- 图片列表 -->
     <div class="image-main-list" v-loading="loading">
-      <div
-        v-for="image in imageList"
-        :key="image.id"
-        class="image-main-card"
-      >
+      <div v-for="image in imageList" :key="image.id" class="image-main-card">
         <!-- 状态 + 操作栏 -->
         <div class="image-main-card-header">
           <div class="image-main-card-status">
-            <el-tag v-if="image?.generateStatus === GenerateStatus.IN_PROGRESS">
-              生成中
-            </el-tag>
+            <el-tag v-if="image?.generateStatus === GenerateStatus.IN_PROGRESS">生成中</el-tag>
             <el-tag v-else-if="image?.generateStatus === GenerateStatus.SUCCESS" type="success">
               已完成
             </el-tag>
@@ -26,7 +20,11 @@
               <el-button text :icon="Download" @click="handleCardAction('download', image)" />
             </el-tooltip>
             <el-tooltip content="重新生成" placement="top">
-              <el-button text :icon="RefreshRight" @click="handleCardAction('regeneration', image)" />
+              <el-button
+                text
+                :icon="RefreshRight"
+                @click="handleCardAction('regeneration', image)"
+              />
             </el-tooltip>
             <el-tooltip content="删除" placement="top">
               <el-button text :icon="Delete" @click="handleCardAction('delete', image)" />
@@ -38,7 +36,10 @@
         </div>
 
         <!-- 图片预览 -->
-        <div class="image-main-card-body" v-loading="image.generateStatus === GenerateStatus.IN_PROGRESS">
+        <div
+          class="image-main-card-body"
+          v-loading="image.generateStatus === GenerateStatus.IN_PROGRESS"
+        >
           <image-preview
             v-if="image?.generateStatus !== GenerateStatus.FAIL"
             :src="image.picUrl"
@@ -110,7 +111,7 @@ const inProgressTimer = ref()
 
 const queryParams = reactive({
   pageNum: 1,
-  pageSize: 10
+  pageSize: 10,
 })
 
 // 图片详情相关
@@ -126,7 +127,7 @@ const getImageList = async () => {
     total.value = response.total
 
     const waitImages = {}
-    imageList.value.forEach((item) => {
+    imageList.value.forEach(item => {
       if (item.generateStatus === GenerateStatus.IN_PROGRESS) {
         waitImages[item.id] = item
       }
@@ -163,11 +164,11 @@ const refreshWatchImages = async () => {
 
   const { data: list } = await getMyImageListByIds(imageIds)
   const newWatchImages = {}
-  list.forEach((image) => {
+  list.forEach(image => {
     if (image.generateStatus === GenerateStatus.IN_PROGRESS) {
       newWatchImages[image.id] = image
     } else {
-      const index = imageList.value.findIndex((oldImage) => image.id === oldImage.id)
+      const index = imageList.value.findIndex(oldImage => image.id === oldImage.id)
       if (index >= 0) {
         imageList.value[index] = image
       }
@@ -189,12 +190,16 @@ const handleCardAction = (type, imageDetail) => {
     showDrawer.value = true
     getImageDetail(imageDetail.id)
   } else if (type === 'delete') {
-    proxy.$modal.confirm('是否删除照片?').then(() => {
-      return deleteMyImage(imageDetail.id)
-    }).then(() => {
-      proxy.$modal.msgSuccess('删除成功')
-      getImageList()
-    }).catch(() => {})
+    proxy.$modal
+      .confirm('是否删除照片?')
+      .then(() => {
+        return deleteMyImage(imageDetail.id)
+      })
+      .then(() => {
+        proxy.$modal.msgSuccess('删除成功')
+        getImageList()
+      })
+      .catch(() => {})
   } else if (type === 'download') {
     if (imageDetail.generateStatus === GenerateStatus.IN_PROGRESS) {
       proxy.$modal.msgError('照片还未生成完成,无法下载')
@@ -210,7 +215,7 @@ const handleCardAction = (type, imageDetail) => {
   }
 }
 
-const getImageDetail = async (imageId) => {
+const getImageDetail = async imageId => {
   detailLoading.value = true
   const { data } = await getMyImage(imageId)
   detailData.value = data

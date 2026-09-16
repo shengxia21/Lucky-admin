@@ -18,10 +18,10 @@ export default defineConfig(({ mode, command }) => {
         // 设置路径
         '~': path.resolve(__dirname, './'),
         // 设置别名
-        '@': path.resolve(__dirname, './src')
+        '@': path.resolve(__dirname, './src'),
       },
       // https://cn.vitejs.dev/config/#resolve-extensions
-      extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue']
+      extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json', '.vue'],
     },
     // 打包配置
     build: {
@@ -34,9 +34,9 @@ export default defineConfig(({ mode, command }) => {
         output: {
           chunkFileNames: 'static/js/[name]-[hash].js',
           entryFileNames: 'static/js/[name]-[hash].js',
-          assetFileNames: 'static/[ext]/[name]-[hash].[ext]'
-        }
-      }
+          assetFileNames: 'static/[ext]/[name]-[hash].[ext]',
+        },
+      },
     },
     // vite 相关配置
     server: {
@@ -48,14 +48,14 @@ export default defineConfig(({ mode, command }) => {
         [VITE_APP_BASE_API]: {
           target: VITE_APP_PROXY_TARGET,
           changeOrigin: true,
-          rewrite: (p) => p.replace(new RegExp('^' + VITE_APP_BASE_API), '')
+          rewrite: p => p.replace(new RegExp('^' + VITE_APP_BASE_API), ''),
         },
         // springdoc proxy
         '^/v3/api-docs/(.*)': {
           target: VITE_APP_PROXY_TARGET,
           changeOrigin: true,
-        }
-      }
+        },
+      },
     },
     css: {
       postcss: {
@@ -63,15 +63,15 @@ export default defineConfig(({ mode, command }) => {
           {
             postcssPlugin: 'internal:charset-removal',
             AtRule: {
-              charset: (atRule) => {
+              charset: atRule => {
                 if (atRule.name === 'charset') {
                   atRule.remove()
                 }
-              }
-            }
-          }
-        ]
-      }
-    }
+              },
+            },
+          },
+        ],
+      },
+    },
   }
 })

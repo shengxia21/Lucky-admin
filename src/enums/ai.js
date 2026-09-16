@@ -7,7 +7,7 @@ export const ModelType = {
   VOICE: '3', // 音频
   VIDEO: '4', // 视频
   EMBEDDING: '5', // 向量
-  RERANK: '6' // 重排
+  RERANK: '6', // 重排
 }
 
 /**
@@ -16,7 +16,7 @@ export const ModelType = {
 export const GenerateStatus = {
   IN_PROGRESS: '1', // 进行中
   SUCCESS: '2', // 已完成
-  FAIL: '3' // 已失败
+  FAIL: '3', // 已失败
 }
 
 /**
@@ -40,5 +40,5 @@ export const modelSize = [
   { label: '1472*1140', value: '1472*1140' },
   { label: '1328*1328', value: '1328*1328' },
   { label: '1140*1472', value: '1140*1472' },
-  { label: '928*1664', value: '928*1664' }
+  { label: '928*1664', value: '928*1664' },
 ]

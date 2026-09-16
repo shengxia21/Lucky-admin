@@ -5,7 +5,7 @@ export function listRole(query) {
   return request({
     url: '/ai/chatRole/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -22,7 +22,7 @@ export function addRole(data) {
   return request({
     url: '/ai/chatRole',
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -31,7 +31,7 @@ export function updateRole(data) {
   return request({
     url: '/ai/chatRole',
     method: 'put',
-    data: data
+    data: data,
   })
 }
 
@@ -48,7 +48,7 @@ export function listMyRole(query) {
   return request({
     url: '/ai/chatRole/my/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -65,7 +65,7 @@ export function addMyRole(data) {
   return request({
     url: '/ai/chatRole/my',
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -74,7 +74,7 @@ export function updateMyRole(data) {
   return request({
     url: '/ai/chatRole/my',
     method: 'put',
-    data: data
+    data: data,
   })
 }
 

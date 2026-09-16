@@ -1,7 +1,10 @@
 <template>
   <div
     class="chat-aside-item"
-    :class="{ 'chat-aside-item--active': isActive, 'chat-aside-item--streaming': showStreamingIndicator }"
+    :class="{
+      'chat-aside-item--active': isActive,
+      'chat-aside-item--streaming': showStreamingIndicator,
+    }"
     @click="batchMode ? $emit('toggle', conversation.id) : $emit('select', conversation.id)"
   >
     <div class="chat-aside-item-info">
@@ -18,14 +21,22 @@
         <div v-if="showStreamingIndicator" class="chat-aside-item-streaming" @click.stop>
           <el-icon class="is-loading"><Loading /></el-icon>
         </div>
-        <el-dropdown trigger="click" placement="bottom-end" popper-class="chat-aside-popper" @command="(cmd) => $emit('command', cmd, conversation)">
+        <el-dropdown
+          trigger="click"
+          placement="bottom-end"
+          popper-class="chat-aside-popper"
+          @command="cmd => $emit('command', cmd, conversation)"
+        >
           <el-button class="chat-aside-more-btn" link @click.stop>
             <el-icon><MoreFilled /></el-icon>
           </el-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item :command="conversation.pinned === YesNo.YES ? 'unpin' : 'pin'">
-                <el-icon><Top v-if="conversation.pinned !== YesNo.YES" /><Bottom v-if="conversation.pinned === YesNo.YES" /></el-icon>
+                <el-icon>
+                  <Top v-if="conversation.pinned !== YesNo.YES" />
+                  <Bottom v-if="conversation.pinned === YesNo.YES" />
+                </el-icon>
                 {{ conversation.pinned === YesNo.YES ? '取消' : '置顶' }}
               </el-dropdown-item>
               <el-dropdown-item command="edit">
@@ -57,27 +68,27 @@ import { YesNo } from '@/enums/system'
 const props = defineProps({
   conversation: {
     type: Object,
-    required: true
+    required: true,
   },
   isActive: {
     type: Boolean,
-    default: false
+    default: false,
   },
   /** 对话是否正在进行流式渲染（用于显示加载标识） */
   inProgress: {
     type: Boolean,
-    default: false
+    default: false,
   },
   /** 是否处于批量管理模式 */
   batchMode: {
     type: Boolean,
-    default: false
+    default: false,
   },
   /** 批量管理模式下是否已选中 */
   checked: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 defineEmits(['select', 'toggle', 'command'])

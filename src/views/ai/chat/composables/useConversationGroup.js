@@ -6,7 +6,7 @@ const GROUP_LABELS = {
   today: '今天',
   yesterday: '昨天',
   sevenDays: '7天内',
-  thirtyDays: '30天内'
+  thirtyDays: '30天内',
 }
 
 /** 时间间隔常量（毫秒） */
@@ -39,7 +39,7 @@ export function groupByUpdateTime(list) {
     [GROUP_LABELS.today]: [],
     [GROUP_LABELS.yesterday]: [],
     [GROUP_LABELS.sevenDays]: [],
-    [GROUP_LABELS.thirtyDays]: []
+    [GROUP_LABELS.thirtyDays]: [],
   }
   // 超过 30 天的按月归集
   const monthMap = {}

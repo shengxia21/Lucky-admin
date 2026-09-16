@@ -19,8 +19,8 @@ export default [
       '.codebuddy/**',
       '.workbuddy/**',
       '.claude/**',
-      '.agents/**'
-    ]
+      '.agents/**',
+    ],
   },
 
   // 二、JS 与 Vue 通用：官方推荐规则（只含真实错误级规则，不含任何格式规则）
@@ -30,8 +30,8 @@ export default [
     files: ['**/*.{js,mjs,cjs,vue}'],
     languageOptions: {
       ecmaVersion: 'latest',
-      sourceType: 'module'
-    }
+      sourceType: 'module',
+    },
   },
 
   // 三、Vue 3 essential 规则集（错误级规则，含 Vue2 废弃 API 检测，如 vue/no-deprecated-filter）
@@ -41,8 +41,8 @@ export default [
   {
     files: ['vite/**/*.js', '*.config.js', 'eslint.config.js'],
     languageOptions: {
-      globals: { ...globals.node }
-    }
+      globals: { ...globals.node },
+    },
   },
 
   // 五、src 源码：浏览器环境 + ES 内置对象
@@ -50,13 +50,13 @@ export default [
   {
     files: ['src/**/*.{js,vue}'],
     languageOptions: {
-      globals: { ...globals.browser, ...globals.es2025 }
+      globals: { ...globals.browser, ...globals.es2025 },
     },
     rules: {
       // 事件回调常带用不到的形参，形参、catch 变量与下划线开头的变量不判未使用
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
       // 单文件组件大量以 index.vue 命名，多单词组件名规则暂不启用
-      'vue/multi-word-component-names': 'off'
-    }
-  }
+      'vue/multi-word-component-names': 'off',
+    },
+  },
 ]

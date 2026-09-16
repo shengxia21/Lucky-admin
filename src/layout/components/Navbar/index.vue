@@ -1,7 +1,16 @@
 <template>
   <div class="navbar" :class="'nav' + settingsStore.navType">
-    <hamburger id="hamburger-container" :is-active="appStore.sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
-    <breadcrumb v-if="settingsStore.navType == 1" id="breadcrumb-container" class="breadcrumb-container" />
+    <hamburger
+      id="hamburger-container"
+      :is-active="appStore.sidebar.opened"
+      class="hamburger-container"
+      @toggleClick="toggleSideBar"
+    />
+    <breadcrumb
+      v-if="settingsStore.navType == 1"
+      id="breadcrumb-container"
+      class="breadcrumb-container"
+    />
     <top-nav v-if="settingsStore.navType == 2" id="topmenu-container" class="topmenu-container" />
     <template v-if="settingsStore.navType == 3">
       <logo v-show="settingsStore.sidebarLogo" :collapse="false"></logo>
@@ -17,7 +26,12 @@
         <el-tooltip content="主题模式" effect="dark" placement="bottom">
           <div class="right-menu-item hover-effect theme-switch-wrapper" @click="toggleTheme">
             <transition name="theme-icon" mode="out-in">
-              <svg-icon v-if="settingsStore.isDark" key="sunny" icon-class="sunny" class="theme-icon" />
+              <svg-icon
+                v-if="settingsStore.isDark"
+                key="sunny"
+                icon-class="sunny"
+                class="theme-icon"
+              />
               <svg-icon v-else key="moon" icon-class="moon" class="theme-icon" />
             </transition>
           </div>
@@ -30,10 +44,14 @@
         <header-notice id="header-notice" class="right-menu-item hover-effect" />
       </template>
 
-      <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="hover">
+      <el-dropdown
+        @command="handleCommand"
+        class="avatar-container right-menu-item hover-effect"
+        trigger="hover"
+      >
         <div class="avatar-wrapper">
           <img :src="userStore.avatar" class="user-avatar" />
-          <span class="user-nickname"> {{ userStore.nickName }} </span>
+          <span class="user-nickname">{{ userStore.nickName }}</span>
         </div>
         <template #dropdown>
           <el-dropdown-menu>
@@ -41,10 +59,10 @@
               <el-dropdown-item>个人中心</el-dropdown-item>
             </router-link>
             <el-dropdown-item command="setLayout" v-if="settingsStore.showSettings">
-                <span>布局设置</span>
+              <span>布局设置</span>
             </el-dropdown-item>
             <el-dropdown-item command="lockScreen">
-                <span>锁定屏幕</span>
+              <span>锁定屏幕</span>
             </el-dropdown-item>
             <el-dropdown-item divided command="logout">
               <span>退出登录</span>
@@ -87,13 +105,13 @@ function toggleSideBar() {
 
 function handleCommand(command) {
   switch (command) {
-    case "setLayout":
+    case 'setLayout':
       setLayout()
       break
-    case "lockScreen":
+    case 'lockScreen':
       lockScreen()
       break
-    case "logout":
+    case 'logout':
       logout()
       break
     default:
@@ -105,12 +123,14 @@ function logout() {
   ElMessageBox.confirm('确定注销并退出系统吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    userStore.logOut().then(() => {
-      location.href = '/index'
+    type: 'warning',
+  })
+    .then(() => {
+      userStore.logOut().then(() => {
+        location.href = '/index'
+      })
     })
-  }).catch(() => { })
+    .catch(() => {})
 }
 
 const emits = defineEmits(['setLayout'])
@@ -128,7 +148,7 @@ async function toggleTheme() {
   const wasDark = settingsStore.isDark
 
   // 尊重系统的"减少动态效果"偏好，或在浏览器不支持时直接切换，不做动画
-  const isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const isSupported = document.startViewTransition && !isReducedMotion
 
   if (!isSupported) {
@@ -139,7 +159,7 @@ async function toggleTheme() {
   try {
     // 在视图过渡快照生成期间完成主题切换，使新旧两套主题被分别截图为 old / new 快照
     const transition = document.startViewTransition(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10))
+      await new Promise(resolve => setTimeout(resolve, 10))
       settingsStore.toggleTheme()
       await nextTick()
     })
@@ -148,32 +168,32 @@ async function toggleTheme() {
     // 对角斜切扫光过渡动画（替代原有的圆形扩散动画[修复仅在谷歌浏览器中，落点概率会发生偏移的问题]）
     // 始终让"新主题快照"由细到满扫入覆盖旧主题，确保结束后显示的是目标主题；
     // 方向则按切换方向区分：白→黑从左侧起（左→右），黑→白从右侧起（右→左）。
-    const clipEnd = "polygon(0% 0%, 120% 0%, 100% 100%, -20% 100%)"
-    const clipLeftStart = "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)"
-    const clipRightStart = "polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)"
+    const clipEnd = 'polygon(0% 0%, 120% 0%, 100% 100%, -20% 100%)'
+    const clipLeftStart = 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)'
+    const clipRightStart = 'polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)'
     // 浅色→深色：自左向右扫入；深色→浅色：自右向左扫入
     const clipPath = !wasDark ? [clipLeftStart, clipEnd] : [clipRightStart, clipEnd]
     document.documentElement.animate(
       {
-        clipPath
+        clipPath,
       },
       {
         duration: 600,
-        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-        fill: "forwards",
+        easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+        fill: 'forwards',
         // 始终对新主题快照做裁剪动画，使其覆盖在旧主题之上
-        pseudoElement: "::view-transition-new(root)"
-      }
+        pseudoElement: '::view-transition-new(root)',
+      },
     )
     await transition.finished
   } catch (error) {
-    console.warn("View transition failed, falling back to immediate toggle:", error)
+    console.warn('View transition failed, falling back to immediate toggle:', error)
     settingsStore.toggleTheme()
   }
 }
 </script>
 
-<style lang='scss' scoped>
+<style lang="scss" scoped>
 .navbar.nav3 {
   .hamburger-container {
     display: none !important;
@@ -284,7 +304,7 @@ async function toggleTheme() {
           border-radius: 50%;
         }
 
-        .user-nickname{
+        .user-nickname {
           position: relative;
           left: 0px;
           bottom: 10px;
@@ -307,7 +327,9 @@ async function toggleTheme() {
 /* 主题图标切换：旋转 + 缩放淡入淡出 */
 .theme-icon-enter-active,
 .theme-icon-leave-active {
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+  transition:
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.3s ease;
 }
 
 .theme-icon-enter-from {

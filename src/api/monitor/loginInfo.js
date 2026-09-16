@@ -5,7 +5,7 @@ export function list(query) {
   return request({
     url: '/monitor/loginInfo/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -13,7 +13,7 @@ export function list(query) {
 export function delLoginInfo(infoId) {
   return request({
     url: '/monitor/loginInfo/' + infoId,
-    method: 'delete'
+    method: 'delete',
   })
 }
 
@@ -21,7 +21,7 @@ export function delLoginInfo(infoId) {
 export function unlockLoginInfo(userName) {
   return request({
     url: '/monitor/loginInfo/unlock/' + userName,
-    method: 'get'
+    method: 'get',
   })
 }
 
@@ -29,6 +29,6 @@ export function unlockLoginInfo(userName) {
 export function cleanLoginInfo() {
   return request({
     url: '/monitor/loginInfo/clean',
-    method: 'delete'
+    method: 'delete',
   })
 }

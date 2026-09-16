@@ -27,7 +27,8 @@
     <div v-if="chatStore.activeConversation" class="chat-header-right">
       <el-tooltip content="每次请求携带的历史消息数" placement="bottom">
         <el-tag size="small" type="danger" class="chat-header-tag">
-          对话记忆长度: {{ chatStore.activeConversation.historyMessageCount }} 轮
+          对话记忆长度:
+          {{ chatStore.activeConversation.historyMessageCount }} 轮
         </el-tag>
       </el-tooltip>
     </div>
@@ -47,8 +48,8 @@ const openChatSearch = inject('openChatSearch', () => {})
 defineProps({
   asideCollapsed: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 // 定义事件
 const emit = defineEmits(['update:collapsed', 'new-conversation'])

@@ -1,9 +1,9 @@
 /**
-* v-copyText 复制文本内容
-*/
+ * v-copyText 复制文本内容
+ */
 export default {
   beforeMount(el, { value, arg }) {
-    if (arg === "callback") {
+    if (arg === 'callback') {
       el.$copyCallback = value
     } else {
       el.$copyValue = value
@@ -15,10 +15,10 @@ export default {
           el.$copyCallback(copyValue)
         }
       }
-      el.addEventListener("click", handler)
-      el.$destroyCopy = () => el.removeEventListener("click", handler)
+      el.addEventListener('click', handler)
+      el.$destroyCopy = () => el.removeEventListener('click', handler)
     }
-  }
+  },
 }
 
 function copyTextToClipboard(input, { target = document.body } = {}) {

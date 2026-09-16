@@ -7,11 +7,7 @@
         <MagicStick v-else />
       </el-icon>
       <span class="chat-reasoning-title">{{ titleText }}</span>
-      <el-icon
-        :size="14"
-        class="chat-reasoning-arrow"
-        :class="{ 'is-collapsed': !isExpanded }"
-      >
+      <el-icon :size="14" class="chat-reasoning-arrow" :class="{ 'is-collapsed': !isExpanded }">
         <ArrowDown />
       </el-icon>
     </div>
@@ -37,13 +33,13 @@ const props = defineProps({
   /** 推理思考内容 */
   reasoningContent: {
     type: String,
-    default: ''
+    default: '',
   },
   /** 是否仍在思考中 */
   thinking: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 // 默认收起思考内容
@@ -68,7 +64,7 @@ watch(
       isExpanded.value = false
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 /** 标题文本：思考中 / 已思考 */

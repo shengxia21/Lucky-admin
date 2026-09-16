@@ -37,7 +37,7 @@ export function createUserPlaceholderMessage(content, attachmentUrls = []) {
     type: 'user',
     content,
     attachmentUrls,
-    createTime: new Date()
+    createTime: new Date(),
   }
 }
 
@@ -59,7 +59,7 @@ export function createAssistantPlaceholderMessage() {
     thinking: true,
     // 流式是否已结束（流结束时置为 true，通知 markstream-vue 渲染最终内容）
     streamFinal: false,
-    createTime: new Date()
+    createTime: new Date(),
   }
 }
 
@@ -73,7 +73,7 @@ export function createSystemMessage(content) {
     id: SYSTEM_MESSAGE_ID,
     type: 'system',
     content,
-    createTime: new Date()
+    createTime: new Date(),
   }
 }
 

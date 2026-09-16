@@ -25,12 +25,7 @@
     <!-- 角色卡片列表 -->
     <div class="chat-role-list-content" v-loading="loading">
       <el-empty v-if="roleList.length === 0" description="暂无数据" />
-      <div
-        v-for="role in roleList"
-        v-else
-        :key="role.id"
-        class="chat-role-list-card"
-      >
+      <div v-for="role in roleList" v-else :key="role.id" class="chat-role-list-card">
         <!-- 更多操作 -->
         <div v-if="roleType === 'my'" class="chat-role-list-card-header">
           <el-dropdown @command="handleMoreClick">
@@ -40,10 +35,12 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item :command="['edit', role]">
-                  <el-icon><Edit /></el-icon>编辑
+                  <el-icon><Edit /></el-icon>
+                  编辑
                 </el-dropdown-item>
                 <el-dropdown-item :command="['delete', role]" style="color: var(--el-color-danger)">
-                  <el-icon><Delete /></el-icon>删除
+                  <el-icon><Delete /></el-icon>
+                  删除
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -116,8 +113,8 @@ const props = defineProps({
   roleType: {
     type: String,
     required: true,
-    validator: (value) => ['my', 'public'].includes(value)
-  }
+    validator: value => ['my', 'public'].includes(value),
+  },
 })
 
 const emits = defineEmits(['onUse'])
@@ -128,7 +125,7 @@ const roleList = ref([])
 const queryParams = reactive({
   pageNum: 1,
   pageSize: 10,
-  name: ''
+  name: '',
 })
 
 const formRef = ref()
@@ -138,7 +135,7 @@ const getList = () => {
   loading.value = true
   const params = {
     ...queryParams,
-    isPublic: props.roleType === 'public' ? YesNo.YES : YesNo.NO
+    isPublic: props.roleType === 'public' ? YesNo.YES : YesNo.NO,
   }
   listMyRole(params).then(response => {
     roleList.value = response.rows
@@ -159,7 +156,7 @@ const handleAddRole = () => {
 }
 
 /** 更多操作：编辑、删除 */
-const handleMoreClick = (data) => {
+const handleMoreClick = data => {
   const type = data[0]
   const role = data[1]
   if (type === 'delete') {
@@ -170,17 +167,21 @@ const handleMoreClick = (data) => {
 }
 
 /** 删除角色 */
-const handleDeleteRole = (role) => {
-  proxy.$modal.confirm('是否确认删除角色名为"' + role.name + '"的数据项？').then(() => {
-    return delMyRole(role.id)
-  }).then(() => {
-    getList()
-    proxy.$modal.msgSuccess("删除成功")
-  }).catch(() => {})
+const handleDeleteRole = role => {
+  proxy.$modal
+    .confirm('是否确认删除角色名为"' + role.name + '"的数据项？')
+    .then(() => {
+      return delMyRole(role.id)
+    })
+    .then(() => {
+      getList()
+      proxy.$modal.msgSuccess('删除成功')
+    })
+    .catch(() => {})
 }
 
 /** 使用角色 */
-const handleUseClick = (role) => {
+const handleUseClick = role => {
   emits('onUse', role)
 }
 

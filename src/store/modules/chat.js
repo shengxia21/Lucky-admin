@@ -1,7 +1,10 @@
 import { defineStore } from 'pinia'
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
-import { buildMessageListWithFallback, isPlaceholderMessage } from '@/views/ai/chat/utils/messageFactory'
+import {
+  buildMessageListWithFallback,
+  isPlaceholderMessage,
+} from '@/views/ai/chat/utils/messageFactory'
 import { ModelType } from '@/enums/ai'
 
 /**
@@ -25,18 +28,20 @@ const useChatStore = defineStore('chat', {
     // 聊天模型下拉列表（进入聊天模块后仅请求一次，供欢迎页/对话页复用）
     modelOptions: [],
     // 聊天模型下拉列表是否已加载成功
-    modelOptionsLoaded: false
+    modelOptionsLoaded: false,
   }),
 
   getters: {
     /** 从 activeConversation 中派生当前对话 ID */
-    activeConversationId: (state) => state.activeConversation?.id ?? null,
+    activeConversationId: state => state.activeConversation?.id ?? null,
 
     /**
      * 当前对话的状态缓存对象
      */
     activeConversationState(state) {
-      return state.activeConversationId ? state.conversationStates[state.activeConversationId] : null
+      return state.activeConversationId
+        ? state.conversationStates[state.activeConversationId]
+        : null
     },
 
     /**
@@ -80,7 +85,7 @@ const useChatStore = defineStore('chat', {
     /** 当前对话勾选的组编号列表（每组即用户消息编号） */
     selectedMessageIds() {
       return this.activeConversationState?.selectedMessageIds || []
-    }
+    },
   },
 
   actions: {
@@ -137,7 +142,7 @@ const useChatStore = defineStore('chat', {
         // 消息勾选模式（批量删除）：用户/助手回复为一组，勾选状态按组联动
         messageSelectMode: false,
         // 勾选的组编号列表（每组即用户消息编号）
-        selectedMessageIds: []
+        selectedMessageIds: [],
       }
       this.conversationStateOrder.push(key)
       return this.conversationStates[key]
@@ -204,7 +209,7 @@ const useChatStore = defineStore('chat', {
      * 逐一中止进行中的流后清空缓存与 LRU 顺序
      */
     clearAllConversationStates() {
-      Object.keys(this.conversationStates).forEach((id) => {
+      Object.keys(this.conversationStates).forEach(id => {
         const state = this.conversationStates[id]
         if (state.conversationInAbortController) {
           state.conversationInAbortController.abort()
@@ -220,7 +225,7 @@ const useChatStore = defineStore('chat', {
      */
     deleteMessage(id) {
       const state = this.getOrCreateConversationState(this.activeConversationId)
-      const index = state.messageList.findIndex((msg) => msg.id === id)
+      const index = state.messageList.findIndex(msg => msg.id === id)
       if (index !== -1) {
         state.messageList.splice(index, 1)
       }
@@ -279,7 +284,7 @@ const useChatStore = defineStore('chat', {
       const state = this.activeConversationState
       if (!state) return
       const ids = state.selectedMessageIds
-      state.messageList = state.messageList.filter((m) => {
+      state.messageList = state.messageList.filter(m => {
         const group = groupMap.get(m.id)
         return group == null || !ids.includes(group)
       })
@@ -333,14 +338,18 @@ const useChatStore = defineStore('chat', {
         // 首字未到达即被中止：移除完全空的 assistant 占位消息，避免残留空气泡
         // 注意：占位消息（负数 id）表示轮次从未开启，后端没有对应记录，可以直接移除；
         // 已有真实 id 说明助手占位行已落库（status=aborted），必须保留
-        if (isPlaceholderMessage(lastMessage) && !lastMessage.content && !lastMessage.reasoningContent) {
+        if (
+          isPlaceholderMessage(lastMessage) &&
+          !lastMessage.content &&
+          !lastMessage.reasoningContent
+        ) {
           state.messageList.splice(state.messageList.length - 1, 1)
         } else {
           lastMessage.status = 'aborted'
         }
       }
-    }
-  }
+    },
+  },
 })
 
 export default useChatStore

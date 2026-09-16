@@ -1,26 +1,53 @@
 <template>
   <div class="top-right-btn" :style="style">
     <el-row>
-      <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top" v-if="search">
+      <el-tooltip
+        class="item"
+        effect="dark"
+        :content="showSearch ? '隐藏搜索' : '显示搜索'"
+        placement="top"
+        v-if="search"
+      >
         <el-button circle icon="Search" @click="toggleSearch()" />
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="刷新" placement="top">
         <el-button circle icon="Refresh" @click="refresh()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" content="显隐列" placement="top" v-if="Object.keys(columns).length > 0">
-        <el-button circle icon="Menu" @click="showColumn()" v-if="showColumnsType == 'transfer'"/>
-        <el-dropdown trigger="click" :hide-on-click="false" style="padding-left: 12px" v-if="showColumnsType == 'checkbox'">
+      <el-tooltip
+        class="item"
+        effect="dark"
+        content="显隐列"
+        placement="top"
+        v-if="Object.keys(columns).length > 0"
+      >
+        <el-button circle icon="Menu" @click="showColumn()" v-if="showColumnsType == 'transfer'" />
+        <el-dropdown
+          trigger="click"
+          :hide-on-click="false"
+          style="padding-left: 12px"
+          v-if="showColumnsType == 'checkbox'"
+        >
           <el-button circle icon="Menu" />
           <template #dropdown>
             <el-dropdown-menu>
               <!-- 全选/反选 按钮 -->
               <el-dropdown-item>
-                <el-checkbox :indeterminate="isIndeterminate" v-model="isChecked" @change="toggleCheckAll"> 列展示 </el-checkbox>
+                <el-checkbox
+                  :indeterminate="isIndeterminate"
+                  v-model="isChecked"
+                  @change="toggleCheckAll"
+                >
+                  列展示
+                </el-checkbox>
               </el-dropdown-item>
               <div class="check-line"></div>
               <template v-for="(item, key) in columns" :key="item.key">
                 <el-dropdown-item>
-                  <el-checkbox v-model="item.visible" @change="checkboxChange($event, key)" :label="item.label" />
+                  <el-checkbox
+                    v-model="item.visible"
+                    @change="checkboxChange($event, key)"
+                    :label="item.label"
+                  />
                 </el-dropdown-item>
               </template>
             </el-dropdown-menu>
@@ -47,35 +74,35 @@ const props = defineProps({
   /* 是否显示检索条件 */
   showSearch: {
     type: Boolean,
-    default: true
+    default: true,
   },
   /* 是否显示检索图标 */
   search: {
     type: Boolean,
-    default: true
+    default: true,
   },
   /* 显隐列类型（transfer穿梭框、checkbox复选框） */
   showColumnsType: {
     type: String,
-    default: "checkbox"
+    default: 'checkbox',
   },
   /* 右外边距 */
   gutter: {
     type: Number,
-    default: 10
+    default: 10,
   },
   /* 列显隐状态记忆的 localStorage key（传入则启用记忆，不传则不记忆） */
   storageKey: {
     type: String,
-    default: ""
-  }
+    default: '',
+  },
 })
 
 // 显隐列信息（数组格式、对象格式）
 // 列显隐状态由父组件持有，这里用 defineModel 声明双向绑定，表示本组件会写回这份数据
 const columns = defineModel('columns', {
   type: [Array, Object],
-  default: () => ({})
+  default: () => ({}),
 })
 
 const emits = defineEmits(['update:showSearch', 'queryTable'])
@@ -83,7 +110,7 @@ const emits = defineEmits(['update:showSearch', 'queryTable'])
 // 显隐数据
 const value = ref([])
 // 弹出层标题
-const title = ref("显示/隐藏")
+const title = ref('显示/隐藏')
 // 是否显示弹出层
 const open = ref(false)
 
@@ -97,11 +124,25 @@ const style = computed(() => {
 
 // 是否全选/半选 状态
 const isChecked = computed({
-  get: () => Array.isArray(columns.value) ? columns.value.every(col => col.visible) : Object.values(columns.value).every((col) => col.visible),
-  set: () => {}
+  get: () =>
+    Array.isArray(columns.value)
+      ? columns.value.every(col => col.visible)
+      : Object.values(columns.value).every(col => col.visible),
+  set: () => {},
 })
-const isIndeterminate = computed(() => Array.isArray(columns.value) ? columns.value.some((col) => col.visible) && !isChecked.value : Object.values(columns.value).some((col) => col.visible) && !isChecked.value)
-const transferData = computed(() => Array.isArray(columns.value) ? columns.value.map((item, index) => ({ key: index, label: item.label })) : Object.keys(columns.value).map((key, index) => ({ key: index, label: columns.value[key].label })))
+const isIndeterminate = computed(() =>
+  Array.isArray(columns.value)
+    ? columns.value.some(col => col.visible) && !isChecked.value
+    : Object.values(columns.value).some(col => col.visible) && !isChecked.value,
+)
+const transferData = computed(() =>
+  Array.isArray(columns.value)
+    ? columns.value.map((item, index) => ({ key: index, label: item.label }))
+    : Object.keys(columns.value).map((key, index) => ({
+        key: index,
+        label: columns.value[key].label,
+      })),
+)
 
 // 搜索
 const { proxy } = getCurrentInstance()
@@ -117,19 +158,38 @@ function toggleSearch() {
 function animateSearch(el, isHide) {
   const DURATION = 260
   const TRANSITION = 'max-height 0.25s ease, opacity 0.2s ease'
-  const clear = () => Object.assign(el.style, { transition: '', maxHeight: '', opacity: '', overflow: '' })
+  const clear = () =>
+    Object.assign(el.style, {
+      transition: '',
+      maxHeight: '',
+      opacity: '',
+      overflow: '',
+    })
   Object.assign(el.style, { overflow: 'hidden', transition: '' })
   if (isHide) {
-    Object.assign(el.style, { maxHeight: el.scrollHeight + 'px', opacity: '1', transition: TRANSITION })
+    Object.assign(el.style, {
+      maxHeight: el.scrollHeight + 'px',
+      opacity: '1',
+      transition: TRANSITION,
+    })
     requestAnimationFrame(() => Object.assign(el.style, { maxHeight: '0', opacity: '0' }))
-    setTimeout(() => { emits('update:showSearch', false); clear() }, DURATION)
+    setTimeout(() => {
+      emits('update:showSearch', false)
+      clear()
+    }, DURATION)
   } else {
     emits('update:showSearch', true)
     nextTick(() => {
       Object.assign(el.style, { maxHeight: '0', opacity: '0' })
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        Object.assign(el.style, { transition: TRANSITION, maxHeight: el.scrollHeight + 'px', opacity: '1' })
-      }))
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          Object.assign(el.style, {
+            transition: TRANSITION,
+            maxHeight: el.scrollHeight + 'px',
+            opacity: '1',
+          })
+        }),
+      )
       setTimeout(clear, DURATION)
     })
   }
@@ -137,7 +197,7 @@ function animateSearch(el, isHide) {
 
 // 刷新
 function refresh() {
-  emits("queryTable")
+  emits('queryTable')
 }
 
 // 右侧列表元素变化
@@ -179,7 +239,7 @@ if (props.storageKey) {
     // 本地缓存读写失败（如隐私模式禁用 localStorage）时忽略，不影响当前列显隐操作
   }
 }
-if (props.showColumnsType == "transfer") {
+if (props.showColumnsType == 'transfer') {
   // transfer穿梭显隐列初始默认隐藏列
   if (Array.isArray(columns.value)) {
     for (let item in columns.value) {
@@ -210,9 +270,9 @@ function checkboxChange(event, key) {
 function toggleCheckAll() {
   const newValue = !isChecked.value
   if (Array.isArray(columns.value)) {
-    columns.value.forEach((col) => (col.visible = newValue))
+    columns.value.forEach(col => (col.visible = newValue))
   } else {
-    Object.values(columns.value).forEach((col) => (col.visible = newValue))
+    Object.values(columns.value).forEach(col => (col.visible = newValue))
   }
   saveStorage()
 }
@@ -223,9 +283,13 @@ function saveStorage() {
   try {
     let state = {}
     if (Array.isArray(columns.value)) {
-      columns.value.forEach((col, index) => { state[index] = col.visible })
+      columns.value.forEach((col, index) => {
+        state[index] = col.visible
+      })
     } else {
-      Object.keys(columns.value).forEach(key => { state[key] = columns.value[key].visible })
+      Object.keys(columns.value).forEach(key => {
+        state[key] = columns.value[key].visible
+      })
     }
     cache.local.setJSON(props.storageKey, state)
   } catch (e) {
@@ -234,7 +298,7 @@ function saveStorage() {
 }
 </script>
 
-<style lang='scss' scoped>
+<style lang="scss" scoped>
 :deep(.el-transfer__button) {
   border-radius: 50%;
   display: block;

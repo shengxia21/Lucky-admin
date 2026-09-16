@@ -8,26 +8,48 @@
         <image-upload v-model="form.avatar" :limit="1" />
       </el-form-item>
       <el-form-item label="角色设定" prop="persona">
-        <el-input v-model="form.persona" type="textarea" placeholder="请输入角色设定" :autosize="{ minRows: 4, maxRows: 8 }" />
+        <el-input
+          v-model="form.persona"
+          type="textarea"
+          placeholder="请输入角色设定"
+          :autosize="{ minRows: 4, maxRows: 8 }"
+        />
       </el-form-item>
       <el-form-item label="引用知识库" prop="knowledgeIds">
         <el-select v-model="form.knowledgeIds" placeholder="请选择知识库" clearable multiple>
-          <el-option v-for="item in knowledgeOption" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option
+            v-for="item in knowledgeOption"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="引用工具" prop="toolIds">
         <el-select v-model="form.toolIds" placeholder="请选择工具" clearable multiple>
-          <el-option v-for="item in toolOption" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option
+            v-for="item in toolOption"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="引用 MCP" prop="mcpClientNames">
         <el-select v-model="form.mcpClientNames" placeholder="请选择 MCP" clearable multiple>
-          <el-option v-for="dict in ai_mcp_client_name" :key="dict.value" :label="dict.label" :value="dict.value" />
+          <el-option
+            v-for="dict in ai_mcp_client_name"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="是否公开" prop="isPublic" v-if="!isUser">
         <el-radio-group v-model="form.isPublic">
-          <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+          <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">
+            {{ dict.label }}
+          </el-radio>
         </el-radio-group>
       </el-form-item>
       <el-form-item label="角色排序" prop="sort" v-if="!isUser">
@@ -35,7 +57,9 @@
       </el-form-item>
       <el-form-item label="开启状态" prop="status" v-if="!isUser">
         <el-radio-group v-model="form.status">
-          <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+          <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
+            {{ dict.label }}
+          </el-radio>
         </el-radio-group>
       </el-form-item>
     </el-form>
@@ -51,11 +75,22 @@
 <script setup>
 import { computed, getCurrentInstance, reactive, ref, toRefs } from 'vue'
 import { useDict } from '@/utils/dict'
-import { getRole, addRole, updateRole, getMyRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
+import {
+  getRole,
+  addRole,
+  updateRole,
+  getMyRole,
+  addMyRole,
+  updateMyRole,
+} from '@/api/ai/console/chatRole'
 import { DataStatus, YesNo } from '@/enums/system'
 
 const { proxy } = getCurrentInstance()
-const { sys_yes_no, sys_normal_disable, ai_mcp_client_name } = useDict('sys_yes_no', 'sys_normal_disable', 'ai_mcp_client_name')
+const { sys_yes_no, sys_normal_disable, ai_mcp_client_name } = useDict(
+  'sys_yes_no',
+  'sys_normal_disable',
+  'ai_mcp_client_name',
+)
 
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 
@@ -77,8 +112,8 @@ const data = reactive({
     avatar: [{ required: true, message: '角色头像不能为空', trigger: 'blur' }],
     sort: [{ required: true, message: '角色排序不能为空', trigger: 'blur' }],
     persona: [{ required: true, message: '角色设定不能为空', trigger: 'blur' }],
-    isPublic: [{ required: true, message: '是否公开不能为空', trigger: 'blur' }]
-  }
+    isPublic: [{ required: true, message: '是否公开不能为空', trigger: 'blur' }],
+  },
 })
 
 const { form, rules } = toRefs(data)
@@ -116,27 +151,27 @@ function reset() {
     mcpClientNames: null,
     isPublic: YesNo.NO,
     sort: 0,
-    status: DataStatus.OK
+    status: DataStatus.OK,
   }
-  proxy.resetForm("roleRef")
+  proxy.resetForm('roleRef')
 }
 
 /** 提交按钮 */
 function submitForm() {
-  proxy.$refs["roleRef"].validate(async (valid) => {
+  proxy.$refs['roleRef'].validate(async valid => {
     if (valid) {
       if (formType.value === 'my-update') {
         await updateMyRole(form.value)
-        proxy.$modal.msgSuccess("修改我的角色成功")
+        proxy.$modal.msgSuccess('修改我的角色成功')
       } else if (formType.value === 'update') {
         await updateRole(form.value)
-        proxy.$modal.msgSuccess("修改成功")
+        proxy.$modal.msgSuccess('修改成功')
       } else if (formType.value === 'my-create') {
         await addMyRole(form.value)
-        proxy.$modal.msgSuccess("新增我的角色成功")
+        proxy.$modal.msgSuccess('新增我的角色成功')
       } else if (formType.value === 'create') {
         await addRole(form.value)
-        proxy.$modal.msgSuccess("新增成功")
+        proxy.$modal.msgSuccess('新增成功')
       }
       open.value = false
       emit('success')

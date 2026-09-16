@@ -82,13 +82,13 @@ const messageGroupIds = computed(() => {
  * 中间无缝衔接形成一整块背景；组与组之间保留间距
  * @param {number} index 消息下标
  */
-const messageGroupClass = (index) => {
+const messageGroupClass = index => {
   if (!chatStore.messageSelectMode) return null
   const groupIds = messageGroupIds.value
   const groupId = groupIds[index]
   return {
     'is-group-start': index === 0 || groupIds[index - 1] !== groupId,
-    'is-group-end': index === groupIds.length - 1 || groupIds[index + 1] !== groupId
+    'is-group-end': index === groupIds.length - 1 || groupIds[index + 1] !== groupId,
   }
 }
 
@@ -97,7 +97,7 @@ const messageGroupClass = (index) => {
  * （非勾选模式不处理；组内操作按钮的点击已由 pointer-events 穿透到这里）
  * @param {number} index 消息下标
  */
-const handleSelectGroup = (index) => {
+const handleSelectGroup = index => {
   if (!chatStore.messageSelectMode) return
   const groupId = messageGroupIds.value[index]
   if (groupId == null) return

@@ -40,12 +40,12 @@ defineProps({
   /** Markdown 源文本 */
   content: {
     type: String,
-    default: ''
+    default: '',
   },
   /** 是否为最终内容：流式传输结束时置为 true，渲染器据此结束增量解析与动画 */
   final: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 </script>

@@ -31,7 +31,11 @@
             {{ selectedIds.length > 0 ? `已选择 ${selectedIds.length} 个对话` : '选择对话' }}
           </span>
           <el-tooltip content="退出批量管理" placement="bottom">
-            <el-button class="chat-aside-icon-btn chat-aside-batch-exit" circle @click="exitBatchMode">
+            <el-button
+              class="chat-aside-icon-btn chat-aside-batch-exit"
+              circle
+              @click="exitBatchMode"
+            >
               <el-icon><Close /></el-icon>
             </el-button>
           </el-tooltip>
@@ -85,11 +89,22 @@
       </template>
       <!-- 批量管理模式：置顶/取消置顶 + 删除（未选择对话时禁用） -->
       <template v-else>
-        <div class="chat-aside-toolbar-item" :class="{ 'is-disabled': selectedIds.length === 0 }" @click="handleBatchPin">
-          <el-icon><Top v-if="!allSelectedPinned" /><Bottom v-else /></el-icon>
+        <div
+          class="chat-aside-toolbar-item"
+          :class="{ 'is-disabled': selectedIds.length === 0 }"
+          @click="handleBatchPin"
+        >
+          <el-icon>
+            <Top v-if="!allSelectedPinned" />
+            <Bottom v-else />
+          </el-icon>
           <el-text class="chat-aside-toolbar-text" size="small">{{ batchPinText }}</el-text>
         </div>
-        <div class="chat-aside-toolbar-item is-danger" :class="{ 'is-disabled': selectedIds.length === 0 }" @click="handleBatchDelete">
+        <div
+          class="chat-aside-toolbar-item is-danger"
+          :class="{ 'is-disabled': selectedIds.length === 0 }"
+          @click="handleBatchDelete"
+        >
           <el-icon><Delete /></el-icon>
           <el-text class="chat-aside-toolbar-text" size="small">删除</el-text>
         </div>
@@ -100,10 +115,7 @@
     <role-drawer ref="roleDrawerRef" @onUseRole="handleRoleUse" />
 
     <!-- 对话 Form -->
-    <conversation-form
-      ref="conversationFormRef"
-      @success="refreshConversationList"
-    />
+    <conversation-form ref="conversationFormRef" @success="refreshConversationList" />
 
     <!-- 搜索弹层（独立子组件，Teleport 到 body） -->
     <search-panel
@@ -117,9 +129,13 @@
 
 <script setup>
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { getMyChatConversationList, addMyChatConversation,
-  updateMyChatConversation, deleteMyChatConversation,
-  updateMyChatConversationPinned } from '@/api/ai/chat/conversation'
+import {
+  getMyChatConversationList,
+  addMyChatConversation,
+  updateMyChatConversation,
+  deleteMyChatConversation,
+  updateMyChatConversationPinned,
+} from '@/api/ai/chat/conversation'
 import RoleDrawer from '../Role/index.vue'
 import ConversationForm from './ConversationForm.vue'
 import ConversationItem from './ConversationItem.vue'
@@ -141,8 +157,8 @@ const { onConversationUpdate, offConversationUpdate } = useConversationUpdateBus
 defineProps({
   collapsed: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 // 定义事件
@@ -160,12 +176,15 @@ const selectedIds = ref([]) // 批量管理模式下已选择的对话编号（�
 
 /** 已选择的对话列表 */
 const selectedConversations = computed(() => {
-  return conversationList.value.filter((item) => selectedIds.value.includes(String(item.id)))
+  return conversationList.value.filter(item => selectedIds.value.includes(String(item.id)))
 })
 
 /** 已选对话是否全部为置顶（仅包含置顶对话时按钮文案显示"取消置顶"） */
 const allSelectedPinned = computed(() => {
-  return selectedConversations.value.length > 0 && selectedConversations.value.every((item) => item.pinned === YesNo.YES)
+  return (
+    selectedConversations.value.length > 0 &&
+    selectedConversations.value.every(item => item.pinned === YesNo.YES)
+  )
 })
 
 /** 置顶按钮文案：选中仅包含置顶对话时为"取消置顶"，包含未置顶对话时始终为"置顶" */
@@ -184,13 +203,13 @@ const handleCollapse = () => {
 }
 
 /** 搜索弹层选中对话 */
-const handleSearchSelect = async (id) => {
+const handleSearchSelect = async id => {
   // 选中对话（内部已处理 store 更新与消息加载）
   await handleConversationClick(id)
 }
 
 /** 编辑对话 */
-const handleEditConversation = (id) => {
+const handleEditConversation = id => {
   conversationFormRef.value.openForm(id)
 }
 
@@ -200,9 +219,9 @@ const handleRoleRepository = () => {
 }
 
 /** 点击对话 */
-const handleConversationClick = async (id) => {
+const handleConversationClick = async id => {
   // 查找选中的对话
-  const conversation = conversationList.value.find((item) => item.id === id)
+  const conversation = conversationList.value.find(item => item.id === id)
   // 更新选中的对话
   chatStore.setActiveConversation(conversation)
 
@@ -221,7 +240,7 @@ const handleConversationClick = async (id) => {
 /** 应用对话更新事件：更新对应对话的更新时间并重新计算时间分组 */
 const applyConversationUpdate = ({ id, updateTime }) => {
   // 按对话编号查找目标对话（编号统一为字符串，兼容前后端类型差异）
-  const conversation = conversationList.value.find((item) => String(item.id) === String(id))
+  const conversation = conversationList.value.find(item => String(item.id) === String(id))
   if (!conversation || !updateTime) return
   // 对话对象引用不变，仅更新时间后重新计算分组
   conversation.updateTime = updateTime
@@ -266,26 +285,30 @@ const createConversation = async () => {
 }
 
 /** 删除聊天对话（走批量删除接口，单个编号以列表形式提交） */
-const deleteChatConversation = (conversation) => {
+const deleteChatConversation = conversation => {
   // 删除的二次确认
-  proxy.$modal.confirm(`是否确认删除对话 - ${conversation.title}?`).then(() => {
-    return deleteMyChatConversation([conversation.id])
-  }).then(async () => {
-    proxy.$modal.msgSuccess('对话已删除')
-    // 刷新列表
-    await getChatConversationList()
-    // 如果删除的是当前选中的对话，则清空;否则移除缓存状态
-    if (chatStore.activeConversationId === conversation.id) {
-      chatStore.clearActiveConversation()
-    } else {
-      // 移除缓存状态
-      chatStore.removeConversationState(conversation.id)
-    }
-  }).catch(() => {})
+  proxy.$modal
+    .confirm(`是否确认删除对话 - ${conversation.title}?`)
+    .then(() => {
+      return deleteMyChatConversation([conversation.id])
+    })
+    .then(async () => {
+      proxy.$modal.msgSuccess('对话已删除')
+      // 刷新列表
+      await getChatConversationList()
+      // 如果删除的是当前选中的对话，则清空;否则移除缓存状态
+      if (chatStore.activeConversationId === conversation.id) {
+        chatStore.clearActiveConversation()
+      } else {
+        // 移除缓存状态
+        chatStore.removeConversationState(conversation.id)
+      }
+    })
+    .catch(() => {})
 }
 
 /** 使用角色 */
-const handleRoleUse = async (role) => {
+const handleRoleUse = async role => {
   // 1. 创建角色对话，后端返回创建后的对话 id
   const { data: newId } = await addMyChatConversation({ roleId: role.id })
   // 2. 直接拉取对话列表（含刚创建的角色对话）
@@ -307,7 +330,7 @@ const exitBatchMode = () => {
 }
 
 /** 批量管理模式下切换对话选中状态 */
-const toggleSelectConversation = (id) => {
+const toggleSelectConversation = id => {
   const key = String(id)
   const index = selectedIds.value.indexOf(key)
   if (index > -1) {
@@ -322,7 +345,10 @@ const handleBatchPin = async () => {
   if (selectedIds.value.length === 0) return
   // 仅包含置顶对话时执行取消置顶，包含未置顶对话时执行置顶
   const pinned = allSelectedPinned.value ? YesNo.NO : YesNo.YES
-  await updateMyChatConversationPinned({ ids: selectedIds.value, pinned: pinned })
+  await updateMyChatConversationPinned({
+    ids: selectedIds.value,
+    pinned: pinned,
+  })
   proxy.$modal.msgSuccess('操作成功!')
   // 退出批量管理并刷新对话列表
   exitBatchMode()
@@ -332,20 +358,23 @@ const handleBatchPin = async () => {
 /** 批量删除（未选择对话时禁用） */
 const handleBatchDelete = () => {
   if (selectedIds.value.length === 0) return
-  proxy.$modal.confirm(`是否确认删除已选择的 ${selectedIds.value.length} 个对话?`).then(async () => {
-    const ids = [...selectedIds.value]
-    await deleteMyChatConversation(ids)
-    proxy.$modal.msgSuccess('对话已删除')
-    // 逐一移除已删除对话的缓存状态（中止进行中的流）
-    ids.forEach((id) => chatStore.removeConversationState(id))
-    // 删除的对话包含当前选中的对话时，清空选中
-    if (ids.includes(String(chatStore.activeConversationId))) {
-      chatStore.setActiveConversation(null)
-    }
-    // 退出批量管理并刷新对话列表
-    exitBatchMode()
-    await getChatConversationList()
-  }).catch(() => {})
+  proxy.$modal
+    .confirm(`是否确认删除已选择的 ${selectedIds.value.length} 个对话?`)
+    .then(async () => {
+      const ids = [...selectedIds.value]
+      await deleteMyChatConversation(ids)
+      proxy.$modal.msgSuccess('对话已删除')
+      // 逐一移除已删除对话的缓存状态（中止进行中的流）
+      ids.forEach(id => chatStore.removeConversationState(id))
+      // 删除的对话包含当前选中的对话时，清空选中
+      if (ids.includes(String(chatStore.activeConversationId))) {
+        chatStore.setActiveConversation(null)
+      }
+      // 退出批量管理并刷新对话列表
+      exitBatchMode()
+      await getChatConversationList()
+    })
+    .catch(() => {})
 }
 
 /** 下拉菜单命令分发 */
@@ -365,7 +394,7 @@ const handleItemCommand = (command, conversation) => {
 }
 
 /** 对话置顶 */
-const handleTop = async (conversation) => {
+const handleTop = async conversation => {
   // 更新对话置顶
   const pinned = conversation.pinned === YesNo.YES ? YesNo.NO : YesNo.YES
   await updateMyChatConversation({ id: conversation.id, pinned: pinned })
@@ -375,7 +404,7 @@ const handleTop = async (conversation) => {
 }
 
 /** 刷新对话列表 */
-const refreshConversationList = async (id) => {
+const refreshConversationList = async id => {
   // 更新对话列表
   await getChatConversationList()
   // 查找需要刷新的对话
@@ -409,8 +438,9 @@ onBeforeUnmount(() => {
   padding: 10px 10px 0;
   overflow: hidden;
   background-color: var(--chat-aside-bg);
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   &.is-collapsed {
     width: 0;

@@ -20,7 +20,7 @@ export function useChatScrollBus() {
 
   return {
     emitScrollBottom: (isIgnore = false) => bottomBus.emit({ isIgnore }),
-    onScrollBottom: (fn) => bottomBus.on(fn),
-    offScrollBottom: (fn) => bottomBus.off(fn)
+    onScrollBottom: fn => bottomBus.on(fn),
+    offScrollBottom: fn => bottomBus.off(fn),
   }
 }

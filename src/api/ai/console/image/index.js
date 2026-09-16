@@ -5,7 +5,7 @@ export function listImage(query) {
   return request({
     url: '/ai/image/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -14,7 +14,7 @@ export function updateImage(data) {
   return request({
     url: '/ai/image',
     method: 'put',
-    data: data
+    data: data,
   })
 }
 

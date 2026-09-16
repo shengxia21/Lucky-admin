@@ -11,8 +11,8 @@ import { isExternal } from '@/utils/validate'
 const props = defineProps({
   to: {
     type: [String, Object],
-    required: true
-  }
+    required: true,
+  },
 })
 
 const isExt = computed(() => {
@@ -31,11 +31,11 @@ function linkProps() {
     return {
       href: props.to,
       target: '_blank',
-      rel: 'noopener'
+      rel: 'noopener',
     }
   }
   return {
-    to: props.to
+    to: props.to,
   }
 }
 </script>

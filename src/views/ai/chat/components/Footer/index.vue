@@ -78,13 +78,7 @@
         >
           发送
         </el-button>
-        <el-button
-          v-else
-          type="danger"
-          @click="handleStop"
-        >
-          停止
-        </el-button>
+        <el-button v-else type="danger" @click="handleStop">停止</el-button>
       </div>
     </div>
   </footer>
@@ -117,13 +111,13 @@ const localPrompt = ref('')
 // 使用 computed get/set 绑定输入内容：有活动对话时绑到 store，否则用本地 ref
 const promptModel = computed({
   get: () => (chatStore.activeConversationId ? chatStore.currentPrompt : localPrompt.value),
-  set: (val) => {
+  set: val => {
     if (chatStore.activeConversationId) {
       chatStore.setCurrentPrompt(val)
     } else {
       localPrompt.value = val
     }
-  }
+  },
 })
 
 // 深度思考开关
@@ -144,16 +138,14 @@ const modelOption = computed(() => chatStore.modelOptions)
 // 按提供商分组的模型选项，供 el-option-group 使用
 const groupedModelOptions = computed(() => {
   // 提供商 value -> 可读 label 的映射（字典未加载时回退为原始 value）
-  const providerLabelMap = new Map(
-    (ai_provider.value || []).map((dict) => [dict.value, dict.label])
-  )
+  const providerLabelMap = new Map((ai_provider.value || []).map(dict => [dict.value, dict.label]))
   const groupMap = new Map()
-  modelOption.value.forEach((model) => {
+  modelOption.value.forEach(model => {
     if (!groupMap.has(model.provider)) {
       groupMap.set(model.provider, {
         provider: model.provider,
         label: providerLabelMap.get(model.provider) ?? model.provider,
-        options: []
+        options: [],
       })
     }
     groupMap.get(model.provider).options.push(model)
@@ -163,7 +155,7 @@ const groupedModelOptions = computed(() => {
 
 // 当前选中的模型对象（用于读取模型能力字段，如 enableSearch）
 const activeModel = computed(() =>
-  modelOption.value.find((model) => model.id === activeModelId.value)
+  modelOption.value.find(model => model.id === activeModelId.value),
 )
 
 /**
@@ -172,22 +164,22 @@ const activeModel = computed(() =>
  * 模型 enableSearch=false：智能搜索（非原生），文案"智能搜索"，提示"按需搜索网页"
  */
 const searchText = computed(() =>
-  activeModel.value?.enableSearch === YesNo.YES ? '联网搜索' : '智能搜索'
+  activeModel.value?.enableSearch === YesNo.YES ? '联网搜索' : '智能搜索',
 )
 const searchTooltip = computed(() =>
   activeModel.value?.enableSearch === YesNo.YES
     ? '模型原生搜索，由模型按需搜索网页'
-    : '按需搜索网页'
+    : '按需搜索网页',
 )
 
 // 缓存开关状态到本地存储
-watch(enableThinking, (val) => {
+watch(enableThinking, val => {
   proxy.$cache.local.setJSON('chat_enableThinking', val)
 })
-watch(enableSearch, (val) => {
+watch(enableSearch, val => {
   proxy.$cache.local.setJSON('chat_enableSearch', val)
 })
-watch(activeModelId, (val) => {
+watch(activeModelId, val => {
   proxy.$cache.local.setJSON('chat_activeModelId', val)
 })
 
@@ -214,7 +206,7 @@ const validateAndSend = () => {
   sendMessage(content, {
     enableThinking: enableThinking.value,
     enableSearch: enableSearch.value,
-    modelId: activeModelId.value
+    modelId: activeModelId.value,
   })
   return true
 }
@@ -223,12 +215,12 @@ const validateAndSend = () => {
  * 欢迎页发送：先创建新对话并设为活动，再发送消息
  * 首次发送时按需创建对话，避免"开启新对话"即落库
  */
-const sendFromWelcome = async (content) => {
+const sendFromWelcome = async content => {
   // 1. 创建新对话，后端返回创建后的对话 id
   const { data: newId } = await addMyChatConversation({ content: content })
   // 2. 直接拉取对话列表（含刚创建的新对话），并依据返回的新对话 id 在列表中定位
   const conversationList = await refreshAsideConversationList()
-  const conversation = conversationList?.find((item) => item.id === newId)
+  const conversation = conversationList?.find(item => item.id === newId)
   // 3. 设为当前活动对话（触发视图从欢迎页切换到对话页）
   chatStore.setActiveConversation(conversation)
   // 4. 清空本地输入
@@ -237,12 +229,12 @@ const sendFromWelcome = async (content) => {
   sendMessage(content, {
     enableThinking: enableThinking.value,
     enableSearch: enableSearch.value,
-    modelId: activeModelId.value
+    modelId: activeModelId.value,
   })
 }
 
 /** 处理 Enter 键发送 */
-const handleEnter = (event) => {
+const handleEnter = event => {
   if (isComposing.value || chatStore.conversationInProgress) {
     event.preventDefault()
     return
@@ -254,7 +246,7 @@ const handleEnter = (event) => {
 }
 
 /** 处理 Shift+Enter 换行 */
-const handleShiftEnter = (event) => {
+const handleShiftEnter = event => {
   if (isComposing.value) {
     event.preventDefault()
     return
@@ -275,26 +267,24 @@ const handleStop = () => {
 
 // 全部组编号列表（每组即用户消息编号，占位/系统消息不参与勾选）
 const allGroupIds = computed(() =>
-  chatStore.activeMessageList
-    .filter((m) => m.type === 'user' && m.id > 0)
-    .map((m) => m.id)
+  chatStore.activeMessageList.filter(m => m.type === 'user' && m.id > 0).map(m => m.id),
 )
 
 // 勾选的组数量
 const selectedCount = computed(() => chatStore.selectedMessageIds.length)
 
 // 是否全选（有组且全部勾选）
-const allSelected = computed(() =>
-  allGroupIds.value.length > 0 && selectedCount.value === allGroupIds.value.length
+const allSelected = computed(
+  () => allGroupIds.value.length > 0 && selectedCount.value === allGroupIds.value.length,
 )
 
 // 部分选中态（全选框的半选样式）
-const indeterminate = computed(() =>
-  selectedCount.value > 0 && selectedCount.value < allGroupIds.value.length
+const indeterminate = computed(
+  () => selectedCount.value > 0 && selectedCount.value < allGroupIds.value.length,
 )
 
 /** 全选/清空所有组 */
-const handleSelectAll = (selected) => {
+const handleSelectAll = selected => {
   chatStore.setMessageGroupsSelected(allGroupIds.value, selected)
 }
 
@@ -306,13 +296,16 @@ const handleCancelSelect = () => {
 /** 批量删除勾选的对话记录（一组仅提交用户消息编号，后端依据 reply_id 级联删除助手回复） */
 const handleBatchDelete = () => {
   if (selectedCount.value === 0) return
-  proxy.$modal.confirm(`删除选中${selectedCount.value}组对话记录？`).then(async () => {
-    const ids = [...chatStore.selectedMessageIds]
-    await deleteMyChatMessageByIds(ids)
-    proxy.$modal.msgSuccess('删除成功！')
-    // 本地移除勾选组的消息（用户消息 + 其助手回复）并退出勾选模式
-    chatStore.removeSelectedMessageGroups(buildMessageGroupMap(chatStore.activeMessageList))
-  }).catch(() => {})
+  proxy.$modal
+    .confirm(`删除选中${selectedCount.value}组对话记录？`)
+    .then(async () => {
+      const ids = [...chatStore.selectedMessageIds]
+      await deleteMyChatMessageByIds(ids)
+      proxy.$modal.msgSuccess('删除成功！')
+      // 本地移除勾选组的消息（用户消息 + 其助手回复）并退出勾选模式
+      chatStore.removeSelectedMessageGroups(buildMessageGroupMap(chatStore.activeMessageList))
+    })
+    .catch(() => {})
 }
 
 // 拉取聊天模型下拉列表（store 内缓存，组件重建时不会重复请求；失败时由请求拦截器统一提示）
@@ -417,7 +410,9 @@ onMounted(() => {
         .el-button.is-active {
           border-color: var(--el-color-primary);
           color: var(--el-color-primary);
-          transition: border-color 0.2s, color 0.2s;
+          transition:
+            border-color 0.2s,
+            color 0.2s;
         }
 
         .chat-footer-model-select {

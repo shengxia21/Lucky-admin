@@ -4,7 +4,7 @@ import request from '@/utils/request'
 export function getMyChatConversationList() {
   return request({
     url: '/ai/chat/conversation/my/list',
-    method: 'get'
+    method: 'get',
   })
 }
 
@@ -21,7 +21,7 @@ export function addMyChatConversation(data) {
   return request({
     url: '/ai/chat/conversation/my',
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -30,7 +30,7 @@ export function updateMyChatConversation(data) {
   return request({
     url: '/ai/chat/conversation/my',
     method: 'put',
-    data: data
+    data: data,
   })
 }
 
@@ -47,6 +47,6 @@ export function updateMyChatConversationPinned(data) {
   return request({
     url: '/ai/chat/conversation/my/pinned',
     method: 'put',
-    data: data
+    data: data,
   })
 }

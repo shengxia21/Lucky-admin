@@ -5,7 +5,7 @@ export function listKey(query) {
   return request({
     url: '/ai/apiKey/list',
     method: 'get',
-    params: query
+    params: query,
   })
 }
 
@@ -22,7 +22,7 @@ export function addKey(data) {
   return request({
     url: '/ai/apiKey',
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -31,7 +31,7 @@ export function updateKey(data) {
   return request({
     url: '/ai/apiKey',
     method: 'put',
-    data: data
+    data: data,
   })
 }
 
@@ -47,6 +47,6 @@ export function delKey(id) {
 export function optionSelect() {
   return request({
     url: '/ai/apiKey/optionSelect',
-    method: 'get'
+    method: 'get',
   })
 }

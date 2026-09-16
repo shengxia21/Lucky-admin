@@ -1,13 +1,20 @@
 // 处理主题样式
 export function handleThemeStyle(theme) {
-  const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  const isDark =
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
   const primary = isDark ? softenPrimaryForDark(theme) : theme
   document.documentElement.style.setProperty('--el-color-primary', primary)
   for (let i = 1; i <= 9; i++) {
-    document.documentElement.style.setProperty(`--el-color-primary-light-${i}`, `${getLightColor(primary, i / 10)}`)
+    document.documentElement.style.setProperty(
+      `--el-color-primary-light-${i}`,
+      `${getLightColor(primary, i / 10)}`,
+    )
   }
   for (let i = 1; i <= 9; i++) {
-    document.documentElement.style.setProperty(`--el-color-primary-dark-${i}`, `${getDarkColor(primary, i / 10)}`)
+    document.documentElement.style.setProperty(
+      `--el-color-primary-dark-${i}`,
+      `${getDarkColor(primary, i / 10)}`,
+    )
   }
 }
 
@@ -15,7 +22,7 @@ export function handleThemeStyle(theme) {
 export function mixHexColors(fg, bg, t) {
   const a = hexToRgb(String(fg).replace('#', ''))
   const b = hexToRgb(String(bg).replace('#', ''))
-  const out = [0, 1, 2].map((i) => Math.round(a[i] * (1 - t) + b[i] * t))
+  const out = [0, 1, 2].map(i => Math.round(a[i] * (1 - t) + b[i] * t))
   return rgbToHex(out[0], out[1], out[2])
 }
 

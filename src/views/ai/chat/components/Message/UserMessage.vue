@@ -1,5 +1,8 @@
 ﻿<template>
-  <div class="chat-message chat-message--user" :class="{ 'is-select-mode': chatStore.messageSelectMode }">
+  <div
+    class="chat-message chat-message--user"
+    :class="{ 'is-select-mode': chatStore.messageSelectMode }"
+  >
     <!-- 勾选模式：勾选框位于消息内容最左侧（一组一个勾选项，用户/助手回复联动；点击整组亦可勾选） -->
     <div
       v-if="chatStore.messageSelectMode && props.item.id > 0"
@@ -32,21 +35,17 @@
           </el-tooltip>
           <!-- .stop 阻止冒泡到分组容器：onDelete 已进入勾选模式并预选当前组，
                若事件继续冒泡会触发 handleSelectGroup 把刚预选的组又取消掉 -->
-          <el-tooltip v-if="props.item.id > 0 && !chatStore.messageSelectMode" content="删除" placement="bottom">
-            <el-button
-              class="chat-message-action-btn"
-              link
-              @click.stop="onDelete()"
-            >
+          <el-tooltip
+            v-if="props.item.id > 0 && !chatStore.messageSelectMode"
+            content="删除"
+            placement="bottom"
+          >
+            <el-button class="chat-message-action-btn" link @click.stop="onDelete()">
               <el-icon size="17"><Delete /></el-icon>
             </el-button>
           </el-tooltip>
           <el-tooltip content="编辑" placement="bottom">
-            <el-button
-              class="chat-message-action-btn"
-              link
-              @click="onEdit(props.item.content)"
-            >
+            <el-button class="chat-message-action-btn" link @click="onEdit(props.item.content)">
               <el-icon size="17"><Edit /></el-icon>
             </el-button>
           </el-tooltip>
@@ -69,14 +68,14 @@ const chatStore = useChatStore()
 const props = defineProps({
   item: {
     type: Object,
-    required: true
-  }
+    required: true,
+  },
 })
 
 const { onDelete, copyTextSuccess } = useMessageActions(props.item)
 
 // 编辑消息
-const onEdit = (content) => {
+const onEdit = content => {
   chatStore.setCurrentPrompt(content)
 }
 

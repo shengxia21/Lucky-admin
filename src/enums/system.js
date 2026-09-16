@@ -16,7 +16,7 @@ export const SUPER_ADMIN_ROLE_ID = '1'
  */
 export const DataStatus = {
   OK: '0', // 正常
-  DISABLE: '1' // 停用
+  DISABLE: '1', // 停用
 }
 
 /**
@@ -24,5 +24,5 @@ export const DataStatus = {
  */
 export const YesNo = {
   YES: 'Y', // 是
-  NO: 'N' // 否
+  NO: 'N', // 否
 }

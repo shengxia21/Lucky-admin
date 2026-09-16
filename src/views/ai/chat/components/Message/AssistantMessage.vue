@@ -1,5 +1,8 @@
 <template>
-  <div class="chat-message chat-message--assistant" :class="{ 'is-select-mode': chatStore.messageSelectMode }">
+  <div
+    class="chat-message chat-message--assistant"
+    :class="{ 'is-select-mode': chatStore.messageSelectMode }"
+  >
     <div class="chat-message-main">
       <div class="chat-message-header">
         <!-- 勾选项统一挂在用户消息一侧（一组仅一个），助手消息始终展示头像 -->
@@ -34,12 +37,12 @@
           </el-tooltip>
           <!-- .stop 阻止冒泡到分组容器：onDelete 已进入勾选模式并预选当前组，
                若事件继续冒泡会触发 handleSelectGroup 把刚预选的组又取消掉 -->
-          <el-tooltip v-if="props.item.id > 0 && !chatStore.messageSelectMode" content="删除" placement="top">
-            <el-button
-              class="chat-message-action-btn"
-              link
-              @click.stop="onDelete()"
-            >
+          <el-tooltip
+            v-if="props.item.id > 0 && !chatStore.messageSelectMode"
+            content="删除"
+            placement="top"
+          >
+            <el-button class="chat-message-action-btn" link @click.stop="onDelete()">
               <el-icon size="17"><Delete /></el-icon>
             </el-button>
           </el-tooltip>
@@ -75,8 +78,8 @@ const { ai_provider } = useDict('ai_provider')
 const props = defineProps({
   item: {
     type: Object,
-    required: true
-  }
+    required: true,
+  },
 })
 
 const { onDelete, copyTextSuccess } = useMessageActions(props.item)
@@ -92,7 +95,7 @@ const roleAvatar = computed(() => {
 const providerLabel = computed(() => {
   const provider = props.item.provider
   if (!provider) return ''
-  const dict = (ai_provider.value || []).find((d) => d.value === provider)
+  const dict = (ai_provider.value || []).find(d => d.value === provider)
   return dict ? dict.label : provider
 })
 </script>

@@ -15,13 +15,13 @@ defineProps({
   /** 圆点数量 */
   dotCount: {
     type: Number,
-    default: 3
+    default: 3,
   },
   /** 相邻圆点的动画延迟间隔（秒） */
   animationInterval: {
     type: Number,
-    default: 0.2
-  }
+    default: 0.2,
+  },
 })
 </script>
 

@@ -11,7 +11,9 @@
     "build:stage": "vite build --mode staging",
     "preview": "vite preview",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "repository": {
     "type": "git",
@@ -52,6 +54,7 @@
     "eslint-plugin-vue": "10.11.0",
     "fast-glob": "3.3.3",
     "globals": "17.12.0",
+    "prettier": "3.9.7",
     "sass-embedded": "1.97.2",
     "unplugin-vue-setup-extend-plus": "1.0.1",
     "vite": "6.4.1",

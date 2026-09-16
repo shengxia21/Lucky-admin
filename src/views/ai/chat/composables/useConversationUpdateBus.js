@@ -20,8 +20,8 @@ export function useConversationUpdateBus() {
   const bus = useEventBus(CHAT_CONVERSATION_UPDATED)
 
   return {
-    emitConversationUpdate: (update) => bus.emit(update),
-    onConversationUpdate: (fn) => bus.on(fn),
-    offConversationUpdate: (fn) => bus.off(fn)
+    emitConversationUpdate: update => bus.emit(update),
+    onConversationUpdate: fn => bus.on(fn),
+    offConversationUpdate: fn => bus.off(fn),
   }
 }

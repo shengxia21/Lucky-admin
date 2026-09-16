@@ -12,9 +12,14 @@
     </el-input>
     <div class="icon-list">
       <div class="list-container">
-        <div v-for="(item, index) in iconList" class="icon-item-wrapper" :key="index" @click="selectedIcon(item)">
+        <div
+          v-for="(item, index) in iconList"
+          class="icon-item-wrapper"
+          :key="index"
+          @click="selectedIcon(item)"
+        >
           <div :class="['icon-item', { active: activeIcon === item }]">
-            <svg-icon :icon-class="item" class-name="icon" style="height: 25px;width: 16px;"/>
+            <svg-icon :icon-class="item" class-name="icon" style="height: 25px; width: 16px" />
             <span>{{ item }}</span>
           </div>
         </div>
@@ -30,8 +35,8 @@ import icons from './requireIcons'
 // 声明 props 供模板使用（脚本内未直接引用，故不做赋值）
 defineProps({
   activeIcon: {
-    type: String
-  }
+    type: String,
+  },
 })
 
 const iconName = ref('')
@@ -56,11 +61,11 @@ function reset() {
 }
 
 defineExpose({
-  reset
+  reset,
 })
 </script>
 
-<style lang='scss' scoped>
+<style lang="scss" scoped>
 .icon-body {
   width: 100%;
   padding: 10px;

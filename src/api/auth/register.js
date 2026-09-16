@@ -5,10 +5,10 @@ export function register(data) {
   return request({
     url: '/register',
     headers: {
-      isToken: false
+      isToken: false,
     },
     method: 'post',
-    data: data
+    data: data,
   })
 }
 
@@ -17,8 +17,8 @@ export function getRegisterEnabled() {
   return request({
     url: '/register/enabled',
     headers: {
-      isToken: false
+      isToken: false,
     },
-    method: 'get'
+    method: 'get',
   })
 }
