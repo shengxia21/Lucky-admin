@@ -64,7 +64,7 @@
 <script setup name="Index">
 import { ref } from 'vue'
 
-const version = ref('1.0.0-alpha.2')
+const version = ref('1.0.0-alpha.3')
 
 function goTarget(url) {
   window.open(url, '__blank')
