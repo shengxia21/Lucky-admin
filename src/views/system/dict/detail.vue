@@ -81,7 +81,8 @@ const props = defineProps({
   row: { type: Object, default: () => ({}) }
 })
 
-const emit = defineEmits(['update:visible'])
+// 声明对外事件（模板中通过 $emit 触发，脚本内不直接调用）
+defineEmits(['update:visible'])
 
 const loading = ref(false)
 const dataList = ref([])

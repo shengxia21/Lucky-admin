@@ -25,10 +25,9 @@
 <script setup>
 import { updateUserProfile } from "@/api/system/user"
 
-const props = defineProps({
-  user: {
-    type: Object
-  }
+// 用户信息由父组件持有，提交成功后需要写回，故用 defineModel 声明双向绑定
+const user = defineModel('user', {
+  type: Object
 })
 
 const { proxy } = getCurrentInstance()
@@ -46,8 +45,8 @@ function submit() {
     if (valid) {
       updateUserProfile(form.value).then(() => {
         proxy.$modal.msgSuccess("修改成功")
-        props.user.phoneNumber = form.value.phoneNumber
-        props.user.email = form.value.email
+        user.value.phoneNumber = form.value.phoneNumber
+        user.value.email = form.value.email
       })
     }
   })
@@ -59,7 +58,7 @@ function close() {
 }
 
 // 回显当前登录用户信息
-watch(() => props.user, user => {
+watch(() => user.value, user => {
   if (user) {
     form.value = { nickName: user.nickName, phoneNumber: user.phoneNumber, email: user.email, sex: user.sex }
   }

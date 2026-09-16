@@ -48,7 +48,9 @@ function copyTextToClipboard(input, { target = document.body } = {}) {
   let isSuccess = false
   try {
     isSuccess = document.execCommand('copy')
-  } catch { }
+  } catch {
+    // 复制失败（如浏览器不支持 execCommand）时不抛出，保持 isSuccess 为 false 由调用方处理
+  }
 
   element.remove()
 

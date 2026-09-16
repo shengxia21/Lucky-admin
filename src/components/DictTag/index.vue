@@ -19,15 +19,12 @@
       </template>
     </template>
     <template v-if="unmatch && showValue">
-      {{ unmatchArray | handleArray }}
+      {{ unmatchText }}
     </template>
   </div>
 </template>
 
 <script setup>
-// 记录未匹配的项
-const unmatchArray = ref([])
-
 const props = defineProps({
   // 数据
   options: {
@@ -53,27 +50,19 @@ const values = computed(() => {
   return Array.isArray(props.value) ? props.value.map(item => '' + item) : String(props.value).split(props.separator)
 })
 
-const unmatch = computed(() => {
-  unmatchArray.value = []
-  // 没有value不显示
-  if (props.value === null || typeof props.value === 'undefined' || props.value === '' || !Array.isArray(props.options) || props.options.length === 0) return false
-  // 传入值为数组
-  let unmatch = false // 添加一个标志来判断是否有未匹配项
-  values.value.forEach(item => {
-    if (!props.options.some(v => v.value == item)) {
-      unmatchArray.value.push(item)
-      unmatch = true // 如果有未匹配项，将标志设置为true
-    }
-  })
-  return unmatch // 返回标志的值
+// 未匹配的项：由 values 与 options 推导，避免在 computed 中写入 ref 造成副作用
+const unmatchArray = computed(() => {
+  // 没有 value 或 options 不是有效数组时不显示
+  if (props.value === null || typeof props.value === 'undefined' || props.value === '' || !Array.isArray(props.options) || props.options.length === 0) return []
+  // 逐项比对，收集 options 里不存在的值
+  return values.value.filter(item => !props.options.some(v => v.value == item))
 })
 
-function handleArray(array) {
-  if (array.length === 0) return ""
-  return array.reduce((pre, cur) => {
-    return pre + " " + cur
-  })
-}
+// 是否存在未匹配项
+const unmatch = computed(() => unmatchArray.value.length > 0)
+
+// 未匹配项的展示文本，用空格拼接
+const unmatchText = computed(() => unmatchArray.value.join(' '))
 
 function isValueMatch(itemValue) {
   return values.value.some(val => val == itemValue)

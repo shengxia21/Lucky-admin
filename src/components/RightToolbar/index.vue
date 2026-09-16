@@ -48,11 +48,6 @@ const props = defineProps({
     type: Boolean,
     default: true
   },
-  /* 显隐列信息（数组格式、对象格式） */
-  columns: {
-    type: [Array, Object],
-    default: () => ({})
-  },
   /* 是否显示检索图标 */
   search: {
     type: Boolean,
@@ -75,6 +70,13 @@ const props = defineProps({
   }
 })
 
+// 显隐列信息（数组格式、对象格式）
+// 列显隐状态由父组件持有，这里用 defineModel 声明双向绑定，表示本组件会写回这份数据
+const columns = defineModel('columns', {
+  type: [Array, Object],
+  default: () => ({})
+})
+
 const emits = defineEmits(['update:showSearch', 'queryTable'])
 
 // 显隐数据
@@ -94,11 +96,11 @@ const style = computed(() => {
 
 // 是否全选/半选 状态
 const isChecked = computed({
-  get: () => Array.isArray(props.columns) ? props.columns.every(col => col.visible) : Object.values(props.columns).every((col) => col.visible),
+  get: () => Array.isArray(columns.value) ? columns.value.every(col => col.visible) : Object.values(columns.value).every((col) => col.visible),
   set: () => {}
 })
-const isIndeterminate = computed(() => Array.isArray(props.columns) ? props.columns.some((col) => col.visible) && !isChecked.value : Object.values(props.columns).some((col) => col.visible) && !isChecked.value)
-const transferData = computed(() => Array.isArray(props.columns) ? props.columns.map((item, index) => ({ key: index, label: item.label })) : Object.keys(props.columns).map((key, index) => ({ key: index, label: props.columns[key].label })))
+const isIndeterminate = computed(() => Array.isArray(columns.value) ? columns.value.some((col) => col.visible) && !isChecked.value : Object.values(columns.value).some((col) => col.visible) && !isChecked.value)
+const transferData = computed(() => Array.isArray(columns.value) ? columns.value.map((item, index) => ({ key: index, label: item.label })) : Object.keys(columns.value).map((key, index) => ({ key: index, label: columns.value[key].label })))
 
 // 搜索
 const { proxy } = getCurrentInstance()
@@ -139,14 +141,14 @@ function refresh() {
 
 // 右侧列表元素变化
 function dataChange(data) {
-  if (Array.isArray(props.columns)) {
-    for (let item in props.columns) {
-      const key = props.columns[item].key
-      props.columns[item].visible = !data.includes(key)
+  if (Array.isArray(columns.value)) {
+    for (let item in columns.value) {
+      const key = columns.value[item].key
+      columns.value[item].visible = !data.includes(key)
     }
   } else {
-    Object.keys(props.columns).forEach((key, index) => {
-      props.columns[key].visible = !data.includes(index)
+    Object.keys(columns.value).forEach((key, index) => {
+      columns.value[key].visible = !data.includes(index)
     })
   }
   saveStorage()
@@ -162,29 +164,31 @@ if (props.storageKey) {
   try {
     const saved = cache.local.getJSON(props.storageKey)
     if (saved && typeof saved === 'object') {
-      if (Array.isArray(props.columns)) {
-        props.columns.forEach((col, index) => {
+      if (Array.isArray(columns.value)) {
+        columns.value.forEach((col, index) => {
           if (saved[index] !== undefined) col.visible = saved[index]
         })
       } else {
-        Object.keys(props.columns).forEach(key => {
-          if (saved[key] !== undefined) props.columns[key].visible = saved[key]
+        Object.keys(columns.value).forEach(key => {
+          if (saved[key] !== undefined) columns.value[key].visible = saved[key]
         })
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    // 本地缓存读写失败（如隐私模式禁用 localStorage）时忽略，不影响当前列显隐操作
+  }
 }
 if (props.showColumnsType == "transfer") {
   // transfer穿梭显隐列初始默认隐藏列
-  if (Array.isArray(props.columns)) {
-    for (let item in props.columns) {
-      if (props.columns[item].visible === false) {
+  if (Array.isArray(columns.value)) {
+    for (let item in columns.value) {
+      if (columns.value[item].visible === false) {
         value.value.push(parseInt(item))
       }
     }
   } else {
-    Object.keys(props.columns).forEach((key, index) => {
-      if (props.columns[key].visible === false) {
+    Object.keys(columns.value).forEach((key, index) => {
+      if (columns.value[key].visible === false) {
         value.value.push(index)
       }
     })
@@ -193,10 +197,10 @@ if (props.showColumnsType == "transfer") {
 
 // 单勾选
 function checkboxChange(event, key) {
-  if (Array.isArray(props.columns)) {
-    props.columns.filter(item => item.key == key)[0].visible = event
+  if (Array.isArray(columns.value)) {
+    columns.value.filter(item => item.key == key)[0].visible = event
   } else {
-    props.columns[key].visible = event
+    columns.value[key].visible = event
   }
   saveStorage()
 }
@@ -204,10 +208,10 @@ function checkboxChange(event, key) {
 // 切换全选/反选
 function toggleCheckAll() {
   const newValue = !isChecked.value
-  if (Array.isArray(props.columns)) {
-    props.columns.forEach((col) => (col.visible = newValue))
+  if (Array.isArray(columns.value)) {
+    columns.value.forEach((col) => (col.visible = newValue))
   } else {
-    Object.values(props.columns).forEach((col) => (col.visible = newValue))
+    Object.values(columns.value).forEach((col) => (col.visible = newValue))
   }
   saveStorage()
 }
@@ -217,13 +221,15 @@ function saveStorage() {
   if (!props.storageKey) return
   try {
     let state = {}
-    if (Array.isArray(props.columns)) {
-      props.columns.forEach((col, index) => { state[index] = col.visible })
+    if (Array.isArray(columns.value)) {
+      columns.value.forEach((col, index) => { state[index] = col.visible })
     } else {
-      Object.keys(props.columns).forEach(key => { state[key] = props.columns[key].visible })
+      Object.keys(columns.value).forEach(key => { state[key] = columns.value[key].visible })
     }
     cache.local.setJSON(props.storageKey, state)
-  } catch (e) {}
+  } catch (e) {
+    // 本地缓存读写失败（如隐私模式禁用 localStorage）时忽略，不影响当前列显隐操作
+  }
 }
 </script>
 

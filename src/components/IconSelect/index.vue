@@ -26,7 +26,8 @@
 <script setup>
 import icons from './requireIcons'
 
-const props = defineProps({
+// 声明 props 供模板使用（脚本内未直接引用，故不做赋值）
+defineProps({
   activeIcon: {
     type: String
   }

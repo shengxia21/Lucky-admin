@@ -31,11 +31,10 @@
 </template>
 
 <script setup>
-defineProps({
-  info: {
-    type: Object,
-    default: null
-  }
+// 表基本信息由父组件持有，表单直接编辑这份对象，故用 defineModel 声明双向绑定
+const info = defineModel('info', {
+  type: Object,
+  default: null
 })
 
 // 表单校验

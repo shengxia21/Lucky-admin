@@ -73,7 +73,8 @@ const emit = defineEmits(['update'])
 const props = defineProps({
     cron: {
         type: Object,
-        default: {
+        // 对象类型默认值必须用工厂函数，否则多个实例会共享同一个默认对象
+        default: () => ({
             second: "*",
             min: "*",
             hour: "*",
@@ -81,7 +82,7 @@ const props = defineProps({
             month: "*",
             week: "?",
             year: ""
-        }
+        })
     },
     check: {
         type: Function,
@@ -106,18 +107,25 @@ const weekList = ref([
     {key: 6, value: '星期五'},
     {key: 7, value: '星期六'}
 ])
-const cycleTotal = computed(() => {
+// 输入值越界时自动修正回输入框（原实现直接在 computed 里改 ref，属于 computed 副作用）
+watch([cycle01, cycle02], () => {
     cycle01.value = props.check(cycle01.value, 1, 6)
     cycle02.value = props.check(cycle02.value, cycle01.value + 1, 7)
+}, { immediate: true, flush: 'sync' })
+const cycleTotal = computed(() => {
     return cycle01.value + '-' + cycle02.value
 })
-const averageTotal = computed(() => {
+watch([average01, average02], () => {
     average01.value = props.check(average01.value, 1, 4)
     average02.value = props.check(average02.value, 1, 7)
+}, { immediate: true, flush: 'sync' })
+const averageTotal = computed(() => {
     return average02.value + '#' + average01.value
 })
-const weekdayTotal = computed(() => {
+watch(weekday, () => {
     weekday.value = props.check(weekday.value, 1, 7)
+}, { immediate: true, flush: 'sync' })
+const weekdayTotal = computed(() => {
     return weekday.value + 'L'
 })
 const checkboxString = computed(() => {

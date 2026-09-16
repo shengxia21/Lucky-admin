@@ -11,7 +11,8 @@
 </template>
 
 <script setup>
-const props = defineProps({
+// 声明 props 供模板使用（脚本内未直接引用，故不做赋值）
+defineProps({
   src: {
     type: String,
     default: "/"

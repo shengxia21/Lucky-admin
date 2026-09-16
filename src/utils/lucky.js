@@ -107,8 +107,9 @@ export function selectDictLabels(datas, value, separator) {
 }
 
 // 字符串格式化(%s )
-export function sprintf(str) {
-  let flag = true, i = 1
+// 说明：原先漏写 ...args 形参，取值时 args 未声明（调用即抛 ReferenceError），这里补上形参
+export function sprintf(str, ...args) {
+  let flag = true, i = 0
   str = str.replace(/%s/g, function () {
     const arg = args[i++]
     if (typeof arg === 'undefined') {

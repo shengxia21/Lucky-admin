@@ -165,15 +165,12 @@ const loading = ref(true)
 const detailRow = ref({})
 const showSearch = ref(true)
 const ids = ref([])
-const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref("")
 const dateRange = ref([])
 const defaultSort = ref({ prop: "operTime", order: "descending" })
 
 const data = reactive({
-  form: {},
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -185,7 +182,7 @@ const data = reactive({
   }
 })
 
-const { queryParams, form } = toRefs(data)
+const { queryParams } = toRefs(data)
 
 /** 查询登录日志 */
 function getList() {

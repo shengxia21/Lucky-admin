@@ -89,7 +89,6 @@ const hiddenElements = ref([])
 const { proxy } = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
-const settingsStore = useSettingsStore()
 
 const visitedViews = computed(() => useTagsViewStore().visitedViews)
 const routes = computed(() => usePermissionStore().routes)

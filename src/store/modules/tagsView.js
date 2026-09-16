@@ -160,7 +160,8 @@ const useTagsViewStore = defineStore(
       updateVisitedView(view) {
         for (let v of this.visitedViews) {
           if (v.path === view.path) {
-            v = Object.assign(v, view)
+            // Object.assign 已就地合并，无需再回写循环变量
+            Object.assign(v, view)
             break
           }
         }

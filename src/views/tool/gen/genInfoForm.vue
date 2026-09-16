@@ -265,14 +265,16 @@ const menuOptions = ref([])
 const { proxy } = getCurrentInstance()
 
 const props = defineProps({
-  info: {
-    type: Object,
-    default: null
-  },
   tables: {
     type: Array,
     default: null
   }
+})
+
+// 生成配置由父组件持有，表单直接编辑这份对象，故用 defineModel 声明双向绑定
+const info = defineModel('info', {
+  type: Object,
+  default: null
 })
 
 // 表单校验
@@ -285,13 +287,13 @@ const rules = ref({
 })
 
 function subSelectChange(value) {
-  props.info.subTableFkName = ""
+  info.value.subTableFkName = ""
 }
 
 function tplSelectChange(value) {
   if (value !== "sub") {
-    props.info.subTableName = ""
-    props.info.subTableFkName = ""
+    info.value.subTableName = ""
+    info.value.subTableFkName = ""
   }
 }
 
@@ -316,13 +318,13 @@ onMounted(() => {
   getMenuTreeselect()
 })
 
-watch(() => props.info.subTableName, val => {
+watch(() => info.value.subTableName, val => {
   setSubTableColumns(val)
 })
 
-watch(() => props.info.tplWebType, val => {
+watch(() => info.value.tplWebType, val => {
   if (val === '') {
-    props.info.tplWebType = "element-plus"
+    info.value.tplWebType = "element-plus"
   }
 })
 </script>
