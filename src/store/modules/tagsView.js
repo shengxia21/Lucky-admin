@@ -1,3 +1,4 @@
+import { defineStore } from 'pinia'
 import cache from '@/plugins/cache'
 import useSettingsStore from '@/store/modules/settings'
 

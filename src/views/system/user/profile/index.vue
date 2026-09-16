@@ -63,6 +63,8 @@
 </template>
 
 <script setup name="Profile">
+import { onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import userAvatar from "./userAvatar"
 import userInfo from "./userInfo"
 import resetPwd from "./resetPwd"

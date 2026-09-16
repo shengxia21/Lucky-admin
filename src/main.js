@@ -16,7 +16,8 @@ import directive from './directive' // directive
 
 // 注册指令
 import plugins from './plugins' // plugins
-import { download } from '@/utils/request'
+// 下载工具
+import download from '@/utils/download'
 
 // svg图标
 import 'virtual:svg-icons-register'
@@ -25,7 +26,6 @@ import elementIcons from '@/components/SvgIcon/svgicon'
 
 import './config/permission' // permission control
 
-import { useDict } from '@/utils/dict'
 import { getConfigKey } from "@/api/system/config"
 import { parseTime, resetForm, addDateRange, handleTree, selectDictLabel, selectDictLabels } from '@/utils/lucky'
 
@@ -47,7 +47,6 @@ import DictTag from '@/components/DictTag'
 const app = createApp(App)
 
 // 全局方法挂载
-app.config.globalProperties.useDict = useDict
 app.config.globalProperties.download = download
 app.config.globalProperties.parseTime = parseTime
 app.config.globalProperties.resetForm = resetForm

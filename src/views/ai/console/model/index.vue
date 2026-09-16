@@ -194,6 +194,8 @@
 </template>
 
 <script setup name="Model">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listModel, getModel, delModel, addModel, updateModel } from "@/api/ai/console/model"
 import { optionSelect as getApiKeyOptionSelect } from "@/api/ai/console/apiKey"
 import { DataStatus, YesNo } from '@/enums/system'

@@ -164,6 +164,8 @@
 </template>
 
 <script setup name="Notice">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import NoticeDetailView from "@/layout/components/HeaderNotice/DetailView"
 import ReadUsersDialog from "./ReadUsers"
 import { listNotice, getNotice, delNotice, addNotice, updateNotice } from "@/api/system/notice"

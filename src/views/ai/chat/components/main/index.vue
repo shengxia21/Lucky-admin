@@ -36,6 +36,7 @@
 </template>
 
 <script setup>
+import { computed, ref } from 'vue'
 import AssistantMessage from '../Message/AssistantMessage.vue'
 import UserMessage from '../Message/UserMessage.vue'
 import MessageNavigator from '../MessageNavigator/index.vue'

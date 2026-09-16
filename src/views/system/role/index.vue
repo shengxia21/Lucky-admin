@@ -242,6 +242,9 @@
 </template>
 
 <script setup name="Role">
+import { getCurrentInstance, nextTick, reactive, ref, toRefs } from 'vue'
+import { useRouter } from 'vue-router'
+import { useDict } from '@/utils/dict'
 import { SUPER_ADMIN_ROLE_ID, DataStatus } from '@/enums/system'
 import { addRole, changeRoleStatus, dataScope, delRole, getRole, listRole, updateRole, deptTreeSelect } from "@/api/system/role"
 import { roleMenuTreeSelect, treeSelect as menuTreeSelect } from "@/api/system/menu"
@@ -333,7 +336,7 @@ function handleDelete(row) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/role/export", {
+  proxy.download.file("system/role/export", {
     ...queryParams.value,
   }, `role_${new Date().getTime()}.xlsx`)
 }

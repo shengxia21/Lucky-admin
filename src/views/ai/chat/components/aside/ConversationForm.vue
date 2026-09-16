@@ -36,6 +36,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
 import { getMyChatConversation, updateMyChatConversation } from '@/api/ai/chat/conversation'
 
 const { proxy } = getCurrentInstance()

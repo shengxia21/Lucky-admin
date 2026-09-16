@@ -45,6 +45,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
 import { YesNo } from '@/enums/system'
 

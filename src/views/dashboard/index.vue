@@ -62,6 +62,8 @@
 </template>
 
 <script setup name="Index">
+import { ref } from 'vue'
+
 const version = ref('1.0.0-alpha.2')
 
 function goTarget(url) {

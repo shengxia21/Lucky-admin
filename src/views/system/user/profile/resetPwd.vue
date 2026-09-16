@@ -17,6 +17,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, reactive, ref } from 'vue'
 import { usePasswordRule } from "@/utils/passwordRule"
 import { updateUserPwd } from "@/api/system/user"
 

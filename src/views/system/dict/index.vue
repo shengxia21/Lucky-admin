@@ -181,6 +181,8 @@
 </template>
 
 <script setup name="Dict">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import DictDataDrawer from './detail'
 import useDictStore from '@/store/modules/dict'
 import { listType, getType, delType, addType, updateType, refreshCache } from "@/api/system/dict/type"
@@ -330,7 +332,7 @@ function handleDelete(row) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/dict/type/export", {
+  proxy.download.file("system/dict/type/export", {
     ...queryParams.value
   }, `dict_${new Date().getTime()}.xlsx`)
 }

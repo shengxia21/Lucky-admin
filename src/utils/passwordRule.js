@@ -10,6 +10,7 @@
  *   4 - 字母 + 数字 + 特殊字符（必须同时包含，特殊字符：~!@#$%^&*()-=_+）
  */
 
+import { computed, ref } from 'vue'
 import cache from '@/plugins/cache'
 
 // 密码限制类型

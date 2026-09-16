@@ -49,6 +49,8 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { getRole, addRole, updateRole, getMyRole, addMyRole, updateMyRole } from "@/api/ai/console/chatRole"
 import { DataStatus, YesNo } from '@/enums/system'
 

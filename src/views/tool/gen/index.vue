@@ -138,6 +138,8 @@
 </template>
 
 <script setup name="Gen">
+import { getCurrentInstance, onActivated, reactive, ref, toRefs, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { listTable, previewTable, delTable, genCode, syncDb } from "@/api/tool/gen"
 import importTable from "./importTable"
 import { codeToHtml } from 'shiki'
@@ -230,7 +232,7 @@ function handleGenTable(row) {
     })
   } else {
     const zipName = Array.isArray(tbNames) ? "lucky.zip" : tbNames + ".zip"
-    proxy.$download.zip("/tool/gen/batchGenCode?tables=" + tbNames, zipName)
+    proxy.download.zip("/tool/gen/batchGenCode?tables=" + tbNames, zipName)
   }
 }
 

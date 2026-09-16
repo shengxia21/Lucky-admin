@@ -154,6 +154,8 @@
 </template>
 
 <script setup name="Dept">
+import { getCurrentInstance, nextTick, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listDept, getDept, delDept, addDept, updateDept, updateDeptSort, listDeptExcludeChild } from "@/api/system/dept"
 import { DataStatus } from '@/enums/system'
 

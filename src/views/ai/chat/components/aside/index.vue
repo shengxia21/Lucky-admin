@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getMyChatConversationList, addMyChatConversation,
   updateMyChatConversation, deleteMyChatConversation,
   updateMyChatConversationPinned } from '@/api/ai/chat/conversation'

@@ -65,6 +65,8 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { getCodeImg } from "@/api/auth/login"
 import { getRegisterEnabled } from "@/api/auth/register"
 import Cookies from "js-cookie"

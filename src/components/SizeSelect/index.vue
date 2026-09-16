@@ -16,6 +16,7 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, ref } from 'vue'
 import useAppStore from "@/store/modules/app"
 
 const appStore = useAppStore()

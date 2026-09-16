@@ -306,6 +306,8 @@
 </template>
 
 <script setup name="Menu">
+import { getCurrentInstance, nextTick, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { addMenu, delMenu, getMenu, listMenu, updateMenu, updateMenuSort } from "@/api/system/menu"
 import SvgIcon from "@/components/SvgIcon"
 import IconSelect from "@/components/IconSelect"

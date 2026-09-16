@@ -165,6 +165,8 @@
 </template>
 
 <script setup name="Config">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listConfig, getConfig, delConfig, addConfig, updateConfig, refreshCache } from "@/api/system/config"
 
 const { proxy } = getCurrentInstance()
@@ -300,7 +302,7 @@ function handleDelete(row) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/config/export", {
+  proxy.download.file("system/config/export", {
     ...queryParams.value
   }, `config_${new Date().getTime()}.xlsx`)
 }

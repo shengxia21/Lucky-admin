@@ -10,6 +10,7 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'vue'
 import useTagsViewStore from '@/store/modules/tagsView'
 
 const tagAndTagSpacing = ref(4)

@@ -148,6 +148,8 @@
 </template>
 
 <script setup name="ImageManager">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listImage, updateImage, delImage } from "@/api/ai/console/image"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 import { YesNo } from '@/enums/system'

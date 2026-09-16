@@ -153,6 +153,8 @@
 </template>
 
 <script setup name="OperLog">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import OperLogDetail from './detail'
 import { list, delOperLog, cleanOperLog } from "@/api/monitor/operLog"
 
@@ -250,7 +252,7 @@ function handleClean() {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("monitor/operLog/export",{
+  proxy.download.file("monitor/operLog/export",{
     ...queryParams.value,
   }, `config_${new Date().getTime()}.xlsx`)
 }

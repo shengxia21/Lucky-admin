@@ -27,6 +27,8 @@
 </template>
 
 <script setup name="Chat">
+import { provide, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import ChatAside from './components/Aside/index.vue'
 import ChatHeader from './components/Header/index.vue'
 import ChatMain from './components/Main/index.vue'

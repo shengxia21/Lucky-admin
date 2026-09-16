@@ -12,6 +12,7 @@
 </template>
 
 <script setup name="Image">
+import { ref } from 'vue'
 import ImageHeader from './components/Header/index.vue'
 import ImageAside from './components/Aside/index.vue'
 import ImageMain from './components/Main/index.vue'

@@ -69,6 +69,8 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ScrollPane from './ScrollPane'
 import { getNormalPath } from '@/utils/lucky'
 import useTagsViewStore from '@/store/modules/tagsView'

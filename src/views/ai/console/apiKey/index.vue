@@ -147,6 +147,8 @@
 </template>
 
 <script setup name="Api-key">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listKey, getKey, delKey, addKey, updateKey } from "@/api/ai/console/apiKey"
 import { DataStatus } from "@/enums/system"
 

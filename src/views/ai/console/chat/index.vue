@@ -180,6 +180,8 @@
 </template>
 
 <script setup name="ChatManager">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listConversation, listMessage } from "@/api/ai/console/chat"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 

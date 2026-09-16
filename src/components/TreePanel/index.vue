@@ -72,6 +72,8 @@
 </template>
 
 <script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
 const props = defineProps({
   // 树形数据
   treeData: {

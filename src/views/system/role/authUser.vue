@@ -92,6 +92,9 @@
 </template>
 
 <script setup name="AuthUser">
+import { getCurrentInstance, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { useDict } from '@/utils/dict'
 import selectUser from "./selectUser"
 import { allocatedUserList, authUserCancel, authUserCancelAll } from "@/api/system/role"
 

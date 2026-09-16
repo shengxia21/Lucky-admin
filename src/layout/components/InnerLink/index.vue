@@ -11,6 +11,8 @@
 </template>
 
 <script setup>
+import { onMounted, ref } from 'vue'
+
 // 声明 props 供模板使用（脚本内未直接引用，故不做赋值）
 defineProps({
   src: {

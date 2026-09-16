@@ -91,6 +91,8 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, inject, onMounted, ref, watch } from 'vue'
+import { useDict } from '@/utils/dict'
 import useChatStore from '@/store/modules/chat'
 import { useChatStream } from '../../composables/useChatStream'
 import cache from '@/plugins/cache'

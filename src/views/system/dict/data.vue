@@ -176,6 +176,9 @@
 </template>
 
 <script setup name="Data">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useRoute } from 'vue-router'
+import { useDict } from '@/utils/dict'
 import useDictStore from '@/store/modules/dict'
 import { optionSelect as getDictOptionSelect, getType } from "@/api/system/dict/type"
 import { listData, getData, delData, addData, updateData } from "@/api/system/dict/data"
@@ -353,7 +356,7 @@ function handleDelete(row) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/dict/data/export", {
+  proxy.download.file("system/dict/data/export", {
     ...queryParams.value
   }, `dict_data_${new Date().getTime()}.xlsx`)
 }

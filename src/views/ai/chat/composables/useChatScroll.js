@@ -1,3 +1,4 @@
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useChatScrollBus } from './useChatScrollBus'
 
 /**

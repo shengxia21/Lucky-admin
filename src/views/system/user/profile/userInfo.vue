@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, ref, watch } from 'vue'
 import { updateUserProfile } from "@/api/system/user"
 
 // 用户信息由父组件持有，提交成功后需要写回，故用 defineModel 声明双向绑定

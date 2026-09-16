@@ -185,6 +185,9 @@
 </template>
 
 <script setup name="User">
+import { getCurrentInstance, onMounted, reactive, ref, toRefs } from 'vue'
+import { useRouter } from 'vue-router'
+import { useDict } from '@/utils/dict'
 import TreePanel from "@/components/TreePanel"
 import ExcelImportDialog from "@/components/ExcelImportDialog"
 import UserViewDrawer from "./view"
@@ -309,7 +312,7 @@ function handleDelete(row) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/user/export", {
+  proxy.download.file("system/user/export", {
     ...queryParams.value,
   },`user_${new Date().getTime()}.xlsx`)
 }

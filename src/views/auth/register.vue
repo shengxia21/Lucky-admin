@@ -76,6 +76,8 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessageBox } from "element-plus"
 import { getCodeImg } from "@/api/auth/login"
 import { register } from "@/api/auth/register"

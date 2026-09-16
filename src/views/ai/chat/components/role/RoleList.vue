@@ -104,6 +104,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, onMounted, reactive, ref } from 'vue'
 import ChatRoleForm from '@/views/ai/console/chatRole/ChatRoleForm.vue'
 import { listMyRole, delMyRole } from '@/api/ai/console/chatRole'
 import { Search } from '@element-plus/icons-vue'

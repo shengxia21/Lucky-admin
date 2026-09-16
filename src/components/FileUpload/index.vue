@@ -41,6 +41,7 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, nextTick, onMounted, ref, watch } from 'vue'
 import { getToken } from "@/utils/auth"
 import Sortable from 'sortablejs'
 

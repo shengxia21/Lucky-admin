@@ -122,6 +122,8 @@
 </template>
 
 <script setup name="GenEdit">
+import { getCurrentInstance, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { getGenTable, updateGenTable } from "@/api/tool/gen"
 import { optionSelect as getDictOptionSelect } from "@/api/system/dict/type"
 import basicInfoForm from "./basicInfoForm"

@@ -11,6 +11,8 @@
 </template>
 
 <script setup>
+import { onMounted, ref, watch } from 'vue'
+
 const props = defineProps({
     ex: {
         type: String,

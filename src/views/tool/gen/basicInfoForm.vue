@@ -31,6 +31,8 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+
 // 表基本信息由父组件持有，表单直接编辑这份对象，故用 defineModel 声明双向绑定
 const info = defineModel('info', {
   type: Object,

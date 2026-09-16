@@ -1,3 +1,4 @@
+import { defineStore } from 'pinia'
 import router from '@/router'
 import cache from '@/plugins/cache'
 import { ElMessageBox, } from 'element-plus'

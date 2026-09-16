@@ -35,6 +35,7 @@
 </template>
 
 <script setup>
+import { inject } from 'vue'
 import useChatStore from '@/store/modules/chat'
 
 const chatStore = useChatStore()

@@ -1,3 +1,4 @@
+import { getCurrentInstance } from 'vue'
 import useChatStore from '@/store/modules/chat'
 import { buildMessageGroupMap } from '@/views/ai/chat/utils/messageFactory'
 

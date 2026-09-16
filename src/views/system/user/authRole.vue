@@ -46,6 +46,8 @@
 </template>
 
 <script setup name="AuthRole">
+import { getCurrentInstance, nextTick, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { getAuthRole, updateAuthRole } from "@/api/system/user"
 import { DataStatus } from '@/enums/system'
 

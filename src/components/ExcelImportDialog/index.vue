@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, nextTick, ref } from 'vue'
 import { getToken } from '@/utils/auth'
 
 const { proxy } = getCurrentInstance()
@@ -95,7 +96,7 @@ function handleClose() {
 
 // 下载模板
 function handleDownloadTemplate() {
-  proxy.download(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
+  proxy.download.file(props.templateAction, {}, `${props.templateFileName}_${new Date().getTime()}.xlsx`)
 }
 
 // 上传进度

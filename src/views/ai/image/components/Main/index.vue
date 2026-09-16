@@ -95,6 +95,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { getMyImageList, getMyImageListByIds, getMyImage, deleteMyImage } from '@/api/ai/image'
 import { GenerateStatus } from '@/enums/ai'
 import { Delete, Download, More, RefreshRight } from '@element-plus/icons-vue'
@@ -203,7 +204,7 @@ const handleCardAction = (type, imageDetail) => {
       proxy.$modal.msgError('照片生成失败,无法下载')
       return
     }
-    proxy.$download.resource(imageDetail.picUrl)
+    proxy.download.resource(imageDetail.picUrl)
   } else if (type === 'regeneration') {
     handleRegeneration(imageDetail)
   }

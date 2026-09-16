@@ -61,6 +61,8 @@
 </template>
 
 <script setup name="SelectUser">
+import { getCurrentInstance, reactive, ref } from 'vue'
+import { useDict } from '@/utils/dict'
 import { authUserSelectAll, unallocatedUserList } from "@/api/system/role"
 
 const props = defineProps({

@@ -77,6 +77,8 @@
 </template>
 
 <script setup>
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import Fuse from 'fuse.js'
 import { getNormalPath } from '@/utils/lucky'
 import { isHttp } from '@/utils/validate'

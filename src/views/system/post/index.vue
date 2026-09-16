@@ -145,6 +145,8 @@
 </template>
 
 <script setup name="Post">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listPost, addPost, delPost, getPost, updatePost } from "@/api/system/post"
 import { DataStatus } from '@/enums/system'
 
@@ -279,7 +281,7 @@ function handleDelete(row) {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("system/post/export", {
+  proxy.download.file("system/post/export", {
     ...queryParams.value
   }, `post_${new Date().getTime()}.xlsx`)
 }

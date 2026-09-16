@@ -30,6 +30,7 @@
 </template>
 
 <script setup>
+import { computed, ref, watch } from 'vue'
 import MarkdownStream from '@/components/MarkdownStream/index.vue'
 
 const props = defineProps({

@@ -79,6 +79,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, onMounted, reactive, ref, toRefs } from 'vue'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import { ModelType, modelSize } from '@/enums/ai'
 import { generateImage } from '@/api/ai/image'

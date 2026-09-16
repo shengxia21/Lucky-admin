@@ -1,3 +1,5 @@
+import { nextTick } from 'vue'
+import { defineStore } from 'pinia'
 import defaultSettings from '@/config/settings'
 import { useDark, useToggle } from '@vueuse/core'
 import { useDynamicTitle } from '@/utils/dynamicTitle'

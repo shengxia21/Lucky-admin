@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import icons from './requireIcons'
 
 // 声明 props 供模板使用（脚本内未直接引用，故不做赋值）

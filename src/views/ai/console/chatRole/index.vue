@@ -149,6 +149,8 @@
 </template>
 
 <script setup name="ChatRole">
+import { getCurrentInstance, reactive, ref, toRefs } from 'vue'
+import { useDict } from '@/utils/dict'
 import { listRole, delRole } from "@/api/ai/console/chatRole"
 import { optionSelect as getUserOptionSelect } from "@/api/system/user"
 import ChatRoleForm from './ChatRoleForm.vue'

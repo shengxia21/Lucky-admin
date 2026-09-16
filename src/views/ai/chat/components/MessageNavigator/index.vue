@@ -32,6 +32,7 @@
 </template>
 
 <script setup>
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import useChatStore from '@/store/modules/chat'
 
 const props = defineProps({

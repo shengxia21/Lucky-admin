@@ -170,6 +170,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, ref } from 'vue'
 import { getServer } from '@/api/monitor/server'
 
 const server = ref([])

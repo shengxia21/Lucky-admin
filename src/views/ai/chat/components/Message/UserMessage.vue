@@ -57,6 +57,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import useUserStore from '@/store/modules/user'
 import useChatStore from '@/store/modules/chat'
 import { useMessageActions } from '../../composables/useMessageActions.js'

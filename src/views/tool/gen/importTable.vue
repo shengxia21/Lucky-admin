@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, reactive, ref } from 'vue'
 import { listDbTable, importTable } from "@/api/tool/gen"
 
 const total = ref(0)

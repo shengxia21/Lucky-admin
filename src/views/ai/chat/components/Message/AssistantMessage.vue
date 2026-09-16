@@ -59,6 +59,8 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useDict } from '@/utils/dict'
 import MarkdownStream from '@/components/MarkdownStream/index.vue'
 import AssistantReasoning from './AssistantReasoning.vue'
 import LoadingDots from './LoadingDots.vue'

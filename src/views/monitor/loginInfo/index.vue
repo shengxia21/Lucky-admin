@@ -125,6 +125,8 @@
 </template>
 
 <script setup name="LoginInfo">
+import { getCurrentInstance, ref } from 'vue'
+import { useDict } from '@/utils/dict'
 import { list, delLoginInfo, cleanLoginInfo, unlockLoginInfo } from "@/api/monitor/LoginInfo"
 
 const { proxy } = getCurrentInstance()
@@ -224,7 +226,7 @@ function handleUnlock() {
 
 /** 导出按钮操作 */
 function handleExport() {
-  proxy.download("monitor/LoginInfo/export", {
+  proxy.download.file("monitor/LoginInfo/export", {
     ...queryParams.value,
   }, `LoginInfo_${new Date().getTime()}.xlsx`)
 }

@@ -42,12 +42,8 @@
 </template>
 
 <script setup>
-/**
- * 对话搜索弹层
- *
- * 通过 defineExpose 暴露 open() 供父组件触发；
- * 选中对话时通过 select 事件通知父组件处理选中。
- */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+
 const props = defineProps({
   // 对话列表全集（用于搜索匹配）
   conversationList: {

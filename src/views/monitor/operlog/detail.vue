@@ -112,6 +112,8 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance } from 'vue'
+import { useDict } from '@/utils/dict'
 import { CopyDocument } from '@element-plus/icons-vue'
 import { DataStatus } from '@/enums/system'
 

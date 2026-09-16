@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import { computed, getCurrentInstance, nextTick, ref } from 'vue'
 import cache from '@/plugins/cache'
 
 const props = defineProps({

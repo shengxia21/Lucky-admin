@@ -46,6 +46,7 @@
 </template>
 
 <script setup name="ReadUsers">
+import { getCurrentInstance, reactive, ref } from 'vue'
 import { Search } from "@element-plus/icons-vue"
 import { listNoticeReadUsers } from "@/api/system/notice"
 

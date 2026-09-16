@@ -38,6 +38,7 @@
 </template>
 
 <script setup>
+import { getCurrentInstance, nextTick, onMounted, ref } from 'vue'
 import NoticeDetailView from './DetailView'
 import { listNoticeTop, markNoticeRead, markNoticeReadAll } from '@/api/system/notice'
 
