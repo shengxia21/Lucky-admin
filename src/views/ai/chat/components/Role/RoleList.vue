@@ -117,7 +117,7 @@ const props = defineProps({
   },
 })
 
-const emits = defineEmits(['onUse'])
+const emits = defineEmits(['use'])
 
 const loading = ref(false)
 const total = ref(0)
@@ -182,7 +182,7 @@ const handleDeleteRole = role => {
 
 /** 使用角色 */
 const handleUseClick = role => {
-  emits('onUse', role)
+  emits('use', role)
 }
 
 /** 刷新 */

@@ -1,5 +1,5 @@
 <template>
-  <!-- 搜索弹层（Teleport 到 body，避免收起时随侧边栏隐藏） -->
+  <!-- 搜索弹层（Teleport 到 body，不受侧边栏收起影响） -->
   <Teleport to="body">
     <transition name="fade">
       <div v-if="visible" class="chat-search-mask" @click.self="close">
@@ -24,7 +24,7 @@
                 :key="conversation.id"
                 class="chat-search-item"
                 :class="{
-                  'chat-search-item--active': conversation.id == activeConversationId,
+                  'chat-search-item--active': conversation.id == chatStore.activeConversationId,
                 }"
                 @click="handleSearchItemClick(conversation)"
               >
@@ -41,21 +41,9 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import useChatStore from '@/store/modules/chat'
 
-const props = defineProps({
-  // 对话列表全集（用于搜索匹配）
-  conversationList: {
-    type: Array,
-    required: true,
-  },
-  // 当前选中的对话 ID（高亮匹配项）
-  activeConversationId: {
-    type: [Number, String, null],
-    default: null,
-  },
-})
-
-const emit = defineEmits(['select'])
+const chatStore = useChatStore()
 
 const visible = ref(false)
 const searchKeyword = ref('')
@@ -89,18 +77,16 @@ const filterSearchList = () => {
   if (!keyword) {
     filteredSearchList.value = []
   } else {
-    filteredSearchList.value = props.conversationList.filter(item => {
+    filteredSearchList.value = chatStore.conversationList.filter(item => {
       return (item.title || '').toLowerCase().includes(keyword)
     })
   }
 }
 
-/** 点击搜索结果中的对话 */
+/** 点击搜索结果中的对话：选中对话（store 内部处理消息加载与滚动）并关闭弹层 */
 const handleSearchItemClick = conversation => {
-  // 关闭弹层
   close()
-  // 通知父组件选中对话
-  emit('select', conversation.id)
+  chatStore.selectConversation(conversation.id)
 }
 
 // 监听 ESC 关闭搜索弹层

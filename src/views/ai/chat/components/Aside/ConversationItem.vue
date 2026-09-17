@@ -57,6 +57,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { resolveAssetUrl } from '../../utils/asset'
 import roleAvatarDefaultImg from '@/assets/images/chat/gpt.png'
 import { YesNo } from '@/enums/system'
 
@@ -95,9 +96,7 @@ defineEmits(['select', 'toggle', 'command'])
 
 // 处理头像 URL：有 avatar 则拼接 base API，否则使用默认头像
 const avatarUrl = computed(() => {
-  return props.conversation.avatar
-    ? import.meta.env.VITE_APP_BASE_API + props.conversation.avatar
-    : roleAvatarDefaultImg
+  return resolveAssetUrl(props.conversation.avatar) ?? roleAvatarDefaultImg
 })
 
 /**

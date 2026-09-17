@@ -1,6 +1,5 @@
 import { getCurrentInstance } from 'vue'
 import useChatStore from '@/store/modules/chat'
-import { buildMessageGroupMap } from '@/views/ai/chat/utils/messageFactory'
 
 /**
  * 消息操作 composable — 封装勾选删除与复制回调，消除 UserMessage/AssistantMessage 的重复逻辑
@@ -19,8 +18,7 @@ export function useMessageActions(item) {
       return
     }
     // 所属组编号（用户消息编号）：优先 replyId，旧数据缺失时回退为前面最近的用户消息
-    const groupMap = buildMessageGroupMap(chatStore.activeMessageList)
-    const groupUserId = groupMap.get(item.id) ?? item.id
+    const groupUserId = chatStore.messageGroupMap.get(item.id) ?? item.id
     chatStore.enterMessageSelectMode(groupUserId)
   }
 

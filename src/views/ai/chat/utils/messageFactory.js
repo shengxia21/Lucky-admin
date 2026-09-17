@@ -100,8 +100,7 @@ export function buildMessageListWithFallback(messageList, persona) {
 /**
  * 依据 update 事件负载就地补齐对应角色的占位消息：
  * 仅写入真实 ID、创建时间及模型 token 等元数据，不改动已流式渲染的内容。
- * 占位消息对象本身保持同一引用（配合 localKey 稳定 key），DOM 不重建，
- * 避免全量替换列表导致的渲染闪烁与滚动跳动。
+ * 占位消息对象本身保持同一引用（配合 localKey 稳定 key），DOM 不重建。
  *
  * 事件以 role 区分 user / assistant，分两次到达（t0 用户、tN 助手）；
  * 按 role 从末尾向前匹配最近的、尚未补齐（仍为占位）的对应角色消息，

@@ -2,10 +2,10 @@
   <el-drawer v-model="open" title="角色仓库" size="623px">
     <el-tabs v-model="activeTab" @tab-click="handleTabsClick" class="chat-role-tabs">
       <el-tab-pane label="我的角色" name="my-role">
-        <role-list ref="myRoleListRef" role-type="my" @on-use="handleRoleUse" />
+        <role-list ref="myRoleListRef" role-type="my" @use="handleRoleUse" />
       </el-tab-pane>
       <el-tab-pane label="公共角色" name="public-role">
-        <role-list ref="publicRoleListRef" role-type="public" @on-use="handleRoleUse" />
+        <role-list ref="publicRoleListRef" role-type="public" @use="handleRoleUse" />
       </el-tab-pane>
     </el-tabs>
   </el-drawer>
@@ -15,7 +15,7 @@
 import { ref } from 'vue'
 import RoleList from './RoleList.vue'
 
-const emits = defineEmits(['onUseRole'])
+const emits = defineEmits(['use-role'])
 
 const open = ref(false)
 const activeTab = ref('my-role')
@@ -40,7 +40,7 @@ const handleTabsClick = tab => {
 
 /** 角色使用回调 */
 const handleRoleUse = role => {
-  emits('onUseRole', role)
+  emits('use-role', role)
   open.value = false
 }
 

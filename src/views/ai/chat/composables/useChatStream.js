@@ -1,5 +1,6 @@
 import { ElMessage } from 'element-plus'
 import { streamChatEvents } from '@/api/ai/chat/index'
+import { addMyChatConversation } from '@/api/ai/chat/conversation'
 import { parseStreamEvent } from '../utils/streamParser'
 import {
   createUserPlaceholderMessage,
@@ -8,7 +9,6 @@ import {
   isPlaceholderMessage,
 } from '../utils/messageFactory'
 import { useChatScrollBus } from './useChatScrollBus'
-import { useConversationUpdateBus } from './useConversationUpdateBus'
 import useChatStore from '@/store/modules/chat'
 
 /**
@@ -16,29 +16,52 @@ import useChatStore from '@/store/modules/chat'
  *
  * 职责：编排“发送消息 → 流式接收 → 增量渲染（markstream-vue）→ 状态同步”的完整流程。
  *
- * 流结束后不再请求消息列表接口：后端推送 update-message 事件（携带消息的真实 ID、创建时间等元数据，role 区分 user/assistant），
- * 由 applyMessageUpdate 就地补齐占位消息，消息对象引用不变、DOM 不重建，
- * 避免列表全量替换导致的渲染闪烁与滚动跳动。
+ * 欢迎页首发（无活动对话）时先按需创建对话并设为活动，再进入发送流程；
+ * 创建期间由 store.creatingConversation 守卫，防止连按重复创建。
  *
  * update-message 事件按落库时机推送两次：用户消息在流开始即推送（断连或超时也能拿到真实 ID），
  * 助手消息在流末尾推送；两次均走同一分支按 role 处理。
  *
- * update-conversation 事件在流开始（责任链校验阶段）推送一次：经对话更新事件总线委托侧边栏
- * 更新对应对话的更新时间并重新计算时间分组。
- *
- * 使用方式：
- *   const { sendMessage, stopStream } = useChatStream()
- *   await sendMessage(content, { enableThinking, enableSearch, modelId })
+ * update-conversation 事件在流开始（责任链校验阶段）推送一次：直调 store.applyConversationUpdate
+ * 更新对应对话的更新时间，由 conversationGroups 派生自动重新计算时间分组。
  */
 export function useChatStream() {
   const chatStore = useChatStore()
   const { emitScrollBottom } = useChatScrollBus()
-  const { emitConversationUpdate } = useConversationUpdateBus()
+
+  /**
+   * 欢迎页首发：创建新对话并设为活动对话（首次发送时按需创建，避免"开启新对话"即落库）
+   *
+   * @param {string} content 用户输入内容
+   * @returns {Promise<boolean>} 是否创建成功并可以继续发送
+   */
+  async function createConversationForFirstMessage(content) {
+    // 创建期间守卫：连按 Enter / 重复点击只创建一次
+    if (chatStore.creatingConversation) return false
+    chatStore.creatingConversation = true
+    try {
+      // 1. 创建新对话，后端返回创建后的对话 id
+      const { data: newId } = await addMyChatConversation({ content })
+      // 2. 拉取对话列表（含刚创建的新对话），并依据返回的新对话 id 定位
+      const conversationList = await chatStore.fetchConversationList()
+      const conversation = conversationList?.find(item => item.id === newId)
+      if (!conversation) return false
+      // 3. 设为当前活动对话（触发视图从欢迎页切换到对话页）
+      chatStore.setActiveConversation(conversation)
+      return true
+    } catch {
+      // 创建失败（网络异常等）：错误提示由请求拦截器统一处理，此处仅阻断发送
+      return false
+    } finally {
+      chatStore.creatingConversation = false
+    }
+  }
 
   /**
    * 发送消息（流式）
    *
    * 流程：
+   * 0. 欢迎页首发：无活动对话时先创建新对话并设为活动
    * 1. 快照当前对话 ID（防止切换对话后流处理操作到错误的缓存）
    * 2. 准备参数：取出附件 URL，清空输入框和文件列表
    * 3. 创建 AbortController 并标记进行中
@@ -50,9 +73,16 @@ export function useChatStream() {
    * @param {boolean} [opts.enableThinking=false] 是否启用深度思考
    * @param {boolean} [opts.enableSearch=false] 是否启用联网搜索
    * @param {number|null} [opts.modelId=null] 模型 ID
+   * @returns {Promise<boolean>} 是否进入发送流程（false 表示对话创建失败或正在创建中，调用方可据此回填输入）
    */
   async function sendMessage(content, opts = {}) {
     const { enableThinking = false, enableSearch = false, modelId = null } = opts
+
+    // 0. 欢迎页首发：无活动对话时先按需创建对话（须在快照 conversationId 之前完成）
+    if (chatStore.activeConversationId == null) {
+      const created = await createConversationForFirstMessage(content)
+      if (!created) return false
+    }
 
     // 1. 快照当前对话 ID，后续流处理均使用此 ID 操作对应缓存，不受对话切换影响
     const conversationId = chatStore.activeConversationId
@@ -83,8 +113,8 @@ export function useChatStream() {
     /**
      * 流结束统一收尾：
      * - 将末尾 assistant 消息标记为最终内容（通知 markstream-vue 结束增量渲染）并关闭加载动画
-     * - 关闭进行中状态（占位消息已由 update-message 事件补齐或保留已流出内容，无需刷新列表）
-     * - 无需补偿滚动：内容增高由滚动组件的 ResizeObserver 统一跟随，流末尾不再整段重渲染
+     * - 关闭进行中状态（占位消息已由 update-message 事件补齐或保留已流出内容）
+     * - 无需补偿滚动：内容增高由滚动组件的 ResizeObserver 统一跟随
      */
     const finalizeStream = () => {
       const lastMessage = getLastAssistantMessage()
@@ -135,8 +165,8 @@ export function useChatStream() {
           lastMessage.content += parsed.content
           lastMessage.loading = false
         } else if (parsed.type === 'update-conversation') {
-          // 对话更新事件：更新对应对话的更新时间并重新计算时间分组（经事件总线委托侧边栏处理）
-          emitConversationUpdate(parsed.update)
+          // 对话更新事件：就地更新对应对话的更新时间，由 conversationGroups 派生自动重新分组
+          chatStore.applyConversationUpdate(parsed.update)
         } else if (parsed.type === 'update-message') {
           // 消息更新事件：就地补齐占位消息的真实 ID 与创建时间（不改动已渲染内容）
           // 按 role 区分 user/assistant，用户消息在流开始即到达，助手消息在流末尾到达，此处统一处理
@@ -158,7 +188,7 @@ export function useChatStream() {
     } catch (error) {
       // 用户主动中止：静默退出，收尾由 store.stopStream 负责（消息保留已流出内容）
       if (state.conversationInAbortController?.signal.aborted) {
-        return
+        return true
       }
       // 网络/连接层错误：弹出错误提示并标记流结束（不刷新列表，保留已流出的内容）
       ElMessage.error(error?.message || '对话请求失败，请稍后重试')
@@ -173,6 +203,7 @@ export function useChatStream() {
         targetState.conversationInProgress = false
       }
     }
+    return true
   }
 
   /** 停止当前对话的流式传输（中止 AbortController，消息立即标记为最终内容） */

@@ -286,7 +286,7 @@ onUnmounted(() => {
   right: 16px;
   transform: translateY(-50%);
   z-index: 5;
-  // 折叠态宽度 = 短横容器 26 + 滚动条区 8 = 34（与 DS 一致），内容右缘在窗口外被裁切
+  // 折叠态宽度 = 短横容器 26 + 滚动条区 8 = 34，内容右缘在窗口外被裁切
   width: 34px;
   // 高度随列表内容自适应（上限由列表 max-height 控制），消息较少时不产生留白
   border-radius: 8px;
@@ -350,7 +350,6 @@ onUnmounted(() => {
     width: 4px;
     height: 0;
     border-radius: 2px;
-    // 滑块颜色对齐 DS（--scroll-color / --scroll-color-hover）
     background-color: rgba(0, 0, 0, 0.08);
     cursor: pointer;
     touch-action: none;

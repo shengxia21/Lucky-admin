@@ -5,16 +5,7 @@ import { useChatScrollBus } from './useChatScrollBus'
  * 消息列表滚动 composable
  *
  * 在 Main 组件内调用，持有滚动容器 ref，订阅事件总线接收来自
- * store / Aside / Header 的滚动指令。
- *
- * 说明：
- * - isAboveBottom 表示"是否偏离底部"，用于控制自动跟随与"回到底部"按钮显示；
- *   用户上滑后暂停跟随，滚回底部后自动恢复
- * - 流式内容为实时增量渲染（占位消息由 update-message 事件就地补齐 id，
- *   消息对象引用不变、DOM 不重建），不存在流末尾整段重渲染导致的高度突跳，
- *   因此无需底部锁定与稳定检测循环：内容增高（流式输出 / 代码高亮 / Mermaid / 图片等
- *   异步渲染）统一由 ResizeObserver 监听，位于底部时直接跳转跟随
- * - 所有滚动到底部均为无动画直接跳转，不做平滑滚动
+ * store / Aside 的滚动指令。
  *
  * @param {import('vue').Ref<HTMLElement|null>} containerRef 滚动容器 ref
  * @param {import('vue').Ref<HTMLElement|null>} contentRef 消息内容容器 ref（用于监听渲染高度变化）
@@ -52,7 +43,7 @@ export function useChatScroll(containerRef, contentRef) {
     isAboveBottom.value = scrollTop + offsetHeight < scrollHeight - 5
   }
 
-  // 订阅事件总线（来自 store / Aside / Header 的滚动指令）
+  // 订阅事件总线（来自 store / Aside 的滚动指令）
   onScrollBottom(({ isIgnore }) => scrollToBottom(isIgnore))
 
   // 内容尺寸变化监听：流式输出或异步渲染（代码高亮 / Mermaid / 图片等）使内容增高时，

@@ -1,10 +1,16 @@
+import { nextTick } from 'vue'
 import { defineStore } from 'pinia'
+import { ElMessage } from 'element-plus'
 import { getMyChatMessageListByConversationId } from '@/api/ai/chat/message'
+import { getMyChatConversationList } from '@/api/ai/chat/conversation'
 import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import {
   buildMessageListWithFallback,
+  buildMessageGroupMap,
   isPlaceholderMessage,
 } from '@/views/ai/chat/utils/messageFactory'
+import { groupByUpdateTime } from '@/views/ai/chat/utils/conversationGroup'
+import { useChatScrollBus } from '@/views/ai/chat/composables/useChatScrollBus'
 import { ModelType } from '@/enums/ai'
 
 /**
@@ -13,13 +19,23 @@ import { ModelType } from '@/enums/ai'
  */
 const MAX_CACHED_CONVERSATIONS = 20
 
+// 滚动事件总线：切换对话、发送消息后通知 Main 滚动到底部
+const { emitScrollBottom } = useChatScrollBus()
+
 const useChatStore = defineStore('chat', {
   state: () => ({
     // 当前选中的对话
     activeConversation: null,
 
+    // 对话列表（全集，侧边栏分组展示与搜索匹配均以此为准）
+    conversationList: [],
+    // 对话列表是否正在加载
+    conversationListLoading: false,
+    // 欢迎页是否正在创建新对话（防止创建期间重复触发发送）
+    creatingConversation: false,
+
     // 每个对话的独立状态缓存，key 为 conversationId
-    // 结构：{ messageList, messageListLoading, conversationInProgress, conversationInAbortController, prompt, uploadFiles }
+    // 结构：{ messageList, messageListLoading, conversationInProgress, conversationInAbortController, prompt, uploadFiles, messageSelectMode, selectedMessageIds }
     conversationStates: {},
 
     // 对话访问顺序（LRU）：最旧在前，最新在后，用于淘汰策略
@@ -44,6 +60,11 @@ const useChatStore = defineStore('chat', {
         : null
     },
 
+    /** 对话列表分组（置顶、今天、昨天、7天内、30天内、年-月）：纯函数派生，updateTime 变更后自动重新分组 */
+    conversationGroups(state) {
+      return groupByUpdateTime(state.conversationList)
+    },
+
     /**
      * 消息列表（含 persona 兜底）
      * 无缓存或正在加载且当前无内容时返回空数组，避免加载完成前 persona 闪烁；
@@ -57,9 +78,40 @@ const useChatStore = defineStore('chat', {
       return buildMessageListWithFallback(convState.messageList, state.activeConversation?.persona)
     },
 
-    /** 纯消息列表（不含兜底），供 Header 计数使用 */
+    /** 纯消息列表（不含兜底） */
     activeMessageList() {
       return this.activeConversationState?.messageList || []
+    },
+
+    /** 消息编号 → 组编号映射（一组 = 用户消息 + 其助手回复，供消息删除勾选使用） */
+    messageGroupMap() {
+      return buildMessageGroupMap(this.messageList)
+    },
+
+    /**
+     * 每条消息所属的组编号数组（下标与 messageList 一一对应）
+     * 系统消息及未持久化的占位消息为 null（不参与分组与勾选）
+     */
+    messageGroupIds() {
+      const groupMap = this.messageGroupMap
+      const ids = []
+      let lastUserId = null
+      for (const item of this.messageList) {
+        let groupId = null
+        if (item.type === 'user' && item.id > 0) {
+          groupId = item.id
+          lastUserId = item.id
+        } else if (item.type === 'assistant') {
+          groupId = groupMap.get(item.id) ?? lastUserId
+        }
+        ids.push(groupId)
+      }
+      return ids
+    },
+
+    /** 全部组编号列表（每组即用户消息编号，去重，占位/系统消息不参与勾选） */
+    activeMessageGroupIds() {
+      return [...new Set(this.messageGroupIds.filter(id => id != null))]
     },
 
     /** 当前对话是否正在流式接收中 */
@@ -70,11 +122,6 @@ const useChatStore = defineStore('chat', {
     /** 当前对话的输入框内容 */
     currentPrompt() {
       return this.activeConversationState?.prompt || ''
-    },
-
-    /** 当前对话的附件文件列表 */
-    currentUploadFiles() {
-      return this.activeConversationState?.uploadFiles || []
     },
 
     /** 当前对话是否处于消息勾选模式（批量删除） */
@@ -100,6 +147,66 @@ const useChatStore = defineStore('chat', {
       const { data } = await getModelOptionSelect(ModelType.CHAT)
       this.modelOptions = data || []
       this.modelOptionsLoaded = true
+    },
+
+    /**
+     * 获取对话列表并写入 state
+     * 无任何对话时清空当前选中；返回最新列表供调用方按 id 定位
+     * @returns {Array} 最新对话列表
+     */
+    async fetchConversationList() {
+      try {
+        this.conversationListLoading = true
+        const { data } = await getMyChatConversationList()
+        this.conversationList = data
+        if (this.conversationList.length === 0) {
+          this.clearActiveConversation()
+        }
+        return this.conversationList
+      } finally {
+        this.conversationListLoading = false
+      }
+    },
+
+    /**
+     * 选中对话：更新当前对话、无缓存时加载消息并滚动到底部
+     * 流式期间切走的对话，其占位消息已由 update-message 事件就地补齐缓存，有缓存时不重新加载
+     * @param {number|string} id 对话 ID
+     */
+    async selectConversation(id) {
+      const conversation = this.conversationList.find(item => item.id === id)
+      this.setActiveConversation(conversation)
+      if (!this.conversationStates[id]) {
+        await this.getMessageList()
+      }
+      // 等待 DOM 渲染完成后滚动到底部（有缓存时不走 API 请求，需主动等待渲染）
+      await nextTick()
+      emitScrollBottom(true)
+    },
+
+    /**
+     * 开启新对话：仅取消选中当前对话以展示欢迎页（实际对话在首次发送消息时按需创建）
+     * 保留原对话缓存与进行中的流：流式期间切走时流继续在后台执行，
+     * 流结束时由 update-message 事件就地补齐缓存中的占位消息，切回后直接展示真实数据
+     */
+    startNewConversation() {
+      if (this.activeConversationId == null) {
+        ElMessage.success('已是最新对话')
+        return
+      }
+      this.deactivateActiveConversation()
+    },
+
+    /**
+     * 应用对话更新事件（流式期间由 useChatStream 调用）：
+     * 就地更新对应对话的更新时间，conversationGroups 派生自动重新计算时间分组
+     * @param {Object} update 对话更新负载：{ id, updateTime }
+     */
+    applyConversationUpdate({ id, updateTime }) {
+      // 编号统一为字符串比较，兼容前后端类型差异
+      const conversation = this.conversationList.find(item => String(item.id) === String(id))
+      if (!conversation || !updateTime) return
+      conversation.updateTime = updateTime
     },
 
     /**
@@ -154,12 +261,6 @@ const useChatStore = defineStore('chat', {
       this.getOrCreateConversationState(this.activeConversationId).prompt = value
     },
 
-    /** 设置当前对话的 uploadFiles */
-    setCurrentUploadFiles(files) {
-      if (!this.activeConversationId) return
-      this.getOrCreateConversationState(this.activeConversationId).uploadFiles = files
-    },
-
     /** 设置选中的对话 */
     setActiveConversation(conversation) {
       this.activeConversation = conversation || null
@@ -179,7 +280,7 @@ const useChatStore = defineStore('chat', {
     /**
      * 仅取消选中当前对话（展示欢迎页），保留对话缓存与进行中的流
      * 用于"开启新对话"等场景：流式期间切走时，流继续在后台执行，
-     * 流结束时由 meta 事件就地补齐缓存中的占位消息，切回后直接展示真实数据
+     * 流结束时由 update-message 事件就地补齐缓存中的占位消息，切回后直接展示真实数据
      */
     deactivateActiveConversation() {
       this.activeConversation = null
@@ -201,33 +302,6 @@ const useChatStore = defineStore('chat', {
       const idx = this.conversationStateOrder.indexOf(key)
       if (idx >= 0) {
         this.conversationStateOrder.splice(idx, 1)
-      }
-    },
-
-    /**
-     * 清除所有对话的缓存状态
-     * 逐一中止进行中的流后清空缓存与 LRU 顺序
-     */
-    clearAllConversationStates() {
-      Object.keys(this.conversationStates).forEach(id => {
-        const state = this.conversationStates[id]
-        if (state.conversationInAbortController) {
-          state.conversationInAbortController.abort()
-        }
-      })
-      this.conversationStates = {}
-      this.conversationStateOrder = []
-    },
-
-    /**
-     * 删除消息列表中指定 ID 的消息
-     * @param {number} id 消息 ID
-     */
-    deleteMessage(id) {
-      const state = this.getOrCreateConversationState(this.activeConversationId)
-      const index = state.messageList.findIndex(msg => msg.id === id)
-      if (index !== -1) {
-        state.messageList.splice(index, 1)
       }
     },
 

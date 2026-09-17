@@ -1,11 +1,11 @@
-﻿<template>
+<template>
   <div
     class="chat-message chat-message--user"
     :class="{ 'is-select-mode': chatStore.messageSelectMode }"
   >
     <!-- 勾选模式：勾选框位于消息内容最左侧（一组一个勾选项，用户/助手回复联动；点击整组亦可勾选） -->
     <div
-      v-if="chatStore.messageSelectMode && props.item.id > 0"
+      v-if="chatStore.messageSelectMode && item.id > 0"
       class="chat-message-checkbox"
       @click.stop="onToggleGroup"
     >
@@ -13,43 +13,22 @@
     </div>
     <div class="chat-message-main">
       <div class="chat-message-header">
-        <span class="chat-message-time">{{ parseTime(props.item.createTime) }}</span>
+        <span class="chat-message-time">{{ parseTime(item.createTime) }}</span>
         <div class="chat-message-avatar">
           <el-avatar :src="userAvatar" />
         </div>
       </div>
       <div class="chat-message-body">
-        <div v-if="props.item.content && props.item.content.trim()" class="chat-message-bubble">
-          {{ props.item.content }}
+        <div v-if="item.content && item.content.trim()" class="chat-message-bubble">
+          {{ item.content }}
         </div>
-        <div class="chat-message-actions">
-          <el-tooltip content="复制" placement="bottom">
-            <el-button
-              class="chat-message-action-btn"
-              link
-              v-copyText="props.item.content"
-              v-copyText:callback="copyTextSuccess"
-            >
-              <el-icon size="17"><DocumentCopy /></el-icon>
-            </el-button>
-          </el-tooltip>
-          <!-- .stop 阻止冒泡到分组容器：onDelete 已进入勾选模式并预选当前组，
-               若事件继续冒泡会触发 handleSelectGroup 把刚预选的组又取消掉 -->
-          <el-tooltip
-            v-if="props.item.id > 0 && !chatStore.messageSelectMode"
-            content="删除"
-            placement="bottom"
-          >
-            <el-button class="chat-message-action-btn" link @click.stop="onDelete()">
-              <el-icon size="17"><Delete /></el-icon>
-            </el-button>
-          </el-tooltip>
+        <message-actions :item="item" placement="bottom" reverse>
           <el-tooltip content="编辑" placement="bottom">
-            <el-button class="chat-message-action-btn" link @click="onEdit(props.item.content)">
+            <el-button class="chat-message-action-btn" link @click="onEdit(item.content)">
               <el-icon size="17"><Edit /></el-icon>
             </el-button>
           </el-tooltip>
-        </div>
+        </message-actions>
       </div>
     </div>
   </div>
@@ -59,7 +38,7 @@
 import { computed } from 'vue'
 import useUserStore from '@/store/modules/user'
 import useChatStore from '@/store/modules/chat'
-import { useMessageActions } from '../../composables/useMessageActions.js'
+import MessageActions from './MessageActions.vue'
 import userAvatarDefaultImg from '@/assets/images/profile.jpg'
 
 const userStore = useUserStore()
@@ -72,9 +51,7 @@ const props = defineProps({
   },
 })
 
-const { onDelete, copyTextSuccess } = useMessageActions(props.item)
-
-// 编辑消息
+/** 编辑消息：将内容回填到输入框 */
 const onEdit = content => {
   chatStore.setCurrentPrompt(content)
 }
@@ -183,29 +160,6 @@ const userAvatar = computed(() => userStore.avatar || userAvatarDefaultImg)
         padding: 10px;
         word-break: break-word;
         white-space: pre-wrap;
-      }
-
-      .chat-message-actions {
-        display: flex;
-        flex-direction: row-reverse;
-        margin-top: 8px;
-        gap: 2px;
-
-        .chat-message-action-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 26px;
-          height: 26px;
-          padding: 0;
-          margin: 0;
-          background: transparent;
-          cursor: pointer;
-
-          &:hover {
-            background-color: var(--el-fill-color-lighter);
-          }
-        }
       }
     }
   }

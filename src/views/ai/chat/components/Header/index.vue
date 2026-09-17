@@ -1,5 +1,5 @@
 <template>
-  <el-header class="chat-header" :class="{ 'is-aside-collapsed': asideCollapsed }">
+  <header class="chat-header" :class="{ 'is-aside-collapsed': asideCollapsed }">
     <!-- 左侧：收起状态下展示 打开边栏 + 搜索 + 开启新对话 -->
     <div class="chat-header-left">
       <div v-if="asideCollapsed" class="chat-header-collapsed-tools">
@@ -14,7 +14,7 @@
           </el-button>
         </el-tooltip>
         <el-tooltip content="开启新对话" placement="bottom">
-          <el-button class="chat-header-icon-btn" circle @click="handleNewConversation">
+          <el-button class="chat-header-icon-btn" circle @click="chatStore.startNewConversation()">
             <el-icon><Plus /></el-icon>
           </el-button>
         </el-tooltip>
@@ -32,7 +32,7 @@
         </el-tag>
       </el-tooltip>
     </div>
-  </el-header>
+  </header>
 </template>
 
 <script setup>
@@ -41,7 +41,7 @@ import useChatStore from '@/store/modules/chat'
 
 const chatStore = useChatStore()
 
-// 注入父组件提供的搜索弹层触发方法
+// 注入页面级提供的搜索弹层触发方法
 const openChatSearch = inject('openChatSearch', () => {})
 
 // 侧边栏收起状态（由父组件通过 props 传入）
@@ -52,21 +52,16 @@ defineProps({
   },
 })
 // 定义事件
-const emit = defineEmits(['update:collapsed', 'new-conversation'])
+const emit = defineEmits(['update:collapsed'])
 
 /** 触发打开边栏 */
 const handleExpandAside = () => {
   emit('update:collapsed', false)
 }
 
-/** 触发搜索弹层（由父组件 provide，调用 ChatAside.openSearch） */
+/** 触发搜索弹层（页面级 provide，打开 SearchPanel） */
 const handleOpenSearch = () => {
   openChatSearch()
-}
-
-/** 开启新对话：通知父组件调用 ChatAside.createConversation，复用流程 */
-const handleNewConversation = () => {
-  emit('new-conversation')
 }
 </script>
 
@@ -77,6 +72,7 @@ const handleNewConversation = () => {
   justify-content: space-between;
   gap: 16px;
   height: 52px;
+  flex-shrink: 0;
   padding: 0 24px 0 20px;
   background-color: var(--el-bg-color);
 
