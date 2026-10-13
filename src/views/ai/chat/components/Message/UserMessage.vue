@@ -13,7 +13,10 @@
     </div>
     <div class="chat-message-main">
       <div class="chat-message-header">
-        <span class="chat-message-time">{{ parseTime(item.createTime) }}</span>
+        <!-- 发送时占位消息无时间，等待 update-message(user) 事件补齐后端创建时间后显示 -->
+        <span v-if="item.createTime" class="chat-message-time">
+          {{ parseTime(item.createTime) }}
+        </span>
         <div class="chat-message-avatar">
           <el-avatar :src="userAvatar" />
         </div>

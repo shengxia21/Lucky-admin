@@ -1,5 +1,5 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { useChatScrollBus } from './useChatScrollBus'
+import { useChatScrollBus } from '../utils/useChatScrollBus'
 
 /**
  * 消息列表滚动 composable

@@ -9,7 +9,7 @@ import useChatStore from '@/store/modules/chat'
 /**
  * 对话批量管理 composable
  *
- * 职责：封装侧边栏批量管理模式的全部逻辑 —— 模式进出、勾选切换、批量置顶/删除。
+ * 封装侧边栏批量管理模式的全部逻辑 —— 模式进出、勾选切换、批量置顶/删除。
  * 勾选编号统一转为字符串，兼容前后端类型差异。
  */
 export function useConversationBatch() {

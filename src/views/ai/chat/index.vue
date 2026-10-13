@@ -6,10 +6,7 @@
     <!-- 右侧：对话详情 -->
     <div class="chat-content">
       <!-- header：始终展示；收起状态下会在左侧展示 打开边栏 + 搜索 + 开启新对话 -->
-      <chat-header
-        :aside-collapsed="collapsed"
-        @update:collapsed="collapsed = $event"
-      />
+      <chat-header :aside-collapsed="collapsed" @update:collapsed="collapsed = $event" />
 
       <!-- 无会话时：展示欢迎页 -->
       <chat-welcome v-if="!activeConversationId" />

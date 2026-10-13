@@ -18,7 +18,7 @@
             :class="messageGroupClass(index)"
             @click="handleSelectGroup(index)"
           >
-            <assistant-message v-if="item.type !== 'user'" :item="item" />
+            <assistant-message v-if="item.type !== ChatMessageType.USER" :item="item" />
             <user-message v-else :item="item" />
           </div>
         </div>
@@ -41,6 +41,7 @@ import AssistantMessage from '../Message/AssistantMessage.vue'
 import UserMessage from '../Message/UserMessage.vue'
 import MessageNavigator from '../MessageNavigator/index.vue'
 import useChatStore from '@/store/modules/chat'
+import { ChatMessageType } from '@/enums/ai'
 import { useChatScroll } from '../../composables/useChatScroll'
 import { ArrowDownBold } from '@element-plus/icons-vue'
 

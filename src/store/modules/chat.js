@@ -7,11 +7,11 @@ import { optionSelect as getModelOptionSelect } from '@/api/ai/console/model'
 import {
   buildMessageListWithFallback,
   buildMessageGroupMap,
-  isPlaceholderMessage,
 } from '@/views/ai/chat/utils/messageFactory'
 import { groupByUpdateTime } from '@/views/ai/chat/utils/conversationGroup'
-import { useChatScrollBus } from '@/views/ai/chat/composables/useChatScrollBus'
-import { ModelType } from '@/enums/ai'
+import { useChatScrollBus } from '@/views/ai/chat/utils/useChatScrollBus'
+import { stopChatStream } from '@/views/ai/chat/stream/chatStreamSession'
+import { ChatMessageType, ModelType } from '@/enums/ai'
 
 /**
  * 缓存的对话状态数量上限
@@ -98,10 +98,10 @@ const useChatStore = defineStore('chat', {
       let lastUserId = null
       for (const item of this.messageList) {
         let groupId = null
-        if (item.type === 'user' && item.id > 0) {
+        if (item.type === ChatMessageType.USER && item.id > 0) {
           groupId = item.id
           lastUserId = item.id
-        } else if (item.type === 'assistant') {
+        } else if (item.type === ChatMessageType.ASSISTANT) {
           groupId = groupMap.get(item.id) ?? lastUserId
         }
         ids.push(groupId)
@@ -240,7 +240,7 @@ const useChatStore = defineStore('chat', {
       }
       this.conversationStates[key] = {
         messageList: [],
-        // 消息列表是否正在加载（加载完成前 messageList getter 返回空数组，避免 persona 闪烁）
+        // 消息列表是否正在加载（加载完成前 messageList getter 返回空数组，避免闪烁）
         messageListLoading: false,
         conversationInProgress: false,
         conversationInAbortController: null,
@@ -392,36 +392,9 @@ const useChatStore = defineStore('chat', {
      * 停止当前对话的流式传输
      * 中止 AbortController 并关闭进行中状态，
      * 同时将末尾 assistant 消息标记为最终内容（markstream-vue 据此结束增量渲染）
-     *
-     * 后端会在取消时把该轮次终结为 aborted（已生成内容一并落库），
-     * 但连接已断推不回来，故此处本地标记状态用于即时反馈；
-     * 刷新后由消息列表接口返回的 status 覆盖。
      */
     stopStream() {
-      const state = this.activeConversationState
-      if (!state) return
-      if (state.conversationInAbortController) {
-        state.conversationInAbortController.abort()
-      }
-      state.conversationInProgress = false
-      const lastMessage = state.messageList[state.messageList.length - 1]
-      if (lastMessage && lastMessage.type === 'assistant') {
-        lastMessage.streamFinal = true
-        lastMessage.thinking = false
-        lastMessage.loading = false
-        // 首字未到达即被中止：移除完全空的 assistant 占位消息，避免残留空气泡
-        // 注意：占位消息（负数 id）表示轮次从未开启，后端没有对应记录，可以直接移除；
-        // 已有真实 id 说明助手占位行已落库（status=aborted），必须保留
-        if (
-          isPlaceholderMessage(lastMessage) &&
-          !lastMessage.content &&
-          !lastMessage.reasoningContent
-        ) {
-          state.messageList.splice(state.messageList.length - 1, 1)
-        } else {
-          lastMessage.status = 'aborted'
-        }
-      }
+      stopChatStream(this)
     },
   },
 })

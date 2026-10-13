@@ -1,5 +1,5 @@
 /**
- * 模型类型枚举
+ * 模型类型枚举（对齐后端 ModelType 枚举）
  */
 export const ModelType = {
   CHAT: '1', // 聊天
@@ -11,7 +11,47 @@ export const ModelType = {
 }
 
 /**
- * 图片生成状态枚举
+ * 聊天消息类型枚举（对齐后端 MessageType 枚举）
+ */
+export const ChatMessageType = {
+  USER: 'user', // 用户消息
+  ASSISTANT: 'assistant', // 助手消息
+  SYSTEM: 'system', // 系统消息
+}
+
+/**
+ * 消息流状态枚举（对齐后端 FlowStatus 枚举）
+ */
+export const FlowStatus = {
+  COMPLETED: 'completed', // 已完成
+  FAILED: 'failed', // 已失败
+  ABORTED: 'aborted', // 已中断
+}
+
+/**
+ * 流式会话收尾原因枚举（前端本地语义，error 表示网络/连接层错误）
+ */
+export const StreamFinishReason = {
+  COMPLETED: 'completed', // 流自然结束
+  ERROR: 'error', // 网络/连接层错误
+  ABORTED: 'aborted', // 用户主动停止
+}
+
+/**
+ * SSE 流式响应事件类型枚举（对齐后端 SseEventType 枚举，ignore 为前端本地语义）
+ */
+export const SseEventType = {
+  THINKING: 'thinking', // 思考内容增量
+  TEXT: 'text', // 正文内容增量
+  ERROR: 'error', // 错误
+  DONE: 'done', // 流结束
+  UPDATE_CONVERSATION: 'update-conversation', // 对话更新
+  UPDATE_MESSAGE: 'update-message', // 消息更新
+  IGNORE: 'ignore', // 未知事件，忽略
+}
+
+/**
+ * 图片生成状态枚举（对齐后端 GenerateStatus 枚举）
  */
 export const GenerateStatus = {
   IN_PROGRESS: '1', // 进行中

@@ -1,10 +1,4 @@
-/**
- * SSE 流式响应解析器（命名事件格式）
- *
- * 职责：将后端推送的 SSE 命名事件解析为统一的 { type, ... } 结构。
- *
- * 当后端响应格式变化时只需修改此文件。
- */
+import { SseEventType } from '@/enums/ai'
 
 /**
  * 安全解析 JSON 事件数据：解析失败回退 null（兼容纯文本或异常数据）
@@ -34,7 +28,7 @@ function safeJsonParse(data) {
  *                                role 区分 user/assistant，按落库时机分两次到达（t0 用户、tN 助手）
  *
  * @param {{ event?: string, data: string }} rawEvent eventsource-parser 解析出的 SSE 事件
- * @returns {{ type: 'thinking'|'text'|'error'|'done'|'update-conversation'|'update-message'|'ignore', content?: string, update?: Object }} 解析结果，type=ignore 表示未知事件需忽略
+ * @returns {{ type: SseEventType, content?: string, update?: Object }} 解析结果，type=ignore 表示未知事件需忽略
  */
 export function parseStreamEvent(rawEvent) {
   // 兼容异常参数：rawEvent 可能为 undefined 或缺少字段，统一取默认值
@@ -42,33 +36,33 @@ export function parseStreamEvent(rawEvent) {
   const data = rawEvent?.data ?? ''
   switch (eventType) {
     // 思考 / 正文内容事件：负载为 { delta }，提取增量文本
-    case 'thinking':
-    case 'text': {
+    case SseEventType.THINKING:
+    case SseEventType.TEXT: {
       const payload = safeJsonParse(data)
       const delta = typeof payload?.delta === 'string' ? payload.delta : ''
       return { type: eventType, content: delta }
     }
     // 错误事件：负载为 { message }
-    case 'error': {
+    case SseEventType.ERROR: {
       const payload = safeJsonParse(data)
       const message = typeof payload?.message === 'string' ? payload.message : ''
-      return { type: 'error', content: message || 'AI 服务异常' }
+      return { type: eventType, content: message || 'AI 服务异常' }
     }
     // 流结束事件
-    case 'done':
-      return { type: 'done' }
+    case SseEventType.DONE:
+      return { type: eventType }
     // 对话更新事件：负载为 { id, updateTime }，更新对应对话的更新时间并重新计算时间分组
-    case 'update-conversation': {
+    case SseEventType.UPDATE_CONVERSATION: {
       const payload = safeJsonParse(data)
-      return payload ? { type: 'update-conversation', update: payload } : { type: 'ignore' }
+      return payload ? { type: eventType, update: payload } : { type: SseEventType.IGNORE }
     }
     // 消息更新事件：负载为 { role, id, createTime, ... }，按角色就地补齐占位消息
-    case 'update-message': {
+    case SseEventType.UPDATE_MESSAGE: {
       const payload = safeJsonParse(data)
-      return payload ? { type: 'update-message', update: payload } : { type: 'ignore' }
+      return payload ? { type: eventType, update: payload } : { type: SseEventType.IGNORE }
     }
     // 未知/非标准事件：直接忽略，不抛异常，避免流静默中断
     default:
-      return { type: 'ignore' }
+      return { type: SseEventType.IGNORE }
   }
 }

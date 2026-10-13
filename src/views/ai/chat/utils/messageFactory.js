@@ -1,9 +1,4 @@
-/**
- * 消息对象工厂
- *
- * 职责：集中创建各类消息对象（用户、assistant 占位、系统消息），
- * 保证字段结构和默认值的一致性。
- */
+import { ChatMessageType } from '@/enums/ai'
 
 /** 占位消息使用的临时 ID（负数，避免与后端真实 ID 冲突） */
 const PLACEHOLDER_USER_ID = -1
@@ -24,7 +19,8 @@ export function isPlaceholderMessage(message) {
 }
 
 /**
- * 创建用户占位消息（发送时立即插入，流开始时由 update(role=user) 事件携带的元数据就地补齐真实 ID 与时间）
+ * 创建用户占位消息（发送时立即插入；发送时不显示时间，
+ * 流开始时由 update(role=user) 事件携带的元数据就地补齐真实 ID 与创建时间）
  * @param {string} content 用户输入内容
  * @param {string[]} attachmentUrls 附件 URL 数组
  * @returns {Object} 用户消息对象
@@ -34,16 +30,17 @@ export function createUserPlaceholderMessage(content, attachmentUrls = []) {
     id: PLACEHOLDER_USER_ID,
     // 本地稳定 key：补齐真实 ID 后 key 不变，避免 v-for 因 key 变化重建 DOM
     localKey: `local-${++localKeySeed}`,
-    type: 'user',
+    type: ChatMessageType.USER,
     content,
     attachmentUrls,
-    createTime: new Date(),
+    // 发送时无时间：等待 update-message(user) 事件以下方后端创建时间显示
+    createTime: null,
   }
 }
 
 /**
  * 创建 assistant 占位消息（流返回前展示加载动画，首字到达后切换为 markstream-vue 流式渲染，
- * 流结束时由 update(role=assistant) 事件携带的元数据就地补齐真实 ID 与时间）
+ * 流结束时由 update(role=assistant) 事件携带的元数据就地补齐真实 ID / 完成时间）
  * @returns {Object} assistant 消息对象
  */
 export function createAssistantPlaceholderMessage() {
@@ -51,7 +48,7 @@ export function createAssistantPlaceholderMessage() {
     id: PLACEHOLDER_ASSISTANT_ID,
     // 本地稳定 key：补齐真实 ID 后 key 不变，避免 v-for 因 key 变化重建 DOM
     localKey: `local-${++localKeySeed}`,
-    type: 'assistant',
+    type: ChatMessageType.ASSISTANT,
     content: '',
     reasoningContent: '',
     loading: true,
@@ -59,7 +56,8 @@ export function createAssistantPlaceholderMessage() {
     thinking: true,
     // 流式是否已结束（流结束时置为 true，通知 markstream-vue 渲染最终内容）
     streamFinal: false,
-    createTime: new Date(),
+    // 发送时无时间：等待 update-message(assistant) 事件补齐完成时间
+    finishTime: null,
   }
 }
 
@@ -71,7 +69,7 @@ export function createAssistantPlaceholderMessage() {
 export function createSystemMessage(content) {
   return {
     id: SYSTEM_MESSAGE_ID,
-    type: 'system',
+    type: ChatMessageType.SYSTEM,
     content,
     createTime: new Date(),
   }
@@ -107,7 +105,7 @@ export function buildMessageListWithFallback(messageList, persona) {
  * 不依赖固定的末尾位置，容错性更好。
  *
  * @param {Array} messageList 当前对话的消息列表
- * @param {Object} update update 事件负载：{ role: 'user'|'assistant', id, replyId?, createTime, provider?, model?, promptTokens?, completionTokens?, totalTokens? }
+ * @param {Object} update update 事件负载：{ role: 'user'|'assistant', id, replyId?, createTime?, finishTime?, flowStatus?, errorMessage?, provider?, model?, promptTokens?, completionTokens?, totalTokens? }
  */
 export function applyMessageUpdate(messageList, update) {
   if (!Array.isArray(messageList) || !update || !update.role) return
@@ -117,15 +115,21 @@ export function applyMessageUpdate(messageList, update) {
     const m = messageList[i]
     if (m?.type === targetType && isPlaceholderMessage(m)) {
       m.id = update.id
-      m.createTime = update.createTime
+      // 创建时间由用户 / 助手事件携带（用户占位在 t0、助手占位在流终点就地补齐）
+      if (update.createTime != null) m.createTime = update.createTime
       // 模型与 token 信息仅在字段存在时写入（错误场景下可能只含用户消息）
-      if (targetType === 'assistant') {
+      if (targetType === ChatMessageType.ASSISTANT) {
         if (update.replyId != null) m.replyId = update.replyId
         if (update.provider != null) m.provider = update.provider
         if (update.model != null) m.model = update.model
         if (update.promptTokens != null) m.promptTokens = update.promptTokens
         if (update.completionTokens != null) m.completionTokens = update.completionTokens
-        if (update.totalTokens != null) m.totalTokens = update.totalTokens
+        if (update.totalTokens > 0) m.totalTokens = update.totalTokens
+        // 完成时间：作为助手消息的显示时间，并与创建时间配合计算生成耗时
+        if (update.finishTime != null) m.finishTime = update.finishTime
+        // 流状态与失败原因随事件写入，供气泡渲染失败 / 已中断状态
+        if (update.flowStatus != null) m.flowStatus = update.flowStatus
+        if (update.errorMessage != null) m.errorMessage = update.errorMessage
       }
       break
     }
@@ -145,12 +149,12 @@ export function buildMessageGroupMap(messageList) {
   const map = new Map()
   let lastUserId = null
   for (const m of messageList || []) {
-    if (m.type === 'user') {
+    if (m.type === ChatMessageType.USER) {
       if (m.id > 0) {
         map.set(m.id, m.id)
         lastUserId = m.id
       }
-    } else if (m.type === 'assistant') {
+    } else if (m.type === ChatMessageType.ASSISTANT) {
       const groupId = m.replyId != null && m.replyId > 0 ? m.replyId : lastUserId
       if (groupId != null) map.set(m.id, groupId)
     }

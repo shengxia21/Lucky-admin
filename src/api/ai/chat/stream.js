@@ -4,6 +4,9 @@ import { getToken } from '@/utils/auth'
 /**
  * 发送流式消息，返回 SSE 事件的异步迭代器
  *
+ * 说明：SSE 流式读取必须使用原生 fetch（项目统一 request 封装基于 axios，不支持流式响应），
+ * baseURL 与 token 来源与 request 封装保持一致。
+ *
  * @param {Object} params 请求参数，字段与后端 /ai/chat/stream 接口一一对应
  * @param {AbortSignal} signal 中止信号
  * @yields {{ event?: string, data: string }} 解析后的 SSE 事件

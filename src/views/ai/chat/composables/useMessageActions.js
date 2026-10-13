@@ -2,7 +2,7 @@ import { getCurrentInstance } from 'vue'
 import useChatStore from '@/store/modules/chat'
 
 /**
- * 消息操作 composable — 封装勾选删除与复制回调，消除 UserMessage/AssistantMessage 的重复逻辑
+ * 消息操作 composable — 封装勾选删除与复制回调
  */
 export function useMessageActions(item) {
   const { proxy } = getCurrentInstance()

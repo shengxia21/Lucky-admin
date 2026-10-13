@@ -38,6 +38,7 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import useChatStore from '@/store/modules/chat'
+import { ChatMessageType } from '@/enums/ai'
 
 const props = defineProps({
   // 消息列表滚动容器 ref（由 Main 传入，用于测量消息位置与执行跳转滚动）
@@ -68,7 +69,7 @@ const navigatorThumb = ref(null)
 const userEntries = computed(() => {
   const entries = []
   chatStore.messageList.forEach((msg, index) => {
-    if (msg.type === 'user') {
+    if (msg.type === ChatMessageType.USER) {
       entries.push({
         index,
         seq: entries.length,

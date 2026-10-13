@@ -1,11 +1,5 @@
 import { useEventBus } from '@vueuse/core'
 
-/**
- * Chat 滚动事件总线
- *
- * Main 订阅事件并执行真正的滚动；其余位置仅 emit 事件。
- * key 使用 Symbol，避免与其它事件冲突。
- */
 export const CHAT_SCROLL_TO_BOTTOM = Symbol('chat:scroll-to-bottom')
 
 /**
