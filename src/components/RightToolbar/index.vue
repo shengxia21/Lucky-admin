@@ -1,304 +1,137 @@
 <template>
   <div class="top-right-btn" :style="style">
-    <el-row>
+    <el-row class="toolbar-row">
       <el-tooltip
+        v-if="search"
         class="item"
         effect="dark"
         :content="showSearch ? '隐藏搜索' : '显示搜索'"
         placement="top"
-        v-if="search"
       >
         <el-button circle icon="Search" @click="toggleSearch()" />
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="刷新" placement="top">
         <el-button circle icon="Refresh" @click="refresh()" />
       </el-tooltip>
-      <el-tooltip
-        class="item"
-        effect="dark"
-        content="显隐列"
-        placement="top"
-        v-if="Object.keys(columns).length > 0"
-      >
-        <el-button circle icon="Menu" @click="showColumn()" v-if="showColumnsType == 'transfer'" />
-        <el-dropdown
-          trigger="click"
-          :hide-on-click="false"
-          style="padding-left: 12px"
-          v-if="showColumnsType == 'checkbox'"
-        >
-          <el-button circle icon="Menu" />
-          <template #dropdown>
-            <el-dropdown-menu>
-              <!-- 全选/反选 按钮 -->
-              <el-dropdown-item>
-                <el-checkbox
-                  :indeterminate="isIndeterminate"
-                  v-model="isChecked"
-                  @change="toggleCheckAll"
-                >
-                  列展示
-                </el-checkbox>
-              </el-dropdown-item>
-              <div class="check-line"></div>
-              <template v-for="(item, key) in columns" :key="item.key">
-                <el-dropdown-item>
-                  <el-checkbox
-                    v-model="item.visible"
-                    @change="checkboxChange($event, key)"
-                    :label="item.label"
-                  />
-                </el-dropdown-item>
-              </template>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+      <el-tooltip v-if="columns" class="item" effect="dark" content="显示/隐藏列" placement="top">
+        <div class="show-btn">
+          <el-popover placement="bottom" trigger="click">
+            <div class="tree-header">显示/隐藏列</div>
+            <el-tree
+              ref="columnRef"
+              :data="columns"
+              show-checkbox
+              node-key="key"
+              :props="{ label: 'label', children: 'children' } as any"
+              @check="columnChange"
+            ></el-tree>
+            <template #reference>
+              <el-button circle icon="Menu" />
+            </template>
+          </el-popover>
+        </div>
       </el-tooltip>
     </el-row>
-    <el-dialog :title="title" v-model="open" append-to-body>
-      <el-transfer
-        :titles="['显示', '隐藏']"
-        v-model="value"
-        :data="transferData"
-        @change="dataChange"
-      ></el-transfer>
-    </el-dialog>
   </div>
 </template>
 
-<script setup>
-import { computed, getCurrentInstance, nextTick, ref } from 'vue'
-import cache from '@/plugins/cache'
+<script setup lang="ts">
+import cache from '@/plugins/cache';
+import { propTypes } from '@/utils/propTypes';
 
 const props = defineProps({
-  /* 是否显示检索条件 */
-  showSearch: {
-    type: Boolean,
-    default: true,
-  },
-  /* 是否显示检索图标 */
-  search: {
-    type: Boolean,
-    default: true,
-  },
-  /* 显隐列类型（transfer穿梭框、checkbox复选框） */
-  showColumnsType: {
-    type: String,
-    default: 'checkbox',
-  },
-  /* 右外边距 */
-  gutter: {
-    type: Number,
-    default: 10,
-  },
+  showSearch: propTypes.bool.def(true),
+  columns: propTypes.fieldOption,
+  search: propTypes.bool.def(true),
+  gutter: propTypes.number.def(10),
   /* 列显隐状态记忆的 localStorage key（传入则启用记忆，不传则不记忆） */
-  storageKey: {
-    type: String,
-    default: '',
-  },
-})
+  storageKey: propTypes.string.def('')
+});
 
-// 显隐列信息（数组格式、对象格式）
-// 列显隐状态由父组件持有，这里用 defineModel 声明双向绑定，表示本组件会写回这份数据
-const columns = defineModel('columns', {
-  type: [Array, Object],
-  default: () => ({}),
-})
-
-const emits = defineEmits(['update:showSearch', 'queryTable'])
-
-// 显隐数据
-const value = ref([])
-// 弹出层标题
-const title = ref('显示/隐藏')
-// 是否显示弹出层
-const open = ref(false)
+const columnRef = ref<ElTreeInstance>();
+const emits = defineEmits(['update:showSearch', 'queryTable']);
 
 const style = computed(() => {
-  const ret = {}
+  const ret: any = {};
   if (props.gutter) {
-    ret.marginRight = `${props.gutter / 2}px`
+    ret.marginRight = `${props.gutter / 2}px`;
   }
-  return ret
-})
-
-// 是否全选/半选 状态
-const isChecked = computed({
-  get: () =>
-    Array.isArray(columns.value)
-      ? columns.value.every(col => col.visible)
-      : Object.values(columns.value).every(col => col.visible),
-  set: () => {},
-})
-const isIndeterminate = computed(() =>
-  Array.isArray(columns.value)
-    ? columns.value.some(col => col.visible) && !isChecked.value
-    : Object.values(columns.value).some(col => col.visible) && !isChecked.value,
-)
-const transferData = computed(() =>
-  Array.isArray(columns.value)
-    ? columns.value.map((item, index) => ({ key: index, label: item.label }))
-    : Object.keys(columns.value).map((key, index) => ({
-        key: index,
-        label: columns.value[key].label,
-      })),
-)
+  return ret;
+});
 
 // 搜索
-const { proxy } = getCurrentInstance()
 function toggleSearch() {
-  let el = proxy.$el
-  let formEl = null
-  while ((el = el.parentElement) && el !== document.body) {
-    if ((formEl = el.querySelector('.el-form'))) break
-  }
-  if (!formEl) return emits('update:showSearch', !props.showSearch)
-  animateSearch(formEl, props.showSearch)
-}
-function animateSearch(el, isHide) {
-  const DURATION = 260
-  const TRANSITION = 'max-height 0.25s ease, opacity 0.2s ease'
-  const clear = () =>
-    Object.assign(el.style, {
-      transition: '',
-      maxHeight: '',
-      opacity: '',
-      overflow: '',
-    })
-  Object.assign(el.style, { overflow: 'hidden', transition: '' })
-  if (isHide) {
-    Object.assign(el.style, {
-      maxHeight: el.scrollHeight + 'px',
-      opacity: '1',
-      transition: TRANSITION,
-    })
-    requestAnimationFrame(() => Object.assign(el.style, { maxHeight: '0', opacity: '0' }))
-    setTimeout(() => {
-      emits('update:showSearch', false)
-      clear()
-    }, DURATION)
-  } else {
-    emits('update:showSearch', true)
-    nextTick(() => {
-      Object.assign(el.style, { maxHeight: '0', opacity: '0' })
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          Object.assign(el.style, {
-            transition: TRANSITION,
-            maxHeight: el.scrollHeight + 'px',
-            opacity: '1',
-          })
-        }),
-      )
-      setTimeout(clear, DURATION)
-    })
-  }
+  emits('update:showSearch', !props.showSearch);
 }
 
 // 刷新
 function refresh() {
-  emits('queryTable')
-}
-
-// 右侧列表元素变化
-function dataChange(data) {
-  if (Array.isArray(columns.value)) {
-    for (let item in columns.value) {
-      const key = columns.value[item].key
-      columns.value[item].visible = !data.includes(key)
-    }
-  } else {
-    Object.keys(columns.value).forEach((key, index) => {
-      columns.value[key].visible = !data.includes(index)
-    })
-  }
-  saveStorage()
-}
-
-// 打开显隐列dialog
-function showColumn() {
-  open.value = true
-}
-
-// 如果传入了 storageKey，从 localStorage 恢复列显隐状态
-if (props.storageKey) {
-  try {
-    const saved = cache.local.getJSON(props.storageKey)
-    if (saved && typeof saved === 'object') {
-      if (Array.isArray(columns.value)) {
-        columns.value.forEach((col, index) => {
-          if (saved[index] !== undefined) col.visible = saved[index]
-        })
-      } else {
-        Object.keys(columns.value).forEach(key => {
-          if (saved[key] !== undefined) columns.value[key].visible = saved[key]
-        })
-      }
-    }
-  } catch (e) {
-    // 本地缓存读写失败（如隐私模式禁用 localStorage）时忽略，不影响当前列显隐操作
-  }
-}
-if (props.showColumnsType == 'transfer') {
-  // transfer穿梭显隐列初始默认隐藏列
-  if (Array.isArray(columns.value)) {
-    for (let item in columns.value) {
-      if (columns.value[item].visible === false) {
-        value.value.push(parseInt(item))
-      }
-    }
-  } else {
-    Object.keys(columns.value).forEach((key, index) => {
-      if (columns.value[key].visible === false) {
-        value.value.push(index)
-      }
-    })
-  }
-}
-
-// 单勾选
-function checkboxChange(event, key) {
-  if (Array.isArray(columns.value)) {
-    columns.value.filter(item => item.key == key)[0].visible = event
-  } else {
-    columns.value[key].visible = event
-  }
-  saveStorage()
-}
-
-// 切换全选/反选
-function toggleCheckAll() {
-  const newValue = !isChecked.value
-  if (Array.isArray(columns.value)) {
-    columns.value.forEach(col => (col.visible = newValue))
-  } else {
-    Object.values(columns.value).forEach(col => (col.visible = newValue))
-  }
-  saveStorage()
+  emits('queryTable');
 }
 
 // 将当前列显隐状态持久化到 localStorage
 function saveStorage() {
-  if (!props.storageKey) return
+  if (!props.storageKey) return;
   try {
-    let state = {}
-    if (Array.isArray(columns.value)) {
-      columns.value.forEach((col, index) => {
-        state[index] = col.visible
-      })
-    } else {
-      Object.keys(columns.value).forEach(key => {
-        state[key] = columns.value[key].visible
-      })
-    }
-    cache.local.setJSON(props.storageKey, state)
-  } catch (e) {
-    // 本地缓存读写失败（如隐私模式禁用 localStorage）时忽略，不影响当前列显隐操作
-  }
+    const state: Record<string, boolean> = {};
+    props.columns?.forEach((col, index) => {
+      state[index] = col.visible;
+    });
+    cache.local.setJSON(props.storageKey, state);
+  } catch (e) {}
 }
+
+// 更改数据列的显示和隐藏
+function columnChange(...args: any[]) {
+  props.columns?.forEach(item => {
+    item.visible = args[1].checkedKeys.includes(item.key);
+  });
+  saveStorage();
+}
+
+// 显隐列初始默认隐藏列
+onMounted(() => {
+  // 如果传入了 storageKey，从 localStorage 恢复列显隐状态
+  if (props.storageKey) {
+    try {
+      const saved = cache.local.getJSON(props.storageKey);
+      if (saved && typeof saved === 'object') {
+        props.columns?.forEach((col, index) => {
+          if (saved[index] !== undefined) col.visible = saved[index];
+        });
+      }
+    } catch (e) {}
+  }
+  props.columns?.forEach(item => {
+    if (item.visible) {
+      columnRef.value?.setChecked(item.key, true, false);
+    }
+  });
+});
 </script>
 
 <style lang="scss" scoped>
+:deep(.el-button.is-circle) {
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  background: var(--app-elevated-soft-bg);
+  border: 1px solid var(--app-surface-border);
+  color: var(--app-text-muted);
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background 0.25s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    color: var(--app-accent-strong);
+    background: var(--app-accent-soft);
+    border-color: rgba(53, 109, 255, 0.2);
+  }
+}
+
 :deep(.el-transfer__button) {
   border-radius: 50%;
   display: block;
@@ -307,14 +140,24 @@ function saveStorage() {
 :deep(.el-transfer__button:first-child) {
   margin-bottom: 10px;
 }
-:deep(.el-dropdown-menu__item) {
-  line-height: 30px;
-  padding: 0 17px;
+
+.my-el-transfer {
+  text-align: center;
 }
-.check-line {
-  width: 90%;
-  height: 1px;
-  background-color: #ccc;
-  margin: 3px auto;
+
+.toolbar-row {
+  gap: 8px;
+}
+
+.tree-header {
+  width: 100%;
+  line-height: 24px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--app-text-title);
+}
+
+.show-btn {
+  margin-left: 0;
 }
 </style>

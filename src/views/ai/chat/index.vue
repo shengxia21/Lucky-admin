@@ -1,67 +1,81 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { registerCurrentSnailUser } from '@/api/ai/agent';
+import { getToken } from '@/utils/auth';
+
+defineOptions({ name: 'AiChatPage' });
+
+const chatUrl = ref('');
+const loadError = ref('');
+const loading = ref(false);
+const baseUrl = import.meta.env.VITE_APP_BASE_API;
+
+function buildChatUrl(openId: string, trustedCredential: string) {
+  const params = new URLSearchParams({ openId, trustedCredential });
+  return `${baseUrl}/snail-chat/?${params.toString()}`;
+}
+
+async function loadChat() {
+  loading.value = true;
+  loadError.value = '';
+  try {
+    const token = getToken();
+    if (!token) {
+      loadError.value = '登录凭证不存在，请重新登录后再试';
+      return;
+    }
+    const { data: user } = await registerCurrentSnailUser();
+    if (!user?.openId) {
+      loadError.value = '获取 AI 用户身份失败';
+      return;
+    }
+    chatUrl.value = buildChatUrl(user.openId, token);
+  } catch {
+    loadError.value = '加载 AI 聊天失败，请稍后重试';
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => {
+  loadChat();
+});
+</script>
+
 <template>
-  <div class="chat-layout">
-    <!-- 左侧：对话列表（收起时仅样式隐藏，DOM 保留以维持列表与批量管理状态） -->
-    <chat-aside v-model:collapsed="collapsed" />
-
-    <!-- 右侧：对话详情 -->
-    <div class="chat-content">
-      <!-- header：始终展示；收起状态下会在左侧展示 打开边栏 + 搜索 + 开启新对话 -->
-      <chat-header :aside-collapsed="collapsed" @update:collapsed="collapsed = $event" />
-
-      <!-- 无会话时：展示欢迎页 -->
-      <chat-welcome v-if="!activeConversationId" />
-
-      <template v-else>
-        <!-- main：消息列表 -->
-        <chat-main />
-
-        <!-- footer：消息发送区域 -->
-        <chat-footer />
-      </template>
-    </div>
-
-    <!-- 搜索弹层（页面级渲染，Teleport 到 body，不受侧边栏收起影响） -->
-    <search-panel ref="searchPanelRef" />
+  <div v-loading="loading" class="ai-chat-page">
+    <iframe v-if="chatUrl" class="chat-frame" :src="chatUrl" title="Snail AI" allow="clipboard-read; clipboard-write" />
+    <el-empty v-else class="chat-empty" :description="loadError || '正在加载 Snail AI'">
+      <el-button v-if="loadError" type="primary" @click="loadChat">重新加载</el-button>
+    </el-empty>
   </div>
 </template>
 
-<script setup name="Chat">
-import { provide, ref } from 'vue'
-import { storeToRefs } from 'pinia'
-import ChatAside from './components/Aside/index.vue'
-import ChatHeader from './components/Header/index.vue'
-import ChatMain from './components/Main/index.vue'
-import ChatFooter from './components/Footer/index.vue'
-import ChatWelcome from './components/Welcome/index.vue'
-import SearchPanel from './components/SearchPanel/index.vue'
-import useChatStore from '@/store/modules/chat'
+<style scoped lang="scss">
+.ai-chat-page {
+  height: calc(100vh - 123px);
+  min-height: 0;
+  background: var(--el-bg-color-page);
+  border-radius: var(--app-radius-base);
+  overflow: hidden;
+}
 
-const chatStore = useChatStore()
-
-const { activeConversationId } = storeToRefs(chatStore)
-
-// 是否收起对话列表（true 收起，false 展开）
-const collapsed = ref(false)
-
-// 搜索弹层引用：向后代组件（Aside / Header）提供统一的打开入口
-const searchPanelRef = ref()
-provide('openChatSearch', () => {
-  searchPanelRef.value?.open()
-})
-</script>
-
-<style lang="scss" scoped>
-.chat-layout {
-  display: flex;
+.chat-frame {
+  display: block;
+  width: 100%;
   height: 100%;
+  border: 0;
+  background: var(--app-surface-bg);
+}
 
-  .chat-content {
-    height: 100%;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    position: relative;
+.chat-empty {
+  height: 100%;
+  background: var(--app-surface-bg);
+}
+
+@media (max-width: 768px) {
+  .ai-chat-page {
+    height: calc(100vh - 88px);
   }
 }
 </style>

@@ -1,42 +1,15 @@
 <template>
-  <div
-    :style="'height:' + height"
-    v-loading="loading"
-    element-loading-text="正在加载页面，请稍候！"
-  >
-    <iframe
-      :id="iframeId"
-      style="width: 100%; height: 100%"
-      :src="src"
-      ref="iframeRef"
-      frameborder="no"
-    ></iframe>
+  <div :style="'height:' + height">
+    <iframe :id="iframeId" style="width: 100%; height: 100%; border: 0" :src="src"></iframe>
   </div>
 </template>
 
-<script setup>
-import { onMounted, ref } from 'vue'
+<script setup lang="ts">
+import { propTypes } from '@/utils/propTypes';
 
-// 声明 props 供模板使用（脚本内未直接引用，故不做赋值）
-defineProps({
-  src: {
-    type: String,
-    default: '/',
-  },
-  iframeId: {
-    type: String,
-  },
-})
-
-const loading = ref(true)
-const height = ref(document.documentElement.clientHeight - 94.5 + 'px')
-const iframeRef = ref(null)
-
-onMounted(() => {
-  if (iframeRef.value) {
-    iframeRef.value.onload = () => {
-      loading.value = false
-    }
-  }
-})
+const props = defineProps({
+  src: propTypes.string.def('/'),
+  iframeId: propTypes.string.isRequired
+});
+const height = ref(document.documentElement.clientHeight - 94.5 + 'px');
 </script>

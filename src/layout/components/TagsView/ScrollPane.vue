@@ -1,143 +1,131 @@
 <template>
-  <el-scrollbar
-    ref="scrollContainer"
-    :vertical="false"
-    class="scroll-container"
-    @wheel.prevent="handleScroll"
-  >
+  <el-scrollbar ref="scrollContainerRef" :vertical="false" class="scroll-container" @wheel.prevent="handleScroll">
     <slot />
   </el-scrollbar>
 </template>
 
-<script setup>
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref } from 'vue'
-import useTagsViewStore from '@/store/modules/tagsView'
+<script setup lang="ts">
+import type { RouteLocationNormalized } from 'vue-router';
 
-const tagAndTagSpacing = ref(4)
-const { proxy } = getCurrentInstance()
+const tagAndTagSpacing = 4;
 
-const scrollWrapper = computed(() => proxy.$refs.scrollContainer.$refs.wrapRef)
+const emits = defineEmits(['scroll', 'updateArrows']);
+const scrollContainerRef = ref<ElScrollbarInstance>();
 
-const emits = defineEmits(['scroll', 'updateArrows'])
-
-onMounted(() => {
-  scrollWrapper.value.addEventListener('scroll', emitScroll, true)
-})
-
-onBeforeUnmount(() => {
-  scrollWrapper.value.removeEventListener('scroll', emitScroll)
-})
+const getScrollWrapper = (): HTMLElement | null => {
+  return scrollContainerRef.value?.wrapRef ?? null;
+};
 
 const emitScroll = () => {
-  emits('scroll')
-  emits('updateArrows')
-}
+  emits('scroll');
+  emits('updateArrows');
+};
 
-function smoothScrollTo(target) {
-  const $scrollWrapper = scrollWrapper.value
-  const start = $scrollWrapper.scrollLeft
-  const distance = target - start
-  const duration = 300
-  let startTime = null
+onMounted(() => {
+  getScrollWrapper()?.addEventListener('scroll', emitScroll, true);
+});
 
-  function ease(t, b, c, d) {
-    t /= d / 2
-    if (t < 1) return (c / 2) * t * t + b
-    t--
-    return (-c / 2) * (t * (t - 2) - 1) + b
+onBeforeUnmount(() => {
+  getScrollWrapper()?.removeEventListener('scroll', emitScroll, true);
+});
+
+const smoothScrollTo = (target: number) => {
+  const scrollWrapper = getScrollWrapper();
+  if (!scrollWrapper) {
+    return;
+  }
+  scrollWrapper.scrollTo({ left: target, behavior: 'smooth' });
+  setTimeout(() => {
+    emits('updateArrows');
+  }, 350);
+};
+
+const handleScroll = (e: WheelEvent) => {
+  const eventDelta = (e as any).wheelDelta || -e.deltaY * 40;
+  const scrollWrapper = getScrollWrapper();
+  if (!scrollWrapper) {
+    return;
   }
 
-  function step(timestamp) {
-    if (!startTime) startTime = timestamp
-    const elapsed = timestamp - startTime
-    $scrollWrapper.scrollLeft = ease(elapsed, start, distance, duration)
-    if (elapsed < duration) {
-      requestAnimationFrame(step)
-    } else {
-      $scrollWrapper.scrollLeft = target
-      emits('updateArrows')
-    }
+  scrollWrapper.scrollLeft += eventDelta / 4;
+  emits('updateArrows');
+};
+
+const moveToTarget = (currentTag: RouteLocationNormalized) => {
+  const container = scrollContainerRef.value?.$el as HTMLElement | undefined;
+  const scrollWrapper = getScrollWrapper();
+  if (!container || !scrollWrapper) {
+    return;
   }
 
-  requestAnimationFrame(step)
-}
-
-function handleScroll(e) {
-  const eventDelta = e.wheelDelta || -e.deltaY * 40
-  const $scrollWrapper = scrollWrapper.value
-  $scrollWrapper.scrollLeft = $scrollWrapper.scrollLeft + eventDelta / 4
-  emits('updateArrows')
-}
-
-const tagsViewStore = useTagsViewStore()
-const visitedViews = computed(() => tagsViewStore.visitedViews)
-
-function moveToTarget(currentTag) {
-  const $container = proxy.$refs.scrollContainer.$el
-  const $containerWidth = $container.offsetWidth
-  const $scrollWrapper = scrollWrapper.value
-
-  let firstTag = null
-  let lastTag = null
-
-  if (visitedViews.value.length > 0) {
-    firstTag = visitedViews.value[0]
-    lastTag = visitedViews.value[visitedViews.value.length - 1]
+  const containerWidth = container.offsetWidth;
+  const tagKey = currentTag.fullPath || currentTag.path;
+  const tagListDom = Array.from(document.querySelectorAll('.tags-view-item')) as HTMLElement[];
+  const currentIndex = tagListDom.findIndex(item => item.dataset.tagKey === tagKey);
+  if (currentIndex === -1) {
+    return;
   }
 
-  if (firstTag === currentTag) {
-    smoothScrollTo(0)
-  } else if (lastTag === currentTag) {
-    smoothScrollTo($scrollWrapper.scrollWidth - $containerWidth)
-  } else {
-    const tagListDom = document.getElementsByClassName('tags-view-item')
-    const currentIndex = visitedViews.value.findIndex(item => item === currentTag)
-    let prevTag = null
-    let nextTag = null
-    for (const k in tagListDom) {
-      if (k !== 'length' && Object.hasOwnProperty.call(tagListDom, k)) {
-        if (tagListDom[k].dataset.path === visitedViews.value[currentIndex - 1].path) {
-          prevTag = tagListDom[k]
-        }
-        if (tagListDom[k].dataset.path === visitedViews.value[currentIndex + 1].path) {
-          nextTag = tagListDom[k]
-        }
-      }
-    }
-    const afterNextTagOffsetLeft = nextTag.offsetLeft + nextTag.offsetWidth + tagAndTagSpacing.value
-    const beforePrevTagOffsetLeft = prevTag.offsetLeft - tagAndTagSpacing.value
-    if (afterNextTagOffsetLeft > $scrollWrapper.scrollLeft + $containerWidth) {
-      smoothScrollTo(afterNextTagOffsetLeft - $containerWidth)
-    } else if (beforePrevTagOffsetLeft < $scrollWrapper.scrollLeft) {
-      smoothScrollTo(beforePrevTagOffsetLeft)
-    }
+  const currentElement = tagListDom[currentIndex];
+  const firstTag = tagListDom[0];
+  const lastTag = tagListDom[tagListDom.length - 1];
+
+  if (currentElement === firstTag) {
+    smoothScrollTo(0);
+    return;
   }
-}
 
-function scrollToStart() {
-  smoothScrollTo(0)
-}
+  if (currentElement === lastTag) {
+    smoothScrollTo(scrollWrapper.scrollWidth - containerWidth);
+    return;
+  }
 
-function scrollToEnd() {
-  const $scrollWrapper = scrollWrapper.value
-  smoothScrollTo($scrollWrapper.scrollWidth - $scrollWrapper.clientWidth)
-}
+  const prevTag = tagListDom[currentIndex - 1];
+  const nextTag = tagListDom[currentIndex + 1];
+  if (!prevTag || !nextTag) {
+    return;
+  }
 
-function getScrollState() {
-  const $scrollWrapper = scrollWrapper.value
+  const afterNextTagOffsetLeft = nextTag.offsetLeft + nextTag.offsetWidth + tagAndTagSpacing;
+  const beforePrevTagOffsetLeft = prevTag.offsetLeft - tagAndTagSpacing;
+
+  if (afterNextTagOffsetLeft > scrollWrapper.scrollLeft + containerWidth) {
+    smoothScrollTo(afterNextTagOffsetLeft - containerWidth);
+  } else if (beforePrevTagOffsetLeft < scrollWrapper.scrollLeft) {
+    smoothScrollTo(beforePrevTagOffsetLeft);
+  }
+};
+
+const scrollToStart = () => {
+  smoothScrollTo(0);
+};
+
+const scrollToEnd = () => {
+  const scrollWrapper = getScrollWrapper();
+  if (!scrollWrapper) {
+    return;
+  }
+  smoothScrollTo(scrollWrapper.scrollWidth - scrollWrapper.clientWidth);
+};
+
+const getScrollState = () => {
+  const scrollWrapper = getScrollWrapper();
+  if (!scrollWrapper) {
+    return { canLeft: false, canRight: false };
+  }
+
   return {
-    canLeft: $scrollWrapper.scrollLeft > 0,
-    canRight:
-      $scrollWrapper.scrollLeft < $scrollWrapper.scrollWidth - $scrollWrapper.clientWidth - 1,
-  }
-}
+    canLeft: scrollWrapper.scrollLeft > 0,
+    canRight: scrollWrapper.scrollLeft < scrollWrapper.scrollWidth - scrollWrapper.clientWidth - 1
+  };
+};
 
 defineExpose({
   moveToTarget,
   scrollToStart,
   scrollToEnd,
-  getScrollState,
-})
+  getScrollState
+});
 </script>
 
 <style lang="scss" scoped>
@@ -146,9 +134,11 @@ defineExpose({
   position: relative;
   overflow: hidden;
   width: 100%;
+
   :deep(.el-scrollbar__bar) {
-    bottom: 0px;
+    bottom: 0;
   }
+
   :deep(.el-scrollbar__wrap) {
     height: 34px;
     display: flex;

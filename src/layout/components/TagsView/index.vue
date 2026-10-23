@@ -1,528 +1,538 @@
 <template>
-  <div
-    id="tags-view-container"
-    class="tags-view-container"
-    :class="{ 'tags-view-container--chrome': tagsViewStyle === 'chrome' }"
-  >
-    <!-- 左切换箭头 -->
-    <span
-      class="tags-nav-btn tags-nav-btn--left"
-      :class="{ disabled: !canScrollLeft }"
-      @click="scrollLeft"
-    >
-      <el-icon><arrow-left /></el-icon>
+  <div id="tags-view-container" class="tags-view-container">
+    <span v-if="canScrollLeft" class="tags-nav-btn tags-nav-btn--left" @click="scrollLeft">
+      <el-icon><ArrowLeft /></el-icon>
     </span>
 
-    <!-- 标签滚动区 -->
-    <scroll-pane
-      ref="scrollPaneRef"
-      class="tags-view-wrapper"
-      @scroll="handleScroll"
-      @update-arrows="updateArrowState"
-    >
+    <scroll-pane ref="scrollPaneRef" class="tags-view-wrapper" @scroll="handleScroll" @update-arrows="updateArrowState">
       <router-link
         v-for="tag in visitedViews"
-        :key="tag.path"
-        :data-path="tag.path"
+        :key="tag.fullPath || tag.path"
+        :data-tag-key="tag.fullPath || tag.path"
         :class="{ active: isActive(tag), 'has-icon': tagsIcon }"
-        :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
+        :to="tag.fullPath || tag.path || '/'"
         class="tags-view-item"
-        :style="tagActiveStyle(tag)"
-        @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
+        :style="activeStyle(tag)"
+        @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : undefined"
         @contextmenu.prevent="openMenu(tag, $event)"
       >
-        <svg-icon
-          v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'"
-          :icon-class="tag.meta.icon"
-          style="margin-right: 3px"
-        />
-        {{ tag.title }}
-        <span
-          v-if="!isAffix(tag)"
-          @click.prevent.stop="closeSelectedTag(tag)"
-          class="tags-close-btn"
-        >
-          <close class="el-icon-close" />
+        <svg-icon v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'" :icon-class="tag.meta.icon" />
+        <span class="tags-view-item-title">{{ tag.title || tag.meta?.title }}</span>
+        <span v-if="!isAffix(tag)" @click.prevent.stop="closeSelectedTag(tag)">
+          <Close class="el-icon-close" style="width: 1em; height: 1em; vertical-align: middle" />
         </span>
       </router-link>
     </scroll-pane>
 
-    <!-- 右切换箭头 -->
-    <span
-      class="tags-nav-btn tags-nav-btn--right"
-      :class="{ disabled: !canScrollRight }"
-      @click="scrollRight"
-    >
-      <el-icon><arrow-right /></el-icon>
+    <span v-if="canScrollRight" class="tags-nav-btn tags-nav-btn--right" @click="scrollRight">
+      <el-icon><ArrowRight /></el-icon>
     </span>
 
-    <!-- 下拉操作菜单 -->
-    <el-dropdown
-      class="tags-action-dropdown"
-      trigger="click"
-      placement="bottom-end"
-      @command="handleDropdownCommand"
-    >
+    <el-dropdown class="tags-action-dropdown" trigger="click" placement="bottom-end" @command="handleDropdownCommand">
       <span class="tags-action-btn">
-        <el-icon><arrow-down /></el-icon>
+        <el-icon><ArrowDown /></el-icon>
       </span>
       <template #dropdown>
         <el-dropdown-menu class="tags-dropdown-menu">
-          <el-dropdown-item v-if="!isAffix(selectedDropdownTag)" command="close">
-            <close style="width: 1em; height: 1em" />
-            关闭当前
-          </el-dropdown-item>
-          <el-dropdown-item command="closeOthers">
-            <circle-close style="width: 1em; height: 1em" />
-            关闭其他
-          </el-dropdown-item>
-          <el-dropdown-item command="closeLeft" :disabled="isFirstView()">
-            <back style="width: 1em; height: 1em" />
-            关闭左侧
-          </el-dropdown-item>
-          <el-dropdown-item command="closeRight" :disabled="isLastView()">
-            <right style="width: 1em; height: 1em" />
-            关闭右侧
-          </el-dropdown-item>
-          <el-dropdown-item command="closeAll">
-            <circle-close style="width: 1em; height: 1em" />
-            全部关闭
-          </el-dropdown-item>
+          <el-dropdown-item v-if="!isAffix(selectedDropdownTag)" command="close">关闭当前</el-dropdown-item>
+          <el-dropdown-item command="closeOthers">关闭其他</el-dropdown-item>
+          <el-dropdown-item command="closeLeft" :disabled="isFirstView()">关闭左侧</el-dropdown-item>
+          <el-dropdown-item command="closeRight" :disabled="isLastView()">关闭右侧</el-dropdown-item>
+          <el-dropdown-item command="closeAll">全部关闭</el-dropdown-item>
           <el-dropdown-item command="fullscreen" divided>
             <template v-if="!isFullscreen">
-              <full-screen style="width: 1em; height: 1em" />
-              全屏显示
+              <FullScreen />
+              <span>全屏显示</span>
             </template>
             <template v-else>
-              <close style="width: 1em; height: 1em" />
-              退出全屏
+              <CloseBold />
+              <span>退出全屏</span>
             </template>
           </el-dropdown-item>
         </el-dropdown-menu>
       </template>
     </el-dropdown>
 
-    <!-- 刷新按钮 -->
-    <span
-      class="tags-action-btn tags-refresh-btn"
-      title="刷新页面"
-      @click="refreshSelectedTag(selectedDropdownTag)"
-    >
-      <el-icon><refresh-right /></el-icon>
-      刷新
+    <span class="tags-action-btn tags-refresh-btn" title="刷新页面" @click="refreshSelectedTag(selectedDropdownTag)">
+      <el-icon><RefreshRight /></el-icon>
+      <span>刷新</span>
     </span>
 
-    <!-- 右键上下文菜单 -->
     <ul v-show="visible" :style="{ left: left + 'px', top: top + 'px' }" class="contextmenu">
       <li @click="refreshSelectedTag(selectedTag)">
-        <refresh-right style="width: 1em; height: 1em" />
+        <RefreshRight style="width: 1em; height: 1em" />
         刷新页面
       </li>
       <li v-if="!isAffix(selectedTag)" @click="closeSelectedTag(selectedTag)">
-        <close style="width: 1em; height: 1em" />
+        <Close style="width: 1em; height: 1em" />
         关闭当前
       </li>
       <li @click="closeOthersTags">
-        <circle-close style="width: 1em; height: 1em" />
+        <CircleClose style="width: 1em; height: 1em" />
         关闭其他
       </li>
       <li v-if="!isFirstView()" @click="closeLeftTags">
-        <back style="width: 1em; height: 1em" />
+        <Back style="width: 1em; height: 1em" />
         关闭左侧
       </li>
       <li v-if="!isLastView()" @click="closeRightTags">
-        <right style="width: 1em; height: 1em" />
+        <Right style="width: 1em; height: 1em" />
         关闭右侧
       </li>
       <li @click="closeAllTags(selectedTag)">
-        <circle-close style="width: 1em; height: 1em" />
+        <CircleClose style="width: 1em; height: 1em" />
         全部关闭
       </li>
     </ul>
   </div>
 </template>
 
-<script setup>
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import ScrollPane from './ScrollPane'
-import { getNormalPath } from '@/utils/lucky'
-import useTagsViewStore from '@/store/modules/tagsView'
-import useSettingsStore from '@/store/modules/settings'
-import usePermissionStore from '@/store/modules/permission'
+<script setup lang="ts">
+import type { RouteLocationNormalized, RouteRecordRaw } from 'vue-router';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  Back,
+  CircleClose,
+  Close,
+  CloseBold,
+  FullScreen,
+  RefreshRight,
+  Right
+} from '@element-plus/icons-vue';
+import tab from '@/plugins/tab';
+import { usePermissionStore } from '@/store/modules/permission';
+import { useSettingsStore } from '@/store/modules/settings';
+import { useTagsViewStore } from '@/store/modules/tagsView';
+import { getNormalPath } from '@/utils/ruoyi';
+import ScrollPane from './ScrollPane.vue';
 
-const visible = ref(false)
-const top = ref(0)
-const left = ref(0)
-const selectedTag = ref({})
-const affixTags = ref([])
-const scrollPaneRef = ref(null)
-const canScrollLeft = ref(false)
-const canScrollRight = ref(false)
-const isFullscreen = ref(false)
-const hiddenElements = ref([])
+const visible = ref(false);
+const top = ref(0);
+const left = ref(0);
+const selectedTag = ref<RouteLocationNormalized>();
+const affixTags = ref<RouteLocationNormalized[]>([]);
+const canScrollLeft = ref(false);
+const canScrollRight = ref(false);
+const isFullscreen = ref(false);
+const scrollPaneRef = ref<InstanceType<typeof ScrollPane>>();
+const fullscreenModeClass = 'tags-fullscreen-mode';
 
-const { proxy } = getCurrentInstance()
-const route = useRoute()
-const router = useRouter()
+const route = useRoute();
+const router = useRouter();
+const settingsStore = useSettingsStore();
+const permissionStore = usePermissionStore();
+const tagsViewStore = useTagsViewStore();
 
-const visitedViews = computed(() => useTagsViewStore().visitedViews)
-const routes = computed(() => usePermissionStore().routes)
-const theme = computed(() => useSettingsStore().theme)
-const tagsIcon = computed(() => useSettingsStore().tagsIcon)
-const tagsViewPersist = computed(() => useSettingsStore().tagsViewPersist)
-const tagsViewStyle = computed(() => useSettingsStore().tagsViewStyle)
-
-// 下拉菜单针对当前激活的 tag
-const selectedDropdownTag = computed(() => visitedViews.value.find(v => isActive(v)) || {})
+const visitedViews = computed(() => tagsViewStore.getVisitedViews());
+const routes = computed(() => permissionStore.getRoutes());
+const tagsIcon = computed(() => settingsStore.tagsIcon);
+const selectedDropdownTag = computed<RouteLocationNormalized | undefined>(() => {
+  return visitedViews.value.find(tag => isActive(tag)) || selectedTag.value;
+});
 
 watch(route, () => {
-  addTags()
-  moveToCurrentTag()
-})
+  addTags();
+  moveToCurrentTag();
+});
 
 watch(visible, value => {
   if (value) {
-    document.body.addEventListener('click', closeMenu)
+    document.body.addEventListener('click', closeMenu);
   } else {
-    document.body.removeEventListener('click', closeMenu)
+    document.body.removeEventListener('click', closeMenu);
   }
-})
+});
 
-watch(visitedViews, () => {
-  nextTick(() => updateArrowState())
-})
+watch(
+  visitedViews,
+  () => {
+    nextTick(() => {
+      updateArrowState();
+    });
+  },
+  { deep: true }
+);
 
-onMounted(() => {
-  initTags()
-  addTags()
-  window.addEventListener('resize', updateArrowState)
-  window.addEventListener('keydown', handleKeyDown)
-})
+const isActive = (currentRoute: RouteLocationNormalized): boolean => {
+  return currentRoute.path === route.path;
+};
 
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateArrowState)
-  window.removeEventListener('keydown', handleKeyDown)
-})
-
-function handleKeyDown(event) {
-  // 当按下Esc键且处于全屏状态时，退出全屏
-  if (event.key === 'Escape' && isFullscreen.value) {
-    toggleFullscreen()
-  }
-}
-
-function isActive(r) {
-  return r.path === route.path
-}
-
-function tagActiveStyle(tag) {
-  if (!isActive(tag) || tagsViewStyle.value !== 'card') return {}
+const activeStyle = (tag: RouteLocationNormalized) => {
+  if (!isActive(tag)) return {};
   return {
-    'background-color': theme.value,
-    'border-color': theme.value,
+    backgroundColor: 'var(--tags-view-active-bg)',
+    borderColor: 'var(--tags-view-active-border-color)'
+  };
+};
+
+const isAffix = (tag?: RouteLocationNormalized) => {
+  return !!tag?.meta?.affix;
+};
+
+const getOperateTag = () => {
+  return selectedTag.value?.fullPath ? selectedTag.value : selectedDropdownTag.value;
+};
+
+const isFirstView = () => {
+  const tag = getOperateTag();
+  if (!tag) {
+    return false;
   }
-}
-
-function isAffix(tag) {
-  return tag && tag.meta && tag.meta.affix
-}
-
-function isFirstView() {
   try {
-    const tag =
-      selectedTag.value && selectedTag.value.fullPath
-        ? selectedTag.value
-        : selectedDropdownTag.value
-    return tag.fullPath === '/index' || tag.fullPath === visitedViews.value[1].fullPath
-  } catch (err) {
-    return false
+    return tag.fullPath === '/index' || tag.fullPath === visitedViews.value[1]?.fullPath;
+  } catch {
+    return false;
   }
-}
+};
 
-function isLastView() {
+const isLastView = () => {
+  const tag = getOperateTag();
+  if (!tag) {
+    return false;
+  }
   try {
-    const tag =
-      selectedTag.value && selectedTag.value.fullPath
-        ? selectedTag.value
-        : selectedDropdownTag.value
-    return tag.fullPath === visitedViews.value[visitedViews.value.length - 1].fullPath
-  } catch (err) {
-    return false
+    return tag.fullPath === visitedViews.value[visitedViews.value.length - 1]?.fullPath;
+  } catch {
+    return false;
   }
-}
+};
 
-function filterAffixTags(routes, basePath = '') {
-  let tags = []
-  routes.forEach(route => {
-    if (route.meta && route.meta.affix) {
-      const tagPath = getNormalPath(basePath + '/' + route.path)
+const filterAffixTags = (routeList: RouteRecordRaw[], basePath = '') => {
+  let tags: RouteLocationNormalized[] = [];
+  routeList.forEach(item => {
+    if (item.meta?.affix) {
+      const tagPath = getNormalPath(basePath + '/' + item.path);
       tags.push({
+        hash: '',
+        matched: [],
+        params: {},
+        query: {},
+        redirectedFrom: undefined,
         fullPath: tagPath,
         path: tagPath,
-        name: route.name,
-        meta: { ...route.meta },
-      })
+        name: item.name as string,
+        meta: { ...item.meta },
+        title: item.meta?.title || 'no-name'
+      } as RouteLocationNormalized);
     }
-    if (route.children) {
-      const tempTags = filterAffixTags(route.children, route.path)
+    if (item.children) {
+      const tempTags = filterAffixTags(item.children, item.path);
       if (tempTags.length >= 1) {
-        tags = [...tags, ...tempTags]
+        tags = [...tags, ...tempTags];
       }
     }
-  })
-  return tags
-}
+  });
+  return tags;
+};
 
-function initTags() {
-  if (tagsViewPersist.value) {
-    useTagsViewStore().loadPersistedViews()
+const initTags = () => {
+  if (settingsStore.tagsViewPersist) {
+    tagsViewStore.loadPersistedViews();
   }
-  const res = filterAffixTags(routes.value)
-  affixTags.value = res
-  for (const tag of res) {
+  const tags = filterAffixTags(routes.value);
+  affixTags.value = tags;
+  for (const tag of tags) {
     if (tag.name) {
-      useTagsViewStore().addAffixView(tag)
+      tagsViewStore.addAffixView(tag);
     }
   }
-}
+};
 
-function addTags() {
-  const { name } = route
-  if (name) {
-    useTagsViewStore().addView(route)
+const addTags = () => {
+  if (typeof route.query.title === 'string') {
+    route.meta.title = route.query.title;
   }
-}
+  if (route.name) {
+    tagsViewStore.addView(route as RouteLocationNormalized);
+  }
+};
 
-function moveToCurrentTag() {
+const moveToCurrentTag = () => {
   nextTick(() => {
-    for (const r of visitedViews.value) {
-      if (r.path === route.path) {
-        scrollPaneRef.value.moveToTarget(r)
-        if (r.fullPath !== route.fullPath) {
-          useTagsViewStore().updateVisitedView(route)
+    for (const item of visitedViews.value) {
+      if (item.path === route.path) {
+        scrollPaneRef.value?.moveToTarget(item);
+        if (item.fullPath !== route.fullPath) {
+          tagsViewStore.updateVisitedView(route as RouteLocationNormalized);
         }
+        break;
       }
     }
-  })
-}
+  });
+};
 
-function scrollLeft() {
-  if (!canScrollLeft.value) return
-  scrollPaneRef.value.scrollToStart()
-}
-
-function scrollRight() {
-  if (!canScrollRight.value) return
-  scrollPaneRef.value.scrollToEnd()
-}
-
-function updateArrowState() {
-  nextTick(() => {
-    if (scrollPaneRef.value) {
-      const state = scrollPaneRef.value.getScrollState()
-      canScrollLeft.value = state.canLeft
-      canScrollRight.value = state.canRight
-    }
-  })
-}
-
-function toggleFullscreen() {
-  const mainContainer = document.querySelector('.main-container')
-  const navbar = document.querySelector('.navbar')
-  const sidebar = document.querySelector('.sidebar-container')
-  if (!mainContainer) return
-
-  if (!isFullscreen.value) {
-    mainContainer.classList.add('fullscreen-mode')
-    document.body.style.overflow = 'hidden'
-    const elementsToHide = [
-      { el: navbar, originalDisplay: navbar?.style.display || '' },
-      { el: sidebar, originalDisplay: sidebar?.style.display || '' },
-    ]
-    elementsToHide.forEach(item => {
-      if (item.el && item.el.style.display !== 'none') {
-        item.originalDisplay = item.el.style.display
-        item.el.style.display = 'none'
-        hiddenElements.value.push(item)
-      }
-    })
-    isFullscreen.value = true
-  } else {
-    mainContainer.classList.remove('fullscreen-mode')
-    document.body.style.overflow = ''
-    hiddenElements.value.forEach(item => {
-      if (item.el) {
-        item.el.style.display = item.originalDisplay
-      }
-    })
-    hiddenElements.value = []
-    document.querySelector('.tags-action-btn').blur()
-    isFullscreen.value = false
+const refreshSelectedTag = (view?: RouteLocationNormalized) => {
+  if (!view) {
+    return;
   }
-}
-
-function handleDropdownCommand(command) {
-  const tag = selectedDropdownTag.value
-  selectedTag.value = tag
-  switch (command) {
-    case 'refresh':
-      refreshSelectedTag(tag)
-      break
-    case 'fullscreen':
-      toggleFullscreen()
-      break
-    case 'close':
-      closeSelectedTag(tag)
-      break
-    case 'closeOthers':
-      closeOthersTags()
-      break
-    case 'closeLeft':
-      closeLeftTags()
-      break
-    case 'closeRight':
-      closeRightTags()
-      break
-    case 'closeAll':
-      closeAllTags(tag)
-      break
-  }
-}
-
-function refreshSelectedTag(view) {
-  proxy.$tab.refreshPage(view)
+  tab.refreshPage(view);
   if (route.meta.link) {
-    useTagsViewStore().delIframeView(route)
+    tagsViewStore.delIframeView(route as RouteLocationNormalized);
   }
-}
+};
 
-function closeSelectedTag(view) {
-  proxy.$tab.closePage(view).then(({ visitedViews }) => {
+const closeSelectedTag = (view?: RouteLocationNormalized) => {
+  if (!view) {
+    return;
+  }
+  tab.closePage(view).then(({ visitedViews }: { visitedViews: RouteLocationNormalized[] }) => {
     if (isActive(view)) {
-      toLastView(visitedViews, view)
+      toLastView(visitedViews, view);
     }
-  })
-}
+  });
+};
 
-function closeRightTags() {
-  proxy.$tab.closeRightPage(selectedTag.value).then(visitedViews => {
-    if (!visitedViews.find(i => i.fullPath === route.fullPath)) {
-      toLastView(visitedViews)
-    }
-  })
-}
-
-function closeLeftTags() {
-  proxy.$tab.closeLeftPage(selectedTag.value).then(visitedViews => {
-    if (!visitedViews.find(i => i.fullPath === route.fullPath)) {
-      toLastView(visitedViews)
-    }
-  })
-}
-
-function closeOthersTags() {
-  router.push(selectedTag.value).catch(() => {})
-  proxy.$tab.closeOtherPage(selectedTag.value).then(() => {
-    moveToCurrentTag()
-  })
-}
-
-function closeAllTags(view) {
-  proxy.$tab.closeAllPage().then(({ visitedViews }) => {
-    if (affixTags.value.some(tag => tag.path === route.path)) {
-      return
-    }
-    toLastView(visitedViews, view)
-  })
-}
-
-function toLastView(visitedViews, view) {
-  const latestView = visitedViews.slice(-1)[0]
-  if (latestView) {
-    router.push(latestView.fullPath)
-  } else {
-    if (view && view.name === 'Dashboard') {
-      router.replace({ path: '/redirect' + view.fullPath })
-    } else {
-      router.push('/')
-    }
+const closeRightTags = () => {
+  const tag = getOperateTag();
+  if (!tag) {
+    return;
   }
-}
+  tab.closeRightPage(tag).then((views: RouteLocationNormalized[]) => {
+    if (!views.find(item => item.fullPath === route.fullPath)) {
+      toLastView(views);
+    }
+  });
+};
 
-function openMenu(tag, e) {
-  left.value = e.clientX
-  top.value = e.clientY
-  visible.value = true
-  selectedTag.value = tag
-}
+const closeLeftTags = () => {
+  const tag = getOperateTag();
+  if (!tag) {
+    return;
+  }
+  tab.closeLeftPage(tag).then((views: RouteLocationNormalized[]) => {
+    if (!views.find(item => item.fullPath === route.fullPath)) {
+      toLastView(views);
+    }
+  });
+};
 
-function closeMenu() {
-  visible.value = false
-}
+const closeOthersTags = () => {
+  const tag = getOperateTag();
+  if (!tag) {
+    return;
+  }
+  router.push(tag.fullPath || tag.path || '/').catch(() => {});
+  tab.closeOtherPage(tag).then(() => {
+    moveToCurrentTag();
+  });
+};
 
-function handleScroll() {
-  closeMenu()
-  updateArrowState()
-}
+const closeAllTags = (view?: RouteLocationNormalized) => {
+  tab.closeAllPage().then(({ visitedViews: views }: { visitedViews: RouteLocationNormalized[] }) => {
+    if (affixTags.value.some(tag => tag.path === route.path)) {
+      return;
+    }
+    toLastView(views, view);
+  });
+};
+
+const toLastView = (views: RouteLocationNormalized[], view?: RouteLocationNormalized) => {
+  const latestView = views.slice(-1)[0];
+  if (latestView?.fullPath) {
+    router.push(latestView.fullPath);
+  } else if (view?.name === 'Dashboard' && view.fullPath) {
+    router.replace({ path: '/redirect' + view.fullPath });
+  } else {
+    router.push('/');
+  }
+};
+
+const scrollLeft = () => {
+  if (!canScrollLeft.value) {
+    return;
+  }
+  scrollPaneRef.value?.scrollToStart();
+};
+
+const scrollRight = () => {
+  if (!canScrollRight.value) {
+    return;
+  }
+  scrollPaneRef.value?.scrollToEnd();
+};
+
+const updateArrowState = () => {
+  nextTick(() => {
+    const state = scrollPaneRef.value?.getScrollState();
+    canScrollLeft.value = !!state?.canLeft;
+    canScrollRight.value = !!state?.canRight;
+  });
+};
+
+const syncFullscreenLayout = () => {
+  if (!isFullscreen.value) {
+    return;
+  }
+  const mainContainer = document.querySelector('.main-container') as HTMLElement | null;
+  const layoutHeader = mainContainer?.querySelector('.layout-header') as HTMLElement | null;
+  if (!mainContainer || !layoutHeader) {
+    return;
+  }
+  const headerHeight = Math.ceil(layoutHeader.getBoundingClientRect().height);
+  mainContainer.style.setProperty('--tags-fullscreen-header-height', `${headerHeight}px`);
+};
+
+const enterFullscreenMode = async () => {
+  const mainContainer = document.querySelector('.main-container') as HTMLElement | null;
+  if (!mainContainer) {
+    return;
+  }
+  document.body.classList.add(fullscreenModeClass);
+  mainContainer.classList.add(fullscreenModeClass);
+  isFullscreen.value = true;
+  await nextTick();
+  syncFullscreenLayout();
+};
+
+const exitFullscreenMode = () => {
+  const mainContainer = document.querySelector('.main-container') as HTMLElement | null;
+  document.body.classList.remove(fullscreenModeClass);
+  mainContainer?.classList.remove(fullscreenModeClass);
+  mainContainer?.style.removeProperty('--tags-fullscreen-header-height');
+  document.querySelector<HTMLElement>('.tags-action-dropdown .tags-action-btn')?.blur();
+  isFullscreen.value = false;
+};
+
+const toggleFullscreen = async () => {
+  if (isFullscreen.value) {
+    exitFullscreenMode();
+    return;
+  }
+  await enterFullscreenMode();
+};
+
+const handleKeyDown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && isFullscreen.value) {
+    exitFullscreenMode();
+  }
+};
+
+const handleResize = () => {
+  updateArrowState();
+  syncFullscreenLayout();
+};
+
+const handleDropdownCommand = (command: string) => {
+  const tag = selectedDropdownTag.value;
+  if (!tag) {
+    return;
+  }
+  selectedTag.value = tag;
+  switch (command) {
+    case 'fullscreen':
+      toggleFullscreen();
+      break;
+    case 'close':
+      closeSelectedTag(tag);
+      break;
+    case 'closeOthers':
+      closeOthersTags();
+      break;
+    case 'closeLeft':
+      closeLeftTags();
+      break;
+    case 'closeRight':
+      closeRightTags();
+      break;
+    case 'closeAll':
+      closeAllTags(tag);
+      break;
+    default:
+      break;
+  }
+};
+
+const openMenu = (tag: RouteLocationNormalized, e: MouseEvent) => {
+  left.value = e.clientX;
+  top.value = e.clientY;
+  visible.value = true;
+  selectedTag.value = tag;
+};
+
+const closeMenu = () => {
+  visible.value = false;
+};
+
+const handleScroll = () => {
+  closeMenu();
+  updateArrowState();
+};
+
+onMounted(() => {
+  initTags();
+  addTags();
+  updateArrowState();
+  window.addEventListener('resize', handleResize);
+  window.addEventListener('keydown', handleKeyDown);
+});
+
+onBeforeUnmount(() => {
+  exitFullscreenMode();
+  window.removeEventListener('resize', handleResize);
+  window.removeEventListener('keydown', handleKeyDown);
+  document.body.removeEventListener('click', closeMenu);
+});
 </script>
 
 <style lang="scss" scoped>
-$tags-bar-height: 34px;
-
 .tags-view-container {
-  height: $tags-bar-height;
-  width: 100%;
-  background: var(--tags-bg, #fff);
-  border-bottom: 1px solid var(--tags-item-border, #d8dce5);
   display: flex;
-  align-items: center;
-  overflow: hidden;
+  align-items: flex-start;
+  height: 38px;
+  width: 100%;
+  background-color: var(--app-surface-bg);
+  border: 1px solid var(--app-surface-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-sm);
 
-  $btn-width: 28px;
-  $btn-color: #71717a;
-  $btn-hover-bg: #f0f2f5;
-  $btn-hover-color: #303133;
-  $btn-disabled-color: #c0c4cc;
-  $divider: 1px solid var(--tags-item-border, #d8dce5);
+  $btn-width: 26px;
+  $btn-hover-bg: var(--el-fill-color-light);
+  $btn-hover-color: var(--el-text-color-primary);
 
   .tags-nav-btn {
     flex-shrink: 0;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     width: $btn-width;
-    height: $tags-bar-height;
+    height: 26px;
+    margin-top: 4px;
     cursor: pointer;
-    color: $btn-color;
-    font-size: 13px;
+    color: var(--app-text-muted);
     user-select: none;
+    background-color: var(--app-surface-bg);
+    border: 1px solid var(--app-surface-border);
+    border-radius: var(--app-radius-md);
     transition:
-      background 0.15s,
-      color 0.15s;
+      box-shadow 0.2s ease,
+      transform 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
 
     &:hover:not(.disabled) {
       background: $btn-hover-bg;
       color: $btn-hover-color;
+      border-color: var(--el-color-primary-light-5);
+      box-shadow: var(--app-shadow-sm);
+      transform: translateY(-1px);
     }
+  }
 
-    &.disabled {
-      color: $btn-disabled-color;
-      cursor: not-allowed;
-    }
+  .tags-nav-btn--left {
+    margin-left: 8px;
+    margin-right: 4px;
+  }
 
-    &--left {
-      border-right: $divider;
-    }
-    &--right {
-      border-left: $divider;
-    }
+  .tags-nav-btn--right {
+    margin-left: 4px;
+    margin-right: 4px;
   }
 
   .tags-view-wrapper {
     flex: 1;
     min-width: 0;
-    height: 100%;
 
     .tags-view-item {
       display: inline-flex;
@@ -530,92 +540,120 @@ $tags-bar-height: 34px;
       position: relative;
       cursor: pointer;
       height: 26px;
-      line-height: 26px;
-      border: 1px solid var(--tags-item-border, #d8dce5);
-      color: var(--tags-item-text, #495060);
-      background: var(--tags-item-bg, #fff);
+      line-height: 25px;
+      background-color: var(--app-surface-bg);
+      border: 1px solid var(--app-surface-border);
+      color: var(--el-text-color-regular);
       padding: 0 8px;
       font-size: 12px;
       margin-left: 5px;
-      border-radius: 3px;
-      text-decoration: none;
-      vertical-align: middle;
-      padding-top: 2px !important;
+      margin-top: 4px;
+      border-radius: var(--app-radius-md);
+      transition:
+        box-shadow 0.2s ease,
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+
+      &:hover {
+        color: var(--el-color-primary);
+        border-color: var(--el-color-primary-light-5);
+        box-shadow: var(--app-shadow-sm);
+        transform: translateY(-1px);
+      }
 
       &:first-of-type {
-        margin-left: 6px;
+        margin-left: 10px;
       }
+
       &:last-of-type {
-        margin-right: 15px;
+        margin-right: 10px;
+      }
+
+      &.active {
+        background-color: var(--tags-view-active-bg);
+        color: var(--el-color-white);
+        border-color: var(--tags-view-active-border-color);
+
+        &::before {
+          content: '';
+          background: var(--el-color-white);
+          display: inline-block;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          position: relative;
+          margin-right: 5px;
+        }
       }
     }
   }
 
-  &:not(.tags-view-container--chrome) .tags-view-wrapper .tags-view-item.active {
-    background-color: #42b983;
-    color: #fff;
-    border-color: #42b983;
-
-    &::before {
-      content: '';
-      background: #fff;
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      position: relative;
-      margin-right: 5px;
-    }
+  .tags-view-item.active.has-icon::before {
+    content: none !important;
   }
 
-  &:not(.tags-view-container--chrome) .tags-view-wrapper .tags-view-item.active.has-icon::before {
-    content: none !important;
+  .tags-view-item-title {
+    margin-left: 4px;
+    margin-right: 3px;
   }
 
   .tags-action-dropdown {
     flex-shrink: 0;
     display: flex;
     align-items: center;
+    margin-top: 4px;
+    margin-left: 4px;
   }
 
   .tags-action-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: $btn-width;
-    height: $tags-bar-height;
+    gap: 4px;
+    min-width: $btn-width;
+    height: 26px;
+    padding: 0 8px;
     cursor: pointer;
-    color: $btn-color;
-    font-size: 13px;
-    border-left: $divider;
+    color: var(--app-text-muted);
     user-select: none;
+    background-color: var(--app-surface-bg);
+    border: 1px solid var(--app-surface-border);
+    border-radius: var(--app-radius-md);
     transition:
-      background 0.15s,
-      color 0.15s;
+      box-shadow 0.2s ease,
+      transform 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
 
     &:hover {
       background: $btn-hover-bg;
       color: $btn-hover-color;
+      border-color: var(--el-color-primary-light-5);
+      box-shadow: var(--app-shadow-sm);
+      transform: translateY(-1px);
     }
   }
 
   .tags-refresh-btn {
-    width: 60px;
+    width: auto;
+    font-size: 12px;
+    margin-top: 4px;
+    margin-left: 8px;
+    margin-right: 8px;
   }
 
   .contextmenu {
     margin: 0;
-    background: var(--el-bg-color-overlay, #fff);
+    background: var(--app-surface-bg);
     z-index: 3000;
     position: fixed;
     list-style-type: none;
     padding: 5px 0;
-    border-radius: 4px;
+    border-radius: var(--app-radius-md);
     font-size: 12px;
     font-weight: 400;
-    color: var(--tags-item-text, #333);
-    box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--el-border-color-light, #e4e7ed);
+    box-shadow: var(--app-shadow-md);
 
     li {
       margin: 0;
@@ -623,127 +661,7 @@ $tags-bar-height: 34px;
       cursor: pointer;
 
       &:hover {
-        background: var(--tags-item-hover, #eee);
-      }
-    }
-  }
-
-  &.tags-view-container--chrome {
-    --chrome-strip-bg: #ffffff;
-    --chrome-strip-border: var(--el-border-color-lighter, #e4e7ed);
-    --chrome-tab-active-bg: var(--el-color-primary-light-9);
-    --chrome-tab-text: var(--el-text-color-regular, #606266);
-    --chrome-tab-text-active: var(--el-color-primary);
-    --chrome-wing-r: 10px;
-
-    overflow: visible;
-    background: var(--chrome-strip-bg);
-    border-bottom: 1px solid var(--chrome-strip-border);
-    align-items: flex-end;
-
-    .tags-nav-btn {
-      align-self: stretch;
-      height: auto;
-      min-height: $tags-bar-height;
-      border-color: var(--chrome-strip-border);
-    }
-
-    .tags-action-btn {
-      border-color: var(--chrome-strip-border);
-    }
-
-    .tags-view-wrapper {
-      .tags-view-item {
-        display: inline-flex !important;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-        z-index: 1;
-        height: 30px;
-        min-height: 30px;
-        margin: 0 0 -1px;
-        padding: 0 12px;
-        font-size: 13px;
-        font-weight: 400;
-        line-height: 1.2;
-        border: none !important;
-        border-radius: 0;
-        background: transparent !important;
-        color: var(--chrome-tab-text);
-        padding-top: 0 !important;
-        box-shadow: none !important;
-        transition:
-          background 0.12s ease,
-          color 0.12s ease,
-          border-radius 0.12s ease;
-
-        &::before,
-        &::after {
-          content: '' !important;
-          display: block !important;
-          position: absolute;
-          bottom: 0;
-          width: var(--chrome-wing-r);
-          height: var(--chrome-wing-r);
-          margin: 0 !important;
-          pointer-events: none;
-          background: transparent !important;
-          border-radius: 0 !important;
-          transition: box-shadow 0.12s ease;
-        }
-
-        &::before {
-          left: calc(-1 * var(--chrome-wing-r));
-          border-bottom-right-radius: var(--chrome-wing-r) !important;
-          box-shadow: none;
-        }
-
-        &::after {
-          right: calc(-1 * var(--chrome-wing-r));
-          border-bottom-left-radius: var(--chrome-wing-r) !important;
-          box-shadow: none;
-        }
-
-        &:first-of-type {
-          margin-left: 6px;
-        }
-
-        &:last-of-type {
-          margin-right: 10px;
-        }
-
-        &:not(.active) + .tags-view-item:not(.active) {
-          border-left: 1px solid var(--el-border-color-lighter, #e4e7ed);
-          padding-left: 11px;
-        }
-
-        &:hover:not(.active) {
-          background: var(--el-fill-color-light, #f5f7fa) !important;
-          border-radius: 6px 6px 0 0;
-          color: var(--el-text-color-primary, #303133);
-        }
-
-        &.active {
-          height: 31px;
-          min-height: 31px;
-          padding: 0 14px;
-          color: var(--chrome-tab-text-active) !important;
-          font-weight: 500;
-          background: var(--chrome-tab-active-bg) !important;
-          border: none !important;
-          border-radius: var(--chrome-wing-r) var(--chrome-wing-r) 0 0;
-          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-
-          &::before {
-            box-shadow: calc(var(--chrome-wing-r) * 0.5) calc(var(--chrome-wing-r) * 0.5) 0
-              calc(var(--chrome-wing-r) * 0.5) var(--chrome-tab-active-bg);
-          }
-
-          &::after {
-            box-shadow: calc(var(--chrome-wing-r) * -0.5) calc(var(--chrome-wing-r) * 0.5) 0
-              calc(var(--chrome-wing-r) * 0.5) var(--chrome-tab-active-bg);
-          }
-        }
+        background: var(--el-fill-color-light);
       }
     }
   }
@@ -753,75 +671,70 @@ $tags-bar-height: 34px;
 <style lang="scss">
 .tags-view-wrapper {
   .tags-view-item {
-    .tags-close-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .el-icon-close {
       width: 16px;
       height: 16px;
-      margin-left: 4px;
+      vertical-align: 2px;
       border-radius: 50%;
+      text-align: center;
       transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
-      cursor: pointer;
+      transform-origin: 100% 50%;
 
-      .el-icon-close {
-        width: 1em;
-        height: 1em;
-        vertical-align: 0;
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+      &:before {
+        transform: scale(0.6);
+        display: inline-block;
+        vertical-align: -3px;
       }
 
       &:hover {
-        background-color: var(--tags-close-hover, #b4bccc);
-
-        .el-icon-close {
-          color: #fff;
-        }
+        background-color: var(--app-surface-border);
+        color: var(--el-color-white);
+        width: 12px !important;
+        height: 12px !important;
       }
     }
   }
 }
 
-/* 页签全屏模式样式 */
-.main-container.fullscreen-mode {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+body.tags-fullscreen-mode {
   overflow: hidden;
-  margin-left: 0 !important;
-  transition: none !important;
 }
 
-.main-container.fullscreen-mode .fixed-header {
-  display: block !important;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  width: 100% !important;
-  z-index: 1000;
-  transition: none !important;
-}
-
-.main-container.fullscreen-mode .fixed-header .navbar {
+body.tags-fullscreen-mode .drawer-bg,
+body.tags-fullscreen-mode .sidebar-container,
+body.tags-fullscreen-mode .navbar {
   display: none !important;
 }
 
-.main-container.fullscreen-mode .app-main {
-  position: fixed;
-  top: 34px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  margin: 0 !important;
-  padding: 0 !important;
-  height: calc(100vh - 34px) !important;
-  min-height: calc(100vh - 34px) !important;
+.main-container.tags-fullscreen-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin-left: 0 !important;
+  z-index: 2000;
+  overflow: hidden;
+  background: var(--app-shell-bg);
+}
+
+.main-container.tags-fullscreen-mode .layout-header {
+  gap: 0;
+  padding: 12px 12px 0;
+}
+
+.main-container.tags-fullscreen-mode .layout-header.fixed-header {
+  position: relative;
+  top: 0;
+  right: auto;
+  width: auto !important;
+}
+
+.main-container.tags-fullscreen-mode .app-main,
+.main-container.tags-fullscreen-mode .app-main.with-fixed-header,
+.main-container.tags-fullscreen-mode .app-main.with-fixed-header.with-tags-view {
+  height: calc(100vh - var(--tags-fullscreen-header-height, 50px));
+  min-height: calc(100vh - var(--tags-fullscreen-header-height, 50px)) !important;
+  padding-top: 12px !important;
   overflow: auto;
 }
 </style>

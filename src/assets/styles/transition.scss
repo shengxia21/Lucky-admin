@@ -1,5 +1,6 @@
-// global transition css
+// 全局 Vue transition 类名（fade / fade-transform / breadcrumb），与业务模块无关
 
+// --- 淡入淡出 ---
 /* fade */
 .fade-enter-active,
 .fade-leave-active {
@@ -11,6 +12,7 @@
   opacity: 0;
 }
 
+// --- 带水平位移的淡入淡出（常用于主视图切换） ---
 /* fade-transform */
 .fade-transform--move,
 .fade-transform-leave-active,
@@ -28,6 +30,7 @@
   transform: translateX(30px);
 }
 
+// --- 面包屑列表项进出场 ---
 /* breadcrumb transition */
 .breadcrumb-enter-active,
 .breadcrumb-leave-active {
@@ -46,14 +49,4 @@
 
 .breadcrumb-leave-active {
   position: absolute;
-}
-
-/* 主题切换过渡：对角斜切扫光动画
-   关闭视图过渡默认的整屏淡入淡出，新主题快照默认叠放在旧主题之上，
-   由 Navbar 中的 JS 通过 clip-path 裁剪实现从左向右的斜切扫入。*/
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-  backface-visibility: hidden;
 }

@@ -1,42 +1,36 @@
 <template>
-  <svg :class="svgClass" aria-hidden="true">
+  <Icon v-if="isIconify" :icon="normalizedIcon" :class="svgClass" :style="iconStyle" aria-hidden="true" />
+  <svg v-else :class="svgClass" aria-hidden="true" :style="iconStyle">
     <use :xlink:href="iconName" :fill="color" />
   </svg>
 </template>
 
-<script>
-import { computed, defineComponent } from 'vue'
+<script setup lang="ts">
+import { Icon } from '@iconify/vue';
+import { propTypes } from '@/utils/propTypes';
 
-export default defineComponent({
-  props: {
-    iconClass: {
-      type: String,
-      required: true,
-    },
-    className: {
-      type: String,
-      default: '',
-    },
-    color: {
-      type: String,
-      default: '',
-    },
-  },
-  setup(props) {
-    return {
-      iconName: computed(() => `#icon-${props.iconClass}`),
-      svgClass: computed(() => {
-        if (props.className) {
-          return `svg-icon ${props.className}`
-        }
-        return 'svg-icon'
-      }),
-    }
-  },
-})
+const props = defineProps({
+  iconClass: propTypes.string.isRequired,
+  className: propTypes.string.def(''),
+  color: propTypes.string.def(''),
+  size: propTypes.string.def('')
+});
+const normalizedIcon = computed(() => props.iconClass?.replace(/^i-/, ''));
+const isIconify = computed(() => normalizedIcon.value?.includes(':'));
+const iconName = computed(() => `#icon-${normalizedIcon.value}`);
+const svgClass = computed(() => {
+  if (props.className) {
+    return `svg-icon ${props.className}`;
+  }
+  return 'svg-icon';
+});
+const iconStyle = computed(() => ({
+  color: props.color || undefined,
+  fontSize: props.size || undefined
+}));
 </script>
 
-<style scope lang="scss">
+<style lang="scss" scoped>
 .sub-el-icon,
 .nav-icon {
   display: inline-block;
@@ -51,5 +45,6 @@ export default defineComponent({
   position: relative;
   fill: currentColor;
   vertical-align: -2px;
+  flex-shrink: 0;
 }
 </style>

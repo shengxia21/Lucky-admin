@@ -14,72 +14,64 @@
   </el-image>
 </template>
 
-<script setup>
-import { computed } from 'vue'
-import { isExternal } from '@/utils/validate'
+<script setup lang="ts">
+import { propTypes } from '@/utils/propTypes';
 
 const props = defineProps({
-  src: {
-    type: String,
-    default: '',
-  },
+  src: propTypes.string.def(''),
   width: {
     type: [Number, String],
-    default: '',
+    default: ''
   },
   height: {
     type: [Number, String],
-    default: '',
-  },
-})
+    default: ''
+  }
+});
 
 const realSrc = computed(() => {
   if (!props.src) {
-    return
+    return;
   }
-  let real_src = props.src.split(',')[0]
-  if (isExternal(real_src)) {
-    return real_src
-  }
-  return import.meta.env.VITE_APP_BASE_API + real_src
-})
+  const real_src = props.src.split(',')[0];
+  return real_src;
+});
 
 const realSrcList = computed(() => {
   if (!props.src) {
-    return
+    return [];
   }
-  let real_src_list = props.src.split(',')
-  let srcList = []
-  real_src_list.forEach(item => {
-    if (isExternal(item)) {
-      return srcList.push(item)
+  const real_src_list = props.src.split(',');
+  const srcList: string[] = [];
+  real_src_list.forEach((item: string) => {
+    if (item.trim() === '') {
+      return;
     }
-    return srcList.push(import.meta.env.VITE_APP_BASE_API + item)
-  })
-  return srcList
-})
+    return srcList.push(item);
+  });
+  return srcList;
+});
 
-const realWidth = computed(() =>
-  typeof props.width == 'string' ? props.width : `${props.width}px`,
-)
+const realWidth = computed(() => (typeof props.width == 'string' ? props.width : `${props.width}px`));
 
-const realHeight = computed(() =>
-  typeof props.height == 'string' ? props.height : `${props.height}px`,
-)
+const realHeight = computed(() => (typeof props.height == 'string' ? props.height : `${props.height}px`));
 </script>
 
 <style lang="scss" scoped>
 .el-image {
   border-radius: 5px;
-  background-color: #ebeef5;
-  box-shadow: 0 0 5px 1px #ccc;
+  background-color: var(--app-elevated-soft-bg);
+  box-shadow: var(--app-shadow-sm);
+
   :deep(.el-image__inner) {
     transition: all 0.3s;
     cursor: pointer;
+
     &:hover {
       transform: scale(1.2);
     }
   }
+
   :deep(.image-slot) {
     display: flex;
     justify-content: center;

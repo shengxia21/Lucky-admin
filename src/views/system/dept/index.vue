@@ -1,142 +1,130 @@
 <template>
-  <div class="app-container">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item label="部门名称" prop="deptName">
-        <el-input
-          v-model="queryParams.deptName"
-          placeholder="请输入部门名称"
-          clearable
-          style="width: 200px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          placeholder="部门状态"
-          clearable
-          style="width: 200px"
-        >
-          <el-option
-            v-for="dict in sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button icon="Refresh" @click="resetQuery">重置</el-button>
-      </el-form-item>
-    </el-form>
+  <div class="p-2 app-container system-dept-page">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="部门名称" prop="deptName">
+            <el-input
+              v-model="queryParams.deptName"
+              placeholder="请输入部门名称"
+              clearable
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item label="类别编码" prop="deptCategory">
+            <el-input
+              v-model="queryParams.deptCategory"
+              placeholder="请输入类别编码"
+              clearable
+              style="width: 240px"
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="queryParams.status" placeholder="部门状态" clearable>
+              <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
 
-    <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermission="['system:dept:add']"
-        >
-          新增
-        </el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="warning"
-          plain
-          icon="Check"
-          @click="handleSaveSort"
-          v-hasPermission="['system:dept:edit']"
-        >
-          保存排序
-        </el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button type="info" plain icon="Sort" @click="toggleExpandAll">展开/折叠</el-button>
-      </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
-    </el-row>
+    <el-card shadow="hover" class="table-panel">
+      <template #header>
+        <div class="toolbar-shell">
+          <div class="table-heading">
+            <span class="panel-kicker">Department Dataset</span>
+            <h3>部门列表</h3>
+            <p>支持树形层级维护、负责人绑定和部门状态管理。</p>
+          </div>
+          <div class="toolbar-actions">
+            <el-button v-hasPermi="['system:dept:add']" type="primary" plain icon="Plus" @click="handleAdd()">
+              新增
+            </el-button>
+            <el-button type="info" plain icon="Sort" @click="handleToggleExpandAll">展开/折叠</el-button>
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
+          </div>
+        </div>
+      </template>
 
-    <el-table
-      v-if="refreshTable"
-      v-loading="loading"
-      :data="deptList"
-      row-key="deptId"
-      :default-expand-all="isExpandAll"
-      :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-    >
-      <el-table-column prop="deptName" label="部门名称" width="260"></el-table-column>
-      <el-table-column prop="orderNum" label="排序" width="200">
-        <template #default="scope">
-          <el-input-number
-            v-model="scope.row.orderNum"
-            controls-position="right"
-            :min="0"
-            style="width: 88px"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column prop="status" label="状态" width="100">
-        <template #default="scope">
-          <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="200">
-        <template #default="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
-        <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            icon="Edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermission="['system:dept:edit']"
-          >
-            修改
-          </el-button>
-          <el-button
-            link
-            type="primary"
-            icon="Plus"
-            @click="handleAdd(scope.row)"
-            v-hasPermission="['system:dept:add']"
-          >
-            新增
-          </el-button>
-          <el-button
-            v-if="scope.row.parentId != 0"
-            link
-            type="primary"
-            icon="Delete"
-            @click="handleDelete(scope.row)"
-            v-hasPermission="['system:dept:remove']"
-          >
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+      <el-table
+        ref="deptTableRef"
+        v-loading="loading"
+        class="data-table"
+        :data="deptList"
+        row-key="deptId"
+        border
+        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+        :default-expand-all="isExpandAll"
+      >
+        <el-table-column prop="deptName" label="部门名称" width="260"></el-table-column>
+        <el-table-column prop="deptCategory" align="center" label="类别编码" width="200"></el-table-column>
+        <el-table-column prop="orderNum" align="center" label="排序" width="200"></el-table-column>
+        <el-table-column prop="status" align="center" label="状态" width="100">
+          <template #default="scope">
+            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" align="center" prop="createTime" width="200">
+          <template #default="scope">
+            <span>{{ parseTime(scope.row.createTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column fixed="right" align="center" label="操作">
+          <template #default="scope">
+            <el-tooltip content="修改" placement="top">
+              <el-button
+                v-hasPermi="['system:dept:edit']"
+                link
+                type="primary"
+                icon="Edit"
+                @click="handleUpdate(scope.row)"
+              />
+            </el-tooltip>
+            <el-tooltip content="新增" placement="top">
+              <el-button
+                v-hasPermi="['system:dept:add']"
+                link
+                type="primary"
+                icon="Plus"
+                @click="handleAdd(scope.row)"
+              />
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button
+                v-hasPermi="['system:dept:remove']"
+                link
+                type="primary"
+                icon="Delete"
+                @click="handleDelete(scope.row)"
+              />
+            </el-tooltip>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
 
-    <!-- 添加或修改部门对话框 -->
-    <el-dialog :title="title" v-model="open" width="600px" append-to-body>
-      <el-form ref="deptRef" :model="form" :rules="rules" label-width="80px">
+    <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="600px">
+      <el-form ref="deptFormRef" :model="form" :rules="rules" label-width="80px">
         <el-row>
-          <el-col :span="24" v-if="form.parentId !== 0">
+          <el-col v-if="form.parentId !== 0" :span="24">
             <el-form-item label="上级部门" prop="parentId">
               <el-tree-select
                 v-model="form.parentId"
                 :data="deptOptions"
-                :props="{
-                  value: 'deptId',
-                  label: 'deptName',
-                  children: 'children',
-                }"
+                :props="{ value: 'deptId', label: 'deptName', children: 'children' } as any"
                 value-key="deptId"
                 placeholder="选择上级部门"
                 check-strictly
@@ -149,13 +137,25 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="类别编码" prop="deptCategory">
+              <el-input v-model="form.deptCategory" placeholder="请输入类别编码" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
             <el-form-item label="显示排序" prop="orderNum">
               <el-input-number v-model="form.orderNum" controls-position="right" :min="0" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="负责人" prop="leader">
-              <el-input v-model="form.leader" placeholder="请输入负责人" maxlength="20" />
+              <el-select v-model="form.leader" placeholder="请选择负责人">
+                <el-option
+                  v-for="item in deptUserList"
+                  :key="item.userId"
+                  :label="item.userName"
+                  :value="item.userId"
+                />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -189,38 +189,61 @@
   </div>
 </template>
 
-<script setup name="Dept">
-import { getCurrentInstance, nextTick, reactive, ref, toRefs } from 'vue'
-import { useDict } from '@/utils/dict'
-import {
-  listDept,
-  getDept,
-  delDept,
-  addDept,
-  updateDept,
-  updateDeptSort,
-  listDeptExcludeChild,
-} from '@/api/system/dept'
-import { DataStatus } from '@/enums/system'
+<script setup name="Dept" lang="ts">
+import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
+import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
+import { listUserByDeptId } from '@/api/system/user';
+import { UserVO } from '@/api/system/user/types';
+import { useLoading } from '@/hooks/async/useLoading';
+import { useDialogState } from '@/hooks/dialog/useDialogState';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
+import { useTreeTableExpand } from '@/hooks/tree/useTreeTableExpand';
+import modal from '@/plugins/modal';
+import { useDict } from '@/utils/dict';
+import { handleTree, parseTime } from '@/utils/ruoyi';
 
-const { proxy } = getCurrentInstance()
-const { sys_normal_disable } = useDict('sys_normal_disable')
+interface DeptOptionsType {
+  deptId: number | string;
+  deptName: string;
+  children: DeptOptionsType[];
+}
 
-const deptList = ref([])
-const open = ref(false)
-const loading = ref(true)
-const showSearch = ref(true)
-const title = ref('')
-const deptOptions = ref([])
-const isExpandAll = ref(true)
-const refreshTable = ref(true)
-const originalOrders = ref({})
+const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
-const data = reactive({
-  form: {},
+const deptList = ref<DeptVO[]>([]);
+const { loading, withLoading } = useLoading(true);
+const { showSearch } = useSearchToggle();
+const deptOptions = ref<DeptOptionsType[]>([]);
+const deptUserList = ref<UserVO[]>([]);
+
+const deptTableRef = ref<ElTableInstance>();
+const queryFormRef = ref<ElFormInstance>();
+const deptFormRef = ref<ElFormInstance>();
+const { isExpandAll, handleToggleExpandAll } = useTreeTableExpand<DeptVO>({
+  tableRef: deptTableRef,
+  data: deptList
+});
+
+const initFormData: DeptForm = {
+  deptId: undefined,
+  parentId: undefined,
+  deptName: undefined,
+  deptCategory: undefined,
+  orderNum: 0,
+  leader: undefined,
+  phone: undefined,
+  email: undefined,
+  status: '0'
+};
+const initData: PageData<DeptForm, DeptQuery> = {
+  form: { ...initFormData },
   queryParams: {
+    pageNum: 1,
+    pageSize: 10,
     deptName: undefined,
-    status: undefined,
+    deptCategory: undefined,
+    status: undefined
   },
   rules: {
     parentId: [{ required: true, message: '上级部门不能为空', trigger: 'blur' }],
@@ -230,171 +253,129 @@ const data = reactive({
       {
         type: 'email',
         message: '请输入正确的邮箱地址',
-        trigger: ['blur', 'change'],
-      },
+        trigger: ['blur', 'change']
+      }
     ],
     phone: [
       {
-        pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/,
+        pattern: /^1[3456789][0-9]\d{8}$/,
         message: '请输入正确的手机号码',
-        trigger: 'blur',
-      },
-    ],
-  },
-})
+        trigger: 'blur'
+      }
+    ]
+  }
+};
+const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 
-const { queryParams, form, rules } = toRefs(data)
+const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
+const { dialog, openDialog, closeDialog, setTitle } = useDialogState();
 
-/** 查询部门列表 */
-function getList() {
-  loading.value = true
-  listDept(queryParams.value).then(response => {
-    deptList.value = proxy.handleTree(response.data, 'deptId')
-    recordOriginalOrders(deptList.value)
-    loading.value = false
-  })
+/** 查询菜单列表 */
+const getList = async () => {
+  await withLoading(async () => {
+    const res = await listDept(queryParams.value);
+    const data = handleTree<DeptVO>(res.data, 'deptId');
+    if (data) {
+      deptList.value = data;
+    }
+  });
+};
+
+/** 查询当前部门的所有用户 */
+async function getDeptAllUser(deptId: any) {
+  if (deptId !== null && deptId !== '' && deptId !== undefined) {
+    const res = await listUserByDeptId(deptId);
+    deptUserList.value = res.data;
+  }
 }
 
 /** 取消按钮 */
-function cancel() {
-  open.value = false
-  reset()
-}
-
+const cancel = () => {
+  reset();
+  closeDialog();
+};
 /** 表单重置 */
-function reset() {
-  form.value = {
-    deptId: undefined,
-    parentId: undefined,
-    deptName: undefined,
-    orderNum: 0,
-    leader: undefined,
-    phone: undefined,
-    email: undefined,
-    status: DataStatus.OK,
-  }
-  proxy.resetForm('deptRef')
-}
+const reset = () => {
+  form.value = { ...initFormData };
+  deptFormRef.value?.resetFields();
+};
 
 /** 搜索按钮操作 */
-function handleQuery() {
-  getList()
-}
-
-/** 重置按钮操作 */
-function resetQuery() {
-  proxy.resetForm('queryRef')
-  handleQuery()
-}
+const handleQuery = () => {
+  getList();
+};
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  afterReset: () => {
+    handleQuery();
+  }
+});
 
 /** 新增按钮操作 */
-function handleAdd(row) {
-  reset()
-  listDept().then(response => {
-    deptOptions.value = proxy.handleTree(response.data, 'deptId')
-  })
-  if (row != undefined) {
-    form.value.parentId = row.deptId
+const handleAdd = async (row?: Partial<DeptVO>) => {
+  reset();
+  const res = await listDept();
+  const data = handleTree<DeptOptionsType>(res.data, 'deptId');
+  if (data) {
+    deptOptions.value = data;
+    if (row && row.deptId) {
+      form.value.parentId = row?.deptId;
+    }
+    setTitle('添加部门');
+    openDialog();
   }
-  open.value = true
-  title.value = '添加部门'
-}
-
-/** 展开/折叠操作 */
-function toggleExpandAll() {
-  refreshTable.value = false
-  isExpandAll.value = !isExpandAll.value
-  nextTick(() => {
-    refreshTable.value = true
-  })
-}
+};
 
 /** 修改按钮操作 */
-function handleUpdate(row) {
-  reset()
-  listDeptExcludeChild(row.deptId).then(response => {
-    deptOptions.value = proxy.handleTree(response.data, 'deptId')
-  })
-  getDept(row.deptId).then(response => {
-    form.value = response.data
-    open.value = true
-    title.value = '修改部门'
-  })
-}
-
+const handleUpdate = async (row: Partial<DeptVO>) => {
+  reset();
+  //查询当前部门所有用户
+  getDeptAllUser(row.deptId);
+  const res = await getDept(row.deptId);
+  form.value = res.data;
+  const response = await listDeptExcludeChild(row.deptId);
+  const data = handleTree<DeptOptionsType>(response.data, 'deptId');
+  if (data) {
+    deptOptions.value = data;
+    if (data.length === 0) {
+      const noResultsOptions: DeptOptionsType = {
+        deptId: res.data.parentId,
+        deptName: res.data.parentName,
+        children: []
+      };
+      deptOptions.value.push(noResultsOptions);
+    }
+  }
+  setTitle('修改部门');
+  openDialog();
+};
 /** 提交按钮 */
-function submitForm() {
-  proxy.$refs['deptRef'].validate(valid => {
+const submitForm = () => {
+  deptFormRef.value?.validate(async (valid: boolean) => {
     if (valid) {
-      if (form.value.deptId != undefined) {
-        updateDept(form.value).then(response => {
-          proxy.$modal.msgSuccess('修改成功')
-          open.value = false
-          getList()
-        })
-      } else {
-        addDept(form.value).then(response => {
-          proxy.$modal.msgSuccess('新增成功')
-          open.value = false
-          getList()
-        })
-      }
+      form.value.deptId ? await updateDept(form.value) : await addDept(form.value);
+      modal.msgSuccess('操作成功');
+      closeDialog();
+      await getList();
     }
-  })
-}
-
-/** 递归记录原始排序 */
-function recordOriginalOrders(list) {
-  list.forEach(item => {
-    originalOrders.value[item.deptId] = item.orderNum
-    if (item.children && item.children.length) {
-      recordOriginalOrders(item.children)
-    }
-  })
-}
-
-/** 保存排序 */
-function handleSaveSort() {
-  const changedDeptIds = []
-  const changedOrderNums = []
-  const collectChanged = list => {
-    list.forEach(item => {
-      if (String(originalOrders.value[item.deptId]) !== String(item.orderNum)) {
-        changedDeptIds.push(item.deptId)
-        changedOrderNums.push(item.orderNum)
-      }
-      if (item.children && item.children.length) {
-        collectChanged(item.children)
-      }
-    })
-  }
-  collectChanged(deptList.value)
-  if (changedDeptIds.length === 0) {
-    proxy.$modal.msgWarning('未检测到排序修改')
-    return
-  }
-  updateDeptSort({
-    deptIds: changedDeptIds.join(','),
-    orderNums: changedOrderNums.join(','),
-  }).then(() => {
-    proxy.$modal.msgSuccess('排序保存成功')
-    recordOriginalOrders(deptList.value)
-  })
-}
-
+  });
+};
 /** 删除按钮操作 */
-function handleDelete(row) {
-  proxy.$modal
-    .confirm('是否确认删除名称为"' + row.deptName + '"的数据项?')
-    .then(function () {
-      return delDept(row.deptId)
-    })
-    .then(() => {
-      getList()
-      proxy.$modal.msgSuccess('删除成功')
-    })
-    .catch(() => {})
-}
+const handleDelete = async (row: Partial<DeptVO>) => {
+  await modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?');
+  await delDept(row.deptId);
+  await getList();
+  modal.msgSuccess('删除成功');
+};
 
-getList()
+onMounted(() => {
+  getList();
+});
 </script>
+
+<style lang="scss" scoped>
+@use '@/assets/styles/components/page-shell' as pageShell;
+
+@include pageShell.table-crud-page;
+</style>

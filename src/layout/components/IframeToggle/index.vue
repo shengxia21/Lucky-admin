@@ -1,28 +1,27 @@
 <template>
   <inner-link
     v-for="(item, index) in tagsViewStore.iframeViews"
-    :key="item.path"
-    :iframeId="'iframe' + index"
     v-show="route.path === item.path"
-    :src="iframeUrl(item.meta.link, item.query)"
+    :key="item.path"
+    :iframe-id="'iframe' + index"
+    :src="iframeUrl(item.meta ? item.meta.link : '', item.query)"
   ></inner-link>
 </template>
 
-<script setup>
-import { useRoute } from 'vue-router'
-import InnerLink from '../InnerLink/index'
-import useTagsViewStore from '@/store/modules/tagsView'
+<script setup lang="ts">
+import { useTagsViewStore } from '@/store/modules/tagsView';
+import InnerLink from '../InnerLink/index.vue';
 
-const route = useRoute()
-const tagsViewStore = useTagsViewStore()
+const route = useRoute();
+const tagsViewStore = useTagsViewStore();
 
-function iframeUrl(url, query) {
+function iframeUrl(url: string | undefined, query: any) {
   if (Object.keys(query).length > 0) {
-    let params = Object.keys(query)
+    const params = Object.keys(query)
       .map(key => key + '=' + query[key])
-      .join('&')
-    return url + '?' + params
+      .join('&');
+    return url + '?' + params;
   }
-  return url
+  return url;
 }
 </script>
