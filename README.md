@@ -1,5 +1,5 @@
 <h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">Lucky-admin</h1>
-<h4 align="center">基于 SpringBoot + Spring AI 的一站式AI应用开发框架</h4>
+<h4 align="center">基于 SpringBoot + LangChain4j 的一站式AI应用开发框架</h4>
 <p align="center">
 	<a href="https://gitee.com/fushengxuyu/lucky-admin/stargazers"><img src="https://gitee.com/fushengxuyu/lucky-admin/badge/star.svg?theme=dark"></a>
 	<a href="https://gitee.com/fushengxuyu/lucky-admin"><img src="https://img.shields.io/badge/lucky-v1.0.0-brightgreen.svg"></a>
@@ -89,4 +89,4 @@ pnpm run dev
 
 感谢以下优秀的开源项目为本项目提供支持：
 
-- [RuoYi-Vue3](https://gitcode.com/yangzongzhuan/RuoYi-Vue3) - 现代化的 Vue 后台管理模板
+- [plus-ui](https://gitee.com/JavaLionLi/plus-ui.git) - 现代化的 Vue 后台管理模板

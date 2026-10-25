@@ -1,13 +1,13 @@
 {
   "$schema": "https://json.schemastore.org/package",
-  "name": "ruoyi-vue-plus",
+  "name": "lucky-vue",
   "version": "6.0.0",
-  "description": "RuoYi-Vue-Plus后台管理系统",
+  "description": "Lucky-Vue后台管理系统",
   "license": "MIT",
-  "author": "LionLi",
+  "author": "lucky",
   "repository": {
     "type": "git",
-    "url": "https://gitee.com/JavaLionLi/plus-ui.git"
+    "url": "https://gitee.com/fushengxuyu/lucky-admin.git"
   },
   "packageManager": "pnpm@10.34.5",
   "type": "module",
