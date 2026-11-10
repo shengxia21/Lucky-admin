@@ -166,33 +166,41 @@ const send = async () => {
   controller = new AbortController();
   scrollToBottom();
 
-  await streamChat(
-    {
-      scene: scene.value,
-      modelId: modelId.value || undefined,
-      messages: buildMessages()
-    },
-    {
-      onMessage: content => {
-        messages.value[assistantIndex].content += content;
-        scrollToBottom();
+  try {
+    await streamChat(
+      {
+        scene: scene.value,
+        modelId: modelId.value || undefined,
+        messages: buildMessages()
       },
-      onDone: traceId => {
-        lastTrace.value = traceId || '';
-        lastElapsed.value = Date.now() - startAt;
-        streaming.value = false;
-        controller = null;
-        scrollToBottom();
+      {
+        onMessage: content => {
+          messages.value[assistantIndex].content += content;
+          scrollToBottom();
+        },
+        onDone: traceId => {
+          lastTrace.value = traceId || '';
+          lastElapsed.value = Date.now() - startAt;
+          streaming.value = false;
+          controller = null;
+          scrollToBottom();
+        },
+        onError: message => {
+          messages.value[assistantIndex].content += `${messages.value[assistantIndex].content ? '\n\n' : ''}[调用失败] ${message}`;
+          streaming.value = false;
+          controller = null;
+          scrollToBottom();
+        }
       },
-      onError: message => {
-        messages.value[assistantIndex].content += `${messages.value[assistantIndex].content ? '\n\n' : ''}[调用失败] ${message}`;
-        streaming.value = false;
-        controller = null;
-        scrollToBottom();
-      }
-    },
-    controller.signal
-  );
+      controller.signal
+    );
+  } finally {
+    // 流被异常中断时可能收不到 done/error 事件，避免界面一直停在「生成中」
+    if (streaming.value) {
+      streaming.value = false;
+      controller = null;
+    }
+  }
 };
 
 const stop = () => {
