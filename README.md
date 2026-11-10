@@ -1,5 +1,5 @@
 <h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">Lucky-admin</h1>
-<h4 align="center">基于 SpringBoot + LangChain4j 的一站式AI应用开发框架</h4>
+<h4 align="center">Lucky-Vue 配套管理端 · Vue 3 + TypeScript + Element Plus</h4>
 <p align="center">
 	<a href="https://gitee.com/fushengxuyu/lucky-admin/stargazers"><img src="https://gitee.com/fushengxuyu/lucky-admin/badge/star.svg?theme=dark"></a>
 	<a href="https://gitee.com/fushengxuyu/lucky-admin"><img src="https://img.shields.io/badge/lucky-v1.0.0-brightgreen.svg"></a>
@@ -60,7 +60,9 @@ pnpm run dev
 4. **推送分支** (`git push origin feature/新功能名称`)
 5. **发起 Pull Request**
 
-## 演示图
+## 历史版本截图
+
+以下截图来自 `v1.0.0-alpha`（master 分支）。当前 `LangChain4j` 分支正在重构，AI 相关页面尚未对齐，仅保留后台管理部分。
 
 <table>
     <tr>
@@ -70,14 +72,6 @@ pnpm run dev
     <tr>
         <td><img src=".image/AI角色对话1.png"/></td>
         <td><img src=".image/AI角色对话2.png"/></td>
-    </tr>
-    <tr>
-        <td><img src=".image/AI对话角色仓库1.png"/></td>
-        <td><img src=".image/AI对话角色仓库2.png"/></td>
-    </tr>
-    <tr>
-        <td><img src=".image/AI绘画1.png"/></td>
-        <td><img src=".image/AI绘画2.png"/></td>
     </tr>
     <tr>
         <td><img src=".image/API密钥.png"/></td>

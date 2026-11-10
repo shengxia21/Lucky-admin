@@ -1,0 +1,414 @@
+<template>
+  <div class="p-2 app-container">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="模型名称" prop="modelName">
+            <el-input v-model="queryParams.modelName" placeholder="请输入模型名称" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="厂商" prop="providerId">
+            <el-select v-model="queryParams.providerId" placeholder="全部厂商" clearable style="width: 200px">
+              <el-option v-for="item in providerOptions" :key="item.providerId" :label="item.providerName" :value="item.providerId" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="类型" prop="modelType">
+            <el-select v-model="queryParams.modelType" placeholder="全部类型" clearable style="width: 140px">
+              <el-option v-for="item in ai_model_type" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+
+    <el-card shadow="hover" class="table-panel">
+      <template #header>
+        <div class="toolbar-shell">
+          <div class="table-heading">
+            <span class="panel-kicker">AI Models</span>
+            <h3>模型列表</h3>
+            <p>共 {{ total }} 个模型，支持对话、向量、重排、绘图四类能力。</p>
+          </div>
+          <div class="toolbar-actions">
+            <el-button v-hasPermi="['ai:model:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
+            <el-button v-hasPermi="['ai:model:remove']" type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete()">
+              删除
+            </el-button>
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
+          </div>
+        </div>
+      </template>
+      <el-table v-loading="loading" border :data="modelList" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="模型名称" align="center" prop="modelName" />
+        <el-table-column label="模型标识" align="center" prop="modelKey" />
+        <el-table-column label="厂商" align="center" prop="providerName" width="120" />
+        <el-table-column label="类型" align="center" width="90">
+          <template #default="scope">
+            <dict-tag :options="ai_model_type" :value="scope.row.modelType" />
+          </template>
+        </el-table-column>
+        <el-table-column label="上下文" align="center" prop="contextWindow" width="110" />
+        <el-table-column label="能力" align="center" width="160">
+          <template #default="scope">
+            <el-tag v-if="scope.row.supportStream === '1'" size="small" class="cap-tag">流式</el-tag>
+            <el-tag v-if="scope.row.supportTool === '1'" size="small" type="success" class="cap-tag">工具</el-tag>
+            <el-tag v-if="scope.row.supportVision === '1'" size="small" type="warning" class="cap-tag">多模态</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" align="center" width="90">
+          <template #default="scope">
+            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="200" align="center">
+          <template #default="scope">
+            <el-tooltip content="连通测试" placement="top">
+              <el-button
+                v-hasPermi="['ai:model:test']"
+                link
+                type="success"
+                icon="Connection"
+                :loading="testing === scope.row.modelId"
+                @click="handleTest(scope.row)"
+              ></el-button>
+            </el-tooltip>
+            <el-tooltip content="修改" placement="top">
+              <el-button v-hasPermi="['ai:model:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button v-hasPermi="['ai:model:remove']" link type="primary" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            </el-tooltip>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="total > 0" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" :total="total" @pagination="getList" />
+    </el-card>
+
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="680px" append-to-body>
+      <el-form ref="modelFormRef" :model="form" :rules="rules" label-width="100px">
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="所属厂商" prop="providerId">
+              <el-select v-model="form.providerId" placeholder="请选择厂商" style="width: 100%">
+                <el-option v-for="item in providerOptions" :key="item.providerId" :label="item.providerName" :value="item.providerId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="模型类型" prop="modelType">
+              <el-select v-model="form.modelType" style="width: 100%">
+                <el-option v-for="item in ai_model_type" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="显示名称" prop="modelName">
+          <el-input v-model="form.modelName" placeholder="如 DeepSeek Chat" />
+        </el-form-item>
+        <el-form-item label="模型标识" prop="modelKey">
+          <el-input v-model="form.modelKey" placeholder="如 deepseek-chat" />
+        </el-form-item>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="上下文长度">
+              <el-input-number v-model="form.contextWindow" controls-position="right" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="最大输出">
+              <el-input-number v-model="form.maxTokens" controls-position="right" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="默认温度">
+              <el-input-number v-model="form.temperature" controls-position="right" :min="0" :max="2" :step="0.1" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="排序">
+              <el-input-number v-model="form.sortOrder" controls-position="right" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="能力开关">
+          <el-checkbox v-model="form.supportStream" true-value="1" false-value="0">流式输出</el-checkbox>
+          <el-checkbox v-model="form.supportTool" true-value="1" false-value="0">工具调用</el-checkbox>
+          <el-checkbox v-model="form.supportVision" true-value="1" false-value="0">多模态</el-checkbox>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="form.status">
+            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button @click="cancel">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="testResult.visible" :title="testResult.title" width="640px" append-to-body>
+      <div class="test-result">
+        <el-alert :type="testResult.type" :title="testResult.summary" :description="testResult.hint" :closable="false" show-icon />
+        <div v-if="testResult.content" class="test-reply">{{ testResult.content }}</div>
+        <div v-if="testResult.latencyMs" class="test-meta">
+          <span>耗时 {{ testResult.latencyMs }} ms</span>
+          <span>输入 {{ testResult.promptTokens }} tokens</span>
+          <span>输出 {{ testResult.completionTokens }} tokens</span>
+          <span v-if="testResult.finishReason">结束原因 {{ testResult.finishReason }}</span>
+        </div>
+      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="testResult.visible = false">知道了</el-button>
+        </div>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup name="AiModel" lang="ts">
+import { optionProvider } from '@/api/ai/provider';
+import type { ProviderVO } from '@/api/ai/provider/types';
+import { addModel, delModel, getModel, listModel, testModel, updateModel } from '@/api/ai/model';
+import type { ModelForm, ModelQuery, ModelTestResult, ModelVO } from '@/api/ai/model/types';
+import { useLoading } from '@/hooks/async/useLoading';
+import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
+import { useTableSelection } from '@/hooks/table/useTableSelection';
+import modal from '@/plugins/modal';
+import { useDict } from '@/utils/dict';
+
+const { sys_normal_disable, ai_model_type } = toRefs<any>(useDict('sys_normal_disable', 'ai_model_type'));
+
+const modelList = ref<ModelVO[]>([]);
+const providerOptions = ref<ProviderVO[]>([]);
+const { loading, withLoading } = useLoading(true);
+const { showSearch } = useSearchToggle();
+const { ids, multiple, handleSelectionChange } = useTableSelection<ModelVO>(item => item.modelId);
+const total = ref(0);
+const testing = ref<number | string | null>(null);
+const testResult = reactive({
+  visible: false,
+  title: '连通性测试',
+  type: 'success' as 'success' | 'warning' | 'error',
+  summary: '',
+  hint: '',
+  content: '',
+  latencyMs: 0,
+  promptTokens: 0,
+  completionTokens: 0,
+  finishReason: ''
+});
+const modelFormRef = ref<ElFormInstance>();
+const queryFormRef = ref<ElFormInstance>();
+
+const initFormData: ModelForm = {
+  modelId: undefined,
+  providerId: undefined,
+  modelName: '',
+  modelKey: '',
+  modelType: 'chat',
+  contextWindow: 32000,
+  supportStream: '1',
+  supportTool: '0',
+  supportVision: '0',
+  temperature: 0.7,
+  maxTokens: 4096,
+  status: '0',
+  sortOrder: 0,
+  remark: ''
+};
+
+const data = reactive<PageData<ModelForm, ModelQuery>>({
+  form: { ...initFormData },
+  queryParams: {
+    pageNum: 1,
+    pageSize: 10,
+    providerId: undefined,
+    modelName: '',
+    modelType: '',
+    status: ''
+  },
+  rules: {
+    providerId: [{ required: true, message: '厂商不能为空', trigger: 'change' }],
+    modelName: [{ required: true, message: '显示名称不能为空', trigger: 'blur' }],
+    modelKey: [{ required: true, message: '模型标识不能为空', trigger: 'blur' }],
+    modelType: [{ required: true, message: '模型类型不能为空', trigger: 'change' }]
+  }
+});
+
+const { queryParams, form, rules } = toRefs<PageData<ModelForm, ModelQuery>>(data);
+const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
+  form,
+  formRef: modelFormRef,
+  initialFormData: initFormData
+});
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleQuery()
+});
+
+const getProviders = async () => {
+  const res = await optionProvider();
+  providerOptions.value = res.data || [];
+};
+
+const getList = async () => {
+  await withLoading(async () => {
+    const res = await listModel(queryParams.value);
+    modelList.value = res.data?.rows;
+    total.value = res.data?.total;
+  });
+};
+
+const handleQuery = () => {
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
+const cancel = () => {
+  closeDialog();
+  resetForm();
+};
+
+const handleAdd = () => {
+  resetForm();
+  openDialog('新增模型');
+};
+
+const handleUpdate = async (row: Partial<ModelVO>) => {
+  resetForm();
+  const res = await getModel(row.modelId!);
+  Object.assign(form.value, res.data);
+  showDialog('修改模型');
+};
+
+const submitForm = () => {
+  modelFormRef.value?.validate(async (valid: boolean) => {
+    if (!valid) {
+      return;
+    }
+    form.value.modelId ? await updateModel(form.value) : await addModel(form.value);
+    modal.msgSuccess('操作成功');
+    closeDialog();
+    await getList();
+  });
+};
+
+const handleDelete = async (row?: Partial<ModelVO>) => {
+  const target = row?.modelId || ids.value;
+  await modal.confirm('是否确认删除选中的模型？');
+  await delModel(target);
+  await getList();
+  modal.msgSuccess('删除成功');
+};
+
+const handleTest = async (row: Partial<ModelVO>) => {
+  const label = row.modelName || row.modelKey || '当前模型';
+  const startAt = Date.now();
+  testing.value = row.modelId!;
+  try {
+    const res = await testModel(row.modelId!, '你好，请用一句话介绍你自己');
+    const result: ModelTestResult = res.data;
+    const content = (result?.content || '').trim();
+    const completionTokens = result?.completionTokens ?? 0;
+    const emptyHint =
+      result?.finishReason === 'LENGTH'
+        ? '模型输出达到「最大输出 Token」上限，正文很可能在推理阶段就被截断。建议调大该模型的「最大输出」后重试。'
+        : completionTokens > 0
+          ? `模型已产生 ${completionTokens} 个输出 Token，但正文为空，通常是思考型模型把内容全部放在了推理过程中。建议调大「最大输出」后重试。`
+          : '接口调用成功，但模型没有返回任何内容。请确认该模型是否支持纯文本对话，以及模型标识是否填写正确。';
+    Object.assign(testResult, {
+      visible: true,
+      title: `连通性测试 · ${label}`,
+      type: content ? 'success' : 'warning',
+      summary: content ? '连通正常，模型已返回内容' : '接口连通正常，但模型未返回正文',
+      hint: content ? '接口地址、密钥与模型标识均可正常访问，该模型可以直接用于对话。' : emptyHint,
+      content,
+      latencyMs: result?.latencyMs ?? Date.now() - startAt,
+      promptTokens: result?.promptTokens ?? 0,
+      completionTokens,
+      finishReason: result?.finishReason || ''
+    });
+  } catch (e: any) {
+    Object.assign(testResult, {
+      visible: true,
+      title: `连通性测试 · ${label}`,
+      type: 'error',
+      summary: '连通失败，模型未正常响应',
+      hint: `${e?.message || '调用失败'}。请检查厂商接口地址是否可访问、密钥是否有效，以及模型标识是否与该厂商一致。`,
+      content: '',
+      latencyMs: Date.now() - startAt,
+      promptTokens: 0,
+      completionTokens: 0,
+      finishReason: ''
+    });
+  } finally {
+    testing.value = null;
+  }
+};
+
+onMounted(() => {
+  getProviders();
+  getList();
+});
+</script>
+
+<style lang="scss" scoped>
+@use '@/assets/styles/components/page-shell' as pageShell;
+
+@include pageShell.table-crud-page;
+
+.cap-tag {
+  margin-right: 4px;
+}
+
+.test-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.test-reply {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--el-fill-color-light);
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.test-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+</style>
