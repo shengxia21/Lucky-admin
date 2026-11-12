@@ -48,7 +48,7 @@
             </div>
           </template>
 
-          <div ref="chatBodyRef" class="chat-body">
+          <div ref="chatBodyRef" class="chat-body" @scroll.passive="handleChatScroll">
             <div v-if="!messages.length" class="empty-state">
               <div class="empty-title">还没有对话</div>
               <div class="empty-desc">试着问一句「你好，请用一句话介绍你自己」</div>
@@ -107,6 +107,10 @@ const lastTrace = ref('');
 const lastElapsed = ref(0);
 const chatBodyRef = ref<HTMLElement>();
 let controller: AbortController | null = null;
+let rafId: number | null = null;
+let pendingChunk = '';
+let streamingIndex: number | null = null;
+let stickToBottom = true;
 
 const routeHint = computed(() => {
   const matched = routeOptions.value.find(item => item.scene === scene.value);
@@ -141,10 +145,63 @@ const buildMessages = (): ChatMessage[] => {
   return list;
 };
 
+/**
+ * 滚到底部（瞬时滚动，避免逐 token 触发平滑滚动动画）
+ * <p>
+ * 仅在用户停留在底部附近时跟随，用户上滑查看历史时不打断阅读。
+ */
 const scrollToBottom = () => {
+  if (!stickToBottom) {
+    return;
+  }
   nextTick(() => {
-    chatBodyRef.value?.scrollTo({ top: chatBodyRef.value.scrollHeight, behavior: 'smooth' });
+    const el = chatBodyRef.value;
+    if (el && stickToBottom) {
+      el.scrollTop = el.scrollHeight;
+    }
   });
+};
+
+/** 记录用户是否停留在底部附近 */
+const handleChatScroll = () => {
+  const el = chatBodyRef.value;
+  if (!el) {
+    return;
+  }
+  stickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
+};
+
+/** 按帧合并增量内容，避免每个 token 都触发一次渲染 */
+const flushChunk = (index: number) => {
+  rafId = null;
+  if (!pendingChunk) {
+    return;
+  }
+  messages.value[index].content += pendingChunk;
+  pendingChunk = '';
+  scrollToBottom();
+};
+
+const appendChunk = (index: number, chunk: string) => {
+  if (!chunk) {
+    return;
+  }
+  pendingChunk += chunk;
+  if (rafId === null) {
+    rafId = requestAnimationFrame(() => flushChunk(index));
+  }
+};
+
+/** 立即落盘未刷新的增量（结束 / 停止 / 异常时调用） */
+const flushChunkNow = (index: number | null) => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  if (index !== null && pendingChunk) {
+    messages.value[index].content += pendingChunk;
+  }
+  pendingChunk = '';
 };
 
 const send = async () => {
@@ -161,6 +218,8 @@ const send = async () => {
   messages.value.push({ role: 'user', content: text });
   const assistantIndex = messages.value.push({ role: 'assistant', content: '' }) - 1;
   streaming.value = true;
+  streamingIndex = assistantIndex;
+  stickToBottom = true;
   lastTrace.value = '';
   const startAt = Date.now();
   controller = new AbortController();
@@ -174,11 +233,9 @@ const send = async () => {
         messages: buildMessages()
       },
       {
-        onMessage: content => {
-          messages.value[assistantIndex].content += content;
-          scrollToBottom();
-        },
+        onMessage: content => appendChunk(assistantIndex, content),
         onDone: traceId => {
+          flushChunkNow(assistantIndex);
           lastTrace.value = traceId || '';
           lastElapsed.value = Date.now() - startAt;
           streaming.value = false;
@@ -186,6 +243,7 @@ const send = async () => {
           scrollToBottom();
         },
         onError: message => {
+          flushChunkNow(assistantIndex);
           messages.value[assistantIndex].content += `${messages.value[assistantIndex].content ? '\n\n' : ''}[调用失败] ${message}`;
           streaming.value = false;
           controller = null;
@@ -197,16 +255,20 @@ const send = async () => {
   } finally {
     // 流被异常中断时可能收不到 done/error 事件，避免界面一直停在「生成中」
     if (streaming.value) {
+      flushChunkNow(assistantIndex);
       streaming.value = false;
       controller = null;
     }
+    streamingIndex = null;
   }
 };
 
 const stop = () => {
+  flushChunkNow(streamingIndex);
   controller?.abort();
   controller = null;
   streaming.value = false;
+  streamingIndex = null;
 };
 
 const clearChat = () => {
@@ -214,6 +276,7 @@ const clearChat = () => {
   messages.value = [];
   lastTrace.value = '';
   lastElapsed.value = 0;
+  stickToBottom = true;
 };
 
 onMounted(() => {
@@ -221,6 +284,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  flushChunkNow(null);
   controller?.abort();
 });
 </script>
