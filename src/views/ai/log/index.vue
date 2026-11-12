@@ -82,7 +82,7 @@ import { useLoading } from '@/hooks/async/useLoading';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useDict } from '@/utils/dict';
-import { parseTime } from '@/utils/ruoyi';
+import { parseTime } from '@/utils/common';
 
 const { ai_invocation_status } = toRefs<any>(useDict('ai_invocation_status'));
 
