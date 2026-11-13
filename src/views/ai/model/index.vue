@@ -60,6 +60,11 @@
           </template>
         </el-table-column>
         <el-table-column label="上下文" align="center" prop="contextWindow" width="110" />
+        <el-table-column label="向量维度" align="center" width="100">
+          <template #default="scope">
+            {{ scope.row.modelType === 'embedding' ? scope.row.dimension || '未配置' : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="能力" align="center" width="160">
           <template #default="scope">
             <el-tag v-if="scope.row.supportStream === '1'" size="small" class="cap-tag">流式</el-tag>
@@ -144,6 +149,10 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-form-item v-if="form.modelType === 'embedding'" label="向量维度" prop="dimension">
+          <el-input-number v-model="form.dimension" controls-position="right" :min="1" :max="8192" :step="1" style="width: 200px" />
+          <span class="field-hint">须与模型实际输出维度一致，创建知识库时会校验</span>
+        </el-form-item>
         <el-form-item label="能力开关">
           <el-checkbox v-model="form.supportStream" true-value="1" false-value="0">流式输出</el-checkbox>
           <el-checkbox v-model="form.supportTool" true-value="1" false-value="0">工具调用</el-checkbox>
@@ -235,6 +244,7 @@ const initFormData: ModelForm = {
   supportVision: '0',
   temperature: 0.7,
   maxTokens: 4096,
+  dimension: 1024,
   status: '0',
   sortOrder: 0,
   remark: ''
@@ -311,7 +321,15 @@ const submitForm = () => {
     if (!valid) {
       return;
     }
-    form.value.modelId ? await updateModel(form.value) : await addModel(form.value);
+    if (form.value.modelType === 'embedding' && !(form.value.dimension && form.value.dimension > 0)) {
+      modal.msgWarning('请填写向量维度，须与模型实际输出维度一致');
+      return;
+    }
+    const payload: ModelForm = { ...form.value };
+    if (payload.modelType !== 'embedding') {
+      payload.dimension = undefined;
+    }
+    payload.modelId ? await updateModel(payload) : await addModel(payload);
     modal.msgSuccess('操作成功');
     closeDialog();
     await getList();
@@ -384,6 +402,12 @@ onMounted(() => {
 
 .cap-tag {
   margin-right: 4px;
+}
+
+.field-hint {
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .test-result {

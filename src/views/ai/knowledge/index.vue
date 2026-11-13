@@ -1,0 +1,448 @@
+<template>
+  <div class="p-2 app-container">
+    <el-card shadow="hover" class="table-panel">
+      <template #header>
+        <div class="toolbar-shell">
+          <div class="table-heading">
+            <span class="panel-kicker">Knowledge Bases</span>
+            <h3>知识库</h3>
+            <p>共 {{ total }} 个知识库。文档上传后自动解析、分片并写入向量库。</p>
+          </div>
+          <div class="toolbar-actions">
+            <el-button v-hasPermi="['ai:kb:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
+            <right-toolbar :search="false" @query-table="getList"></right-toolbar>
+          </div>
+        </div>
+      </template>
+      <el-table v-loading="loading" border :data="kbList">
+        <el-table-column label="知识库名称" align="left" prop="kbName" show-overflow-tooltip />
+        <el-table-column label="向量模型" align="center" prop="embeddingModelName" width="180" />
+        <el-table-column label="维度" align="center" prop="dimension" width="90" />
+        <el-table-column label="文档数" align="center" prop="docCount" width="90" />
+        <el-table-column label="分片长度" align="center" prop="chunkSize" width="100" />
+        <el-table-column label="召回数" align="center" prop="topK" width="90" />
+        <el-table-column label="状态" align="center" width="90">
+          <template #default="scope">
+            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="280" align="center">
+          <template #default="scope">
+            <el-button v-hasPermi="['ai:kb:upload']" link type="primary" icon="FolderOpened" @click="openDocs(scope.row)">文档</el-button>
+            <el-button v-hasPermi="['ai:kb:search']" link type="success" icon="Search" @click="openSearch(scope.row)">检索</el-button>
+            <el-button v-hasPermi="['ai:kb:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
+            <el-button v-hasPermi="['ai:kb:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="total > 0" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" :total="total" @pagination="getList" />
+    </el-card>
+
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="620px" append-to-body>
+      <el-form ref="kbFormRef" :model="form" :rules="rules" label-width="110px">
+        <el-form-item label="知识库名称" prop="kbName">
+          <el-input v-model="form.kbName" placeholder="如 员工手册" />
+        </el-form-item>
+        <el-form-item label="向量模型" prop="embeddingModelId">
+          <el-select
+            v-model="form.embeddingModelId"
+            :disabled="!!form.kbId"
+            placeholder="请选择 embedding 模型"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in embeddingModels"
+              :key="item.modelId"
+              :label="`${item.modelName}（${item.dimension || '未配置'} 维）`"
+              :value="item.modelId"
+            />
+          </el-select>
+          <div v-if="form.kbId" class="form-hint">向量模型与向量空间绑定，创建后不可修改；如需更换请新建知识库并重新上传文档。</div>
+        </el-form-item>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="分片长度">
+              <el-input-number v-model="form.chunkSize" :min="100" :max="2000" :step="50" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="分片重叠">
+              <el-input-number v-model="form.chunkOverlap" :min="0" :max="500" :step="10" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="召回数量">
+              <el-input-number v-model="form.topK" :min="1" :max="20" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="状态">
+              <el-radio-group v-model="form.status">
+                <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="可见范围">
+          <el-select v-model="form.scopeType" style="width: 100%">
+            <el-option v-for="dict in ai_kb_scope_type" :key="dict.value" :label="dict.label" :value="dict.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="form.scopeType === '1'" label="部门ID">
+          <el-input v-model="form.deptIds" placeholder="多个部门ID用英文逗号分隔" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button @click="dialog.visible = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-drawer v-model="docDrawer.visible" :title="`文档管理 · ${currentKb.kbName || ''}`" size="70%" append-to-body>
+      <div class="drawer-toolbar">
+        <el-upload :show-file-list="false" :http-request="handleUpload" accept=".pdf,.docx,.txt,.md" multiple>
+          <el-button type="primary" plain icon="Upload" :loading="uploading">上传文档</el-button>
+        </el-upload>
+        <span class="upload-tip">支持 PDF（文本层）、Word（docx）、TXT、Markdown，单文件不超过 10MB</span>
+        <el-button icon="Refresh" @click="loadDocs">刷新</el-button>
+      </div>
+      <el-table v-loading="docLoading" border :data="docList">
+        <el-table-column label="文档名称" align="left" prop="docName" show-overflow-tooltip />
+        <el-table-column label="类型" align="center" prop="fileType" width="80" />
+        <el-table-column label="字符数" align="center" prop="charCount" width="100" />
+        <el-table-column label="分片数" align="center" prop="chunkCount" width="90" />
+        <el-table-column label="状态" align="center" width="100">
+          <template #default="scope">
+            <dict-tag :options="ai_doc_parse_status" :value="scope.row.parseStatus" />
+          </template>
+        </el-table-column>
+        <el-table-column label="失败原因" align="left" prop="errorMsg" show-overflow-tooltip />
+        <el-table-column label="操作" width="160" align="center">
+          <template #default="scope">
+            <el-button v-hasPermi="['ai:kb:upload']" link type="primary" icon="Refresh" @click="handleReindex(scope.row)">重新解析</el-button>
+            <el-button v-hasPermi="['ai:kb:remove']" link type="danger" icon="Delete" @click="handleDeleteDoc(scope.row)"></el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination
+        v-show="docTotal > 0"
+        v-model:page="docQuery.pageNum"
+        v-model:limit="docQuery.pageSize"
+        :total="docTotal"
+        @pagination="loadDocs"
+      />
+    </el-drawer>
+
+    <el-drawer v-model="searchDrawer.visible" :title="`检索测试 · ${currentKb.kbName || ''}`" size="60%" append-to-body>
+      <div class="search-bar">
+        <el-input v-model="searchQuery" placeholder="输入问题，查看召回的分片" clearable @keyup.enter="handleSearch" />
+        <el-button type="primary" icon="Search" :loading="searching" @click="handleSearch">检索</el-button>
+      </div>
+      <div v-if="searchResults.length" class="search-summary">共召回 {{ searchResults.length }} 个分片</div>
+      <div v-for="(item, index) in searchResults" :key="item.chunkId" class="hit-card">
+        <div class="hit-head">
+          <span class="hit-index">#{{ index + 1 }}</span>
+          <span class="hit-doc">{{ item.docName }}</span>
+          <span class="hit-meta">第 {{ item.chunkIndex + 1 }} 段</span>
+          <span class="hit-score">融合 {{ item.score.toFixed(4) }}</span>
+          <span class="hit-meta">向量 {{ item.vectorScore.toFixed(3) }}</span>
+          <el-tag v-if="item.keywordScore > 0" size="small" type="warning">关键词命中</el-tag>
+        </div>
+        <pre class="hit-content">{{ item.content }}</pre>
+      </div>
+      <el-empty v-if="!searching && !searchResults.length" description="输入问题后点击检索" />
+    </el-drawer>
+  </div>
+</template>
+
+<script setup name="AiKnowledge" lang="ts">
+import {
+  addKb,
+  delDoc,
+  delKb,
+  getKb,
+  listDoc,
+  listKb,
+  reindexDoc,
+  searchKb,
+  updateKb,
+  uploadDoc
+} from '@/api/ai/knowledge';
+import type {
+  DocumentQuery,
+  DocumentVO,
+  KnowledgeBaseForm,
+  KnowledgeBaseQuery,
+  KnowledgeBaseVO,
+  RetrievedChunk
+} from '@/api/ai/knowledge/types';
+import { optionModel } from '@/api/ai/model';
+import type { ModelVO } from '@/api/ai/model/types';
+import { useLoading } from '@/hooks/async/useLoading';
+import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import modal from '@/plugins/modal';
+import { useDict } from '@/utils/dict';
+
+const { sys_normal_disable, ai_kb_scope_type, ai_doc_parse_status } = toRefs<any>(
+  useDict('sys_normal_disable', 'ai_kb_scope_type', 'ai_doc_parse_status')
+);
+
+const kbList = ref<KnowledgeBaseVO[]>([]);
+const embeddingModels = ref<ModelVO[]>([]);
+const docList = ref<DocumentVO[]>([]);
+const searchResults = ref<RetrievedChunk[]>([]);
+const currentKb = ref<Partial<KnowledgeBaseVO>>({});
+const { loading, withLoading } = useLoading(true);
+const { loading: docLoading, withLoading: withDocLoading } = useLoading(false);
+const total = ref(0);
+const docTotal = ref(0);
+const uploading = ref(false);
+const searching = ref(false);
+const searchQuery = ref('');
+const kbFormRef = ref<ElFormInstance>();
+
+const initFormData: KnowledgeBaseForm = {
+  kbId: undefined,
+  kbName: '',
+  embeddingModelId: undefined,
+  chunkSize: 500,
+  chunkOverlap: 80,
+  topK: 5,
+  scopeType: '0',
+  deptIds: '',
+  status: '0',
+  remark: ''
+};
+
+const data = reactive<PageData<KnowledgeBaseForm, KnowledgeBaseQuery>>({
+  form: { ...initFormData },
+  queryParams: { pageNum: 1, pageSize: 10, kbName: '', status: '' },
+  rules: {
+    kbName: [{ required: true, message: '知识库名称不能为空', trigger: 'blur' }],
+    embeddingModelId: [{ required: true, message: '向量模型不能为空', trigger: 'change' }]
+  }
+});
+
+const { queryParams, form, rules } = toRefs<PageData<KnowledgeBaseForm, KnowledgeBaseQuery>>(data);
+const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
+  form,
+  formRef: kbFormRef,
+  initialFormData: initFormData
+});
+
+const docQuery = ref<DocumentQuery>({ pageNum: 1, pageSize: 10, kbId: undefined });
+const docDrawer = reactive({ visible: false });
+const searchDrawer = reactive({ visible: false });
+
+const loadModels = async () => {
+  const res = await optionModel('embedding');
+  embeddingModels.value = res.data || [];
+};
+
+const getList = async () => {
+  await withLoading(async () => {
+    const res = await listKb(queryParams.value);
+    kbList.value = res.data?.rows;
+    total.value = res.data?.total;
+  });
+};
+
+const handleAdd = () => {
+  resetForm();
+  if (embeddingModels.value.length === 1) {
+    form.value.embeddingModelId = embeddingModels.value[0].modelId;
+  }
+  openDialog('新增知识库');
+};
+
+const handleUpdate = async (row: Partial<KnowledgeBaseVO>) => {
+  resetForm();
+  const res = await getKb(row.kbId);
+  Object.assign(form.value, res.data);
+  showDialog('修改知识库');
+};
+
+const submitForm = () => {
+  kbFormRef.value?.validate(async (valid: boolean) => {
+    if (!valid) {
+      return;
+    }
+    form.value.kbId ? await updateKb(form.value) : await addKb(form.value);
+    modal.msgSuccess('操作成功');
+    closeDialog();
+    await getList();
+  });
+};
+
+const handleDelete = async (row: Partial<KnowledgeBaseVO>) => {
+  await modal.confirm(`删除知识库「${row.kbName}」会同时删除其文档与向量，是否继续？`);
+  await delKb(row.kbId);
+  await getList();
+  modal.msgSuccess('删除成功');
+};
+
+const openDocs = (row: Partial<KnowledgeBaseVO>) => {
+  currentKb.value = row;
+  docQuery.value.kbId = row.kbId;
+  docQuery.value.pageNum = 1;
+  docDrawer.visible = true;
+  loadDocs();
+};
+
+const loadDocs = async () => {
+  await withDocLoading(async () => {
+    const res = await listDoc(docQuery.value);
+    docList.value = res.data?.rows;
+    docTotal.value = res.data?.total;
+  });
+};
+
+const handleUpload = async (options: any) => {
+  uploading.value = true;
+  try {
+    await uploadDoc(currentKb.value.kbId!, options.file);
+    modal.msgSuccess('上传成功，正在后台解析');
+    await loadDocs();
+    await getList();
+  } catch (e: any) {
+    modal.msgError(e?.message || '上传失败');
+  } finally {
+    uploading.value = false;
+  }
+};
+
+const handleReindex = async (row: Partial<DocumentVO>) => {
+  await reindexDoc(row.docId!);
+  modal.msgSuccess('已提交重新解析');
+  await loadDocs();
+};
+
+const handleDeleteDoc = async (row: Partial<DocumentVO>) => {
+  await modal.confirm(`确认删除文档「${row.docName}」及其向量？`);
+  await delDoc(row.docId!);
+  await loadDocs();
+  await getList();
+  modal.msgSuccess('删除成功');
+};
+
+const openSearch = (row: Partial<KnowledgeBaseVO>) => {
+  currentKb.value = row;
+  searchResults.value = [];
+  searchQuery.value = '';
+  searchDrawer.visible = true;
+};
+
+const handleSearch = async () => {
+  if (!searchQuery.value.trim()) {
+    modal.msgError('请输入检索内容');
+    return;
+  }
+  searching.value = true;
+  try {
+    const res = await searchKb(currentKb.value.kbId, searchQuery.value.trim(), currentKb.value.topK || 5);
+    searchResults.value = res.data || [];
+  } catch (e: any) {
+    modal.msgError(e?.message || '检索失败');
+    searchResults.value = [];
+  } finally {
+    searching.value = false;
+  }
+};
+
+onMounted(() => {
+  loadModels();
+  getList();
+});
+</script>
+
+<style lang="scss" scoped>
+@use '@/assets/styles/components/page-shell' as pageShell;
+
+@include pageShell.table-crud-page;
+
+.form-hint {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--el-text-color-secondary);
+}
+
+.drawer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  flex: 1;
+}
+
+.search-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.search-summary {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  margin-bottom: 8px;
+}
+
+.hit-card {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: var(--el-bg-color);
+}
+
+.hit-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.hit-index {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--el-color-primary);
+}
+
+.hit-doc {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.hit-meta {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.hit-score {
+  font-size: 12px;
+  color: var(--el-color-success);
+}
+
+.hit-content {
+  margin: 0;
+  font-family: var(--font-sans, inherit);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--el-text-color-regular);
+}
+</style>

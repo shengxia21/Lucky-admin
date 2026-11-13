@@ -11,6 +11,7 @@ export interface ModelVO extends BaseEntity {
   supportVision: string;
   temperature: number;
   maxTokens: number;
+  dimension: number;
   status: string;
   sortOrder: number;
   remark: string;
@@ -28,6 +29,7 @@ export interface ModelForm {
   supportVision: string;
   temperature?: number;
   maxTokens?: number;
+  dimension?: number;
   status: string;
   sortOrder: number;
   remark: string;
