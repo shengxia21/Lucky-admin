@@ -50,4 +50,8 @@ export interface ModelTestResult {
   completionTokens: number;
   latencyMs: number;
   finishReason?: string;
+  /** 向量模型实际返回的维度，仅 embedding 模型有值 */
+  vectorDimension?: number;
+  /** 模型配置的维度，用于与实际值比对，仅 embedding 模型有值 */
+  expectedDimension?: number;
 }

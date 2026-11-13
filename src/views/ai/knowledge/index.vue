@@ -43,7 +43,18 @@
         <el-form-item label="知识库名称" prop="kbName">
           <el-input v-model="form.kbName" placeholder="如 员工手册" />
         </el-form-item>
-        <el-form-item label="向量模型" prop="embeddingModelId">
+        <el-form-item prop="embeddingModelId">
+          <template #label>
+            <span>
+              <el-tooltip
+                content="向量模型与向量空间绑定，创建后不可修改；如需更换请新建知识库并重新上传文档"
+                placement="top"
+              >
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              向量模型
+            </span>
+          </template>
           <el-select
             v-model="form.embeddingModelId"
             :disabled="!!form.kbId"
@@ -57,7 +68,6 @@
               :value="item.modelId"
             />
           </el-select>
-          <div v-if="form.kbId" class="form-hint">向量模型与向量空间绑定，创建后不可修改；如需更换请新建知识库并重新上传文档。</div>
         </el-form-item>
         <el-row>
           <el-col :span="12">
@@ -90,8 +100,24 @@
             <el-option v-for="dict in ai_kb_scope_type" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="form.scopeType === '1'" label="部门ID">
-          <el-input v-model="form.deptIds" placeholder="多个部门ID用英文逗号分隔" />
+        <el-form-item v-if="form.scopeType === '1'" label="可见部门">
+          <el-tree-select
+            v-model="deptIdList"
+            :data="deptOptions"
+            :props="{ value: 'id', label: 'label', children: 'children' } as any"
+            value-key="id"
+            multiple
+            show-checkbox
+            check-strictly
+            filterable
+            clearable
+            collapse-tags
+            collapse-tags-tooltip
+            :render-after-expand="false"
+            empty-text="暂无部门数据，请确认当前账号具备部门查看权限"
+            placeholder="请选择可见部门"
+            style="width: 100%"
+          />
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
@@ -185,6 +211,8 @@ import type {
 } from '@/api/ai/knowledge/types';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
+import type { DeptTreeVO } from '@/api/system/dept/types';
+import { deptTreeSelect } from '@/api/system/user';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import modal from '@/plugins/modal';
@@ -196,6 +224,7 @@ const { sys_normal_disable, ai_kb_scope_type, ai_doc_parse_status } = toRefs<any
 
 const kbList = ref<KnowledgeBaseVO[]>([]);
 const embeddingModels = ref<ModelVO[]>([]);
+const deptOptions = ref<DeptTreeVO[]>([]);
 const docList = ref<DocumentVO[]>([]);
 const searchResults = ref<RetrievedChunk[]>([]);
 const currentKb = ref<Partial<KnowledgeBaseVO>>({});
@@ -246,6 +275,48 @@ const loadModels = async () => {
   embeddingModels.value = res.data || [];
 };
 
+/**
+ * 过滤停用的部门，与用户管理「归属部门」保持一致：停用部门不参与可见范围选择
+ */
+const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
+  (list || []).reduce<DeptTreeVO[]>((result, item) => {
+    if (item.disabled) {
+      return result;
+    }
+    result.push({
+      ...item,
+      children: item.children?.length ? filterDisabledDept(item.children) : []
+    });
+    return result;
+  }, []);
+
+const loadDeptTree = async () => {
+  try {
+    const res = await deptTreeSelect();
+    deptOptions.value = filterDisabledDept(res.data || []);
+  } catch (e) {
+    // 部门树接口带 system:user:list 权限，纯 AI 角色可能无权访问，此时下拉为空并给出空态提示
+    console.warn('部门树加载失败', e);
+    deptOptions.value = [];
+  }
+};
+
+/**
+ * 后端以英文逗号分隔的字符串保存可见部门，这里与部门树的多选数组互转
+ */
+const deptIdList = computed<string[]>({
+  get: () =>
+    form.value.deptIds
+      ? form.value.deptIds
+          .split(',')
+          .map(id => id.trim())
+          .filter(Boolean)
+      : [],
+  set: val => {
+    form.value.deptIds = (val || []).join(',');
+  }
+});
+
 const getList = async () => {
   await withLoading(async () => {
     const res = await listKb(queryParams.value);
@@ -273,6 +344,14 @@ const submitForm = () => {
   kbFormRef.value?.validate(async (valid: boolean) => {
     if (!valid) {
       return;
+    }
+    if (form.value.scopeType === '1' && !form.value.deptIds) {
+      modal.msgWarning('可见范围选择「指定部门」时，请至少选择一个部门');
+      return;
+    }
+    if (form.value.scopeType !== '1') {
+      // 切回全员或仅创建人时清空部门，避免残留数据影响后续判断
+      form.value.deptIds = '';
     }
     form.value.kbId ? await updateKb(form.value) : await addKb(form.value);
     modal.msgSuccess('操作成功');
@@ -358,6 +437,7 @@ const handleSearch = async () => {
 
 onMounted(() => {
   loadModels();
+  loadDeptTree();
   getList();
 });
 </script>
@@ -366,13 +446,6 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
-
-.form-hint {
-  width: 100%;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--el-text-color-secondary);
-}
 
 .drawer-toolbar {
   display: flex;

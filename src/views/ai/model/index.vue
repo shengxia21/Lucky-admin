@@ -59,7 +59,11 @@
             <dict-tag :options="ai_model_type" :value="scope.row.modelType" />
           </template>
         </el-table-column>
-        <el-table-column label="上下文" align="center" prop="contextWindow" width="110" />
+        <el-table-column label="上下文" align="center" width="110">
+          <template #default="scope">
+            {{ scope.row.modelType === 'embedding' ? '-' : scope.row.contextWindow }}
+          </template>
+        </el-table-column>
         <el-table-column label="向量维度" align="center" width="100">
           <template #default="scope">
             {{ scope.row.modelType === 'embedding' ? scope.row.dimension || '未配置' : '-' }}
@@ -67,9 +71,12 @@
         </el-table-column>
         <el-table-column label="能力" align="center" width="160">
           <template #default="scope">
-            <el-tag v-if="scope.row.supportStream === '1'" size="small" class="cap-tag">流式</el-tag>
-            <el-tag v-if="scope.row.supportTool === '1'" size="small" type="success" class="cap-tag">工具</el-tag>
-            <el-tag v-if="scope.row.supportVision === '1'" size="small" type="warning" class="cap-tag">多模态</el-tag>
+            <span v-if="scope.row.modelType === 'embedding'">-</span>
+            <template v-else>
+              <el-tag v-if="scope.row.supportStream === '1'" size="small" class="cap-tag">流式</el-tag>
+              <el-tag v-if="scope.row.supportTool === '1'" size="small" type="success" class="cap-tag">工具</el-tag>
+              <el-tag v-if="scope.row.supportVision === '1'" size="small" type="warning" class="cap-tag">多模态</el-tag>
+            </template>
           </template>
         </el-table-column>
         <el-table-column label="状态" align="center" width="90">
@@ -125,7 +132,7 @@
         <el-form-item label="模型标识" prop="modelKey">
           <el-input v-model="form.modelKey" placeholder="如 deepseek-chat" />
         </el-form-item>
-        <el-row>
+        <el-row v-if="form.modelType !== 'embedding'">
           <el-col :span="12">
             <el-form-item label="上下文长度">
               <el-input-number v-model="form.contextWindow" controls-position="right" :min="0" style="width: 100%" />
@@ -138,22 +145,29 @@
           </el-col>
         </el-row>
         <el-row>
-          <el-col :span="12">
+          <el-col v-if="form.modelType !== 'embedding'" :span="12">
             <el-form-item label="默认温度">
               <el-input-number v-model="form.temperature" controls-position="right" :min="0" :max="2" :step="0.1" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="form.modelType === 'embedding' ? 24 : 12">
             <el-form-item label="排序">
               <el-input-number v-model="form.sortOrder" controls-position="right" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item v-if="form.modelType === 'embedding'" label="向量维度" prop="dimension">
+        <el-form-item v-if="form.modelType === 'embedding'" prop="dimension">
+          <template #label>
+            <span>
+              <el-tooltip content="须与模型实际输出维度一致，创建知识库时会校验；填错会导致分片写入失败" placement="top">
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              向量维度
+            </span>
+          </template>
           <el-input-number v-model="form.dimension" controls-position="right" :min="1" :max="8192" :step="1" style="width: 200px" />
-          <span class="field-hint">须与模型实际输出维度一致，创建知识库时会校验</span>
         </el-form-item>
-        <el-form-item label="能力开关">
+        <el-form-item v-if="form.modelType !== 'embedding'" label="能力开关">
           <el-checkbox v-model="form.supportStream" true-value="1" false-value="0">流式输出</el-checkbox>
           <el-checkbox v-model="form.supportTool" true-value="1" false-value="0">工具调用</el-checkbox>
           <el-checkbox v-model="form.supportVision" true-value="1" false-value="0">多模态</el-checkbox>
@@ -179,10 +193,22 @@
       <div class="test-result">
         <el-alert :type="testResult.type" :title="testResult.summary" :description="testResult.hint" :closable="false" show-icon />
         <div v-if="testResult.content" class="test-reply">{{ testResult.content }}</div>
+        <div v-if="testResult.vectorDimension" class="vector-meta">
+          <div class="vector-item">
+            <span class="vector-label">实际维度</span>
+            <span class="vector-value">{{ testResult.vectorDimension }}</span>
+          </div>
+          <div class="vector-item">
+            <span class="vector-label">配置维度</span>
+            <span class="vector-value" :class="{ 'is-mismatch': !testResult.dimensionMatched }">
+              {{ testResult.expectedDimension || '未配置' }}
+            </span>
+          </div>
+        </div>
         <div v-if="testResult.latencyMs" class="test-meta">
           <span>耗时 {{ testResult.latencyMs }} ms</span>
-          <span>输入 {{ testResult.promptTokens }} tokens</span>
-          <span>输出 {{ testResult.completionTokens }} tokens</span>
+          <span v-if="testResult.promptTokens">输入 {{ testResult.promptTokens }} tokens</span>
+          <span v-if="testResult.completionTokens">输出 {{ testResult.completionTokens }} tokens</span>
           <span v-if="testResult.finishReason">结束原因 {{ testResult.finishReason }}</span>
         </div>
       </div>
@@ -227,7 +253,10 @@ const testResult = reactive({
   latencyMs: 0,
   promptTokens: 0,
   completionTokens: 0,
-  finishReason: ''
+  finishReason: '',
+  vectorDimension: 0,
+  expectedDimension: 0,
+  dimensionMatched: true
 });
 const modelFormRef = ref<ElFormInstance>();
 const queryFormRef = ref<ElFormInstance>();
@@ -346,11 +375,39 @@ const handleDelete = async (row?: Partial<ModelVO>) => {
 
 const handleTest = async (row: Partial<ModelVO>) => {
   const label = row.modelName || row.modelKey || '当前模型';
+  const isEmbedding = row.modelType === 'embedding';
   const startAt = Date.now();
   testing.value = row.modelId!;
   try {
-    const res = await testModel(row.modelId!, '你好，请用一句话介绍你自己');
+    // 向量模型走 /embeddings 探活，对话模型走 /chat/completions，提示词只对后者有意义
+    const res = await testModel(row.modelId!, isEmbedding ? '连通性测试' : '你好，请用一句话介绍你自己');
     const result: ModelTestResult = res.data;
+    if (isEmbedding) {
+      const actual = result?.vectorDimension ?? 0;
+      const expected = result?.expectedDimension ?? 0;
+      const matched = actual > 0 && actual === expected;
+      Object.assign(testResult, {
+        visible: true,
+        title: `连通性测试 · ${label}`,
+        type: matched ? 'success' : 'warning',
+        summary: actual > 0 ? `连通正常，返回向量维度 ${actual}` : '接口连通正常，但未返回向量数据',
+        hint:
+          actual > 0
+            ? matched
+              ? '接口地址、密钥与模型标识均可正常访问，实际维度与配置一致，可以直接用于知识库。'
+              : `实际返回 ${actual} 维，与配置的 ${expected || '未配置'} 维不一致。虽然调用可达，但创建知识库会失败，请修正「向量维度」后重试。`
+            : '接口可访问，但没有返回向量。请确认模型标识填写的是向量模型，而不是对话模型。',
+        content: '',
+        latencyMs: result?.latencyMs ?? Date.now() - startAt,
+        promptTokens: result?.promptTokens ?? 0,
+        completionTokens: 0,
+        finishReason: '',
+        vectorDimension: actual,
+        expectedDimension: expected,
+        dimensionMatched: matched || actual === 0
+      });
+      return;
+    }
     const content = (result?.content || '').trim();
     const completionTokens = result?.completionTokens ?? 0;
     const emptyHint =
@@ -369,7 +426,10 @@ const handleTest = async (row: Partial<ModelVO>) => {
       latencyMs: result?.latencyMs ?? Date.now() - startAt,
       promptTokens: result?.promptTokens ?? 0,
       completionTokens,
-      finishReason: result?.finishReason || ''
+      finishReason: result?.finishReason || '',
+      vectorDimension: 0,
+      expectedDimension: 0,
+      dimensionMatched: true
     });
   } catch (e: any) {
     Object.assign(testResult, {
@@ -377,12 +437,17 @@ const handleTest = async (row: Partial<ModelVO>) => {
       title: `连通性测试 · ${label}`,
       type: 'error',
       summary: '连通失败，模型未正常响应',
-      hint: `${e?.message || '调用失败'}。请检查厂商接口地址是否可访问、密钥是否有效，以及模型标识是否与该厂商一致。`,
+      hint: isEmbedding
+        ? `${e?.message || '调用失败'}。请检查厂商接口地址是否可访问、密钥是否有效，以及模型标识是否为该厂商的向量模型。`
+        : `${e?.message || '调用失败'}。请检查厂商接口地址是否可访问、密钥是否有效，以及模型标识是否与该厂商一致。`,
       content: '',
       latencyMs: Date.now() - startAt,
       promptTokens: 0,
       completionTokens: 0,
-      finishReason: ''
+      finishReason: '',
+      vectorDimension: 0,
+      expectedDimension: 0,
+      dimensionMatched: true
     });
   } finally {
     testing.value = null;
@@ -402,12 +467,6 @@ onMounted(() => {
 
 .cap-tag {
   margin-right: 4px;
-}
-
-.field-hint {
-  margin-left: 12px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
 }
 
 .test-result {
@@ -434,5 +493,35 @@ onMounted(() => {
   gap: 6px 16px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.vector-meta {
+  display: flex;
+  gap: 12px;
+}
+
+.vector-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--el-fill-color-light);
+}
+
+.vector-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.vector-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-color-success);
+}
+
+.vector-value.is-mismatch {
+  color: var(--el-color-warning);
 }
 </style>
