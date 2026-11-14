@@ -90,6 +90,7 @@
 </template>
 
 <script setup name="AiRag" lang="ts">
+import { AI_SCENE_RAG } from '@/api/ai/constants';
 import { optionKb } from '@/api/ai/knowledge';
 import type { KnowledgeBaseVO, RetrievedChunk } from '@/api/ai/knowledge/types';
 import { streamRag } from '@/api/ai/rag';
@@ -141,7 +142,7 @@ const send = async () => {
       question: text,
       kbId: kbId.value || undefined,
       topK: topK.value,
-      scene: 'rag'
+      scene: AI_SCENE_RAG
     },
     {
       onReferences: chunks => {
