@@ -10,17 +10,15 @@
 
 ### 在线演示
 
-|   平台   | 地址   | 账号             |
-| :------: | ------ | ---------------- |
-|  用户端  | 待实现 | admin / admin123 |
-| 管理后台 | 暂无   | admin / admin123 |
+|   平台   | 地址  | 账号             |
+| :------: | ----- | ---------------- |
+| 管理后台 | 暂无  | admin / admin123 |
 
 ### 项目源码
 
 | 项目模块    | GitHub 仓库                                                  | Gitee 仓库                                                   | GitCode 仓库                                                      |
 | ----------- | ------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------- |
 | 🔧 后端服务 | [lucky-vue](https://github.com/shengxia21/Lucky-Vue.git)     | [lucky-vue](https://gitee.com/fushengxuyu/lucky-vue.git)     | [lucky-vue](https://gitcode.com/aimoyudexiaoyu/lucky-vue.git)     |
-| 🎨 用户前端 | 待实现                                                       | 待实现                                                       | 待实现                                                            |
 | 🛠️ 管理后台 | [lucky-admin](https://github.com/shengxia21/Lucky-admin.git) | [lucky-admin](https://gitee.com/fushengxuyu/lucky-admin.git) | [lucky-admin](https://gitcode.com/aimoyudexiaoyu/lucky-admin.git) |
 
 ## 环境要求
@@ -45,7 +43,7 @@ pnpm run dev
 
 # 构建测试环境 pnpm build:stage
 # 构建生产环境 pnpm build:prod
-# 前端访问地址 http://localhost:82
+# 前端访问地址 http://localhost:80
 ```
 
 ## 🤝 参与贡献
@@ -62,7 +60,7 @@ pnpm run dev
 
 ## 历史版本截图
 
-以下截图来自 `v1.0.0-alpha`（master 分支）。当前 `LangChain4j` 分支正在重构，AI 相关页面尚未对齐，仅保留后台管理部分。
+以下截图来自 `v1.0.0-alpha`（master 分支）的旧版 AI 模块，与当前 `LangChain4j` 分支的实现已不一致，仅作历史参考。
 
 <table>
     <tr>

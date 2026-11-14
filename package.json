@@ -1,10 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/package",
-  "name": "lucky-vue",
+  "name": "lucky-admin",
   "version": "1.0.0",
   "description": "Lucky-Vue后台管理系统",
   "license": "MIT",
-  "author": "lucky",
+  "author": "爱摸鱼的小芋(lucky)",
   "repository": {
     "type": "git",
     "url": "https://gitee.com/fushengxuyu/lucky-admin.git"
