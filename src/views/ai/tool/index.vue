@@ -43,39 +43,34 @@
       <pagination v-show="total > 0" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" :total="total" @pagination="getList" />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="720px" append-to-body>
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="800px" append-to-body>
       <el-form ref="toolFormRef" :model="form" :rules="rules" label-width="100px">
+        <el-form-item label="工具编码" prop="toolCode">
+          <el-input v-model="form.toolCode" placeholder="如 query_order，模型可见的函数名" />
+        </el-form-item>
         <el-row>
-          <el-col :span="12">
-            <el-form-item label="工具编码" prop="toolCode">
-              <el-input v-model="form.toolCode" placeholder="如 query_order，模型可见的函数名" />
-            </el-form-item>
-          </el-col>
           <el-col :span="12">
             <el-form-item label="工具名称" prop="toolName">
               <el-input v-model="form.toolName" placeholder="如 查询订单" />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-form-item label="工具描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="2" placeholder="说明工具做什么、什么时候用，越具体模型越准" />
-        </el-form-item>
-        <el-row>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="类型">
               <el-select v-model="form.toolType" style="width: 100%">
                 <el-option v-for="dict in ai_tool_type" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+        </el-row>
+        <el-row>
+          <el-col :span="12">
             <el-form-item label="风险等级">
               <el-select v-model="form.riskLevel" style="width: 100%">
                 <el-option v-for="dict in ai_tool_risk" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="状态">
               <el-radio-group v-model="form.status">
                 <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
@@ -83,26 +78,41 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="参数定义">
-          <el-input v-model="form.paramsSchema" type="textarea" :rows="5" placeholder='[{"name":"orderNo","type":"string","description":"订单号","required":true}]' />
-          <div class="form-tip">JSON 数组：name / type(string,integer,number,boolean,array) / description / required</div>
+        <el-form-item label="工具描述" prop="description">
+          <el-input v-model="form.description" type="textarea" :rows="2" placeholder="说明工具做什么、什么时候用，越具体模型越准" />
         </el-form-item>
-        <el-form-item label="调用配置">
-          <el-input v-model="form.config" type="textarea" :rows="4" :placeholder="configHint.placeholder" />
-          <div class="form-tip">{{ configHint.tip }}</div>
+        <el-form-item>
+          <template #label>
+            <span class="form-label">
+              <el-tooltip
+                content="JSON 数组：name / type(string,integer,number,boolean,array) / description / required"
+                placement="top"
+                :popper-style="{ maxWidth: '340px', lineHeight: '1.6' }"
+              >
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              参数定义
+            </span>
+          </template>
+          <el-input v-model="form.paramsSchema" type="textarea" :rows="4" placeholder='[{"name":"orderNo","type":"string","description":"订单号","required":true}]' />
         </el-form-item>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="所需权限">
-              <el-input v-model="form.permission" placeholder="如 system:user:list，留空表示不校验" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="备注">
-              <el-input v-model="form.remark" />
-            </el-form-item>
-          </el-col>
-        </el-row>
+        <el-form-item>
+          <template #label>
+            <span class="form-label">
+              <el-tooltip :content="configHint.tip" placement="top" :popper-style="{ maxWidth: '340px', lineHeight: '1.6' }">
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              调用配置
+            </span>
+          </template>
+          <el-input v-model="form.config" type="textarea" :rows="5" :placeholder="configHint.placeholder" />
+        </el-form-item>
+        <el-form-item label="所需权限">
+          <el-input v-model="form.permission" placeholder="如 system:user:list，留空表示不校验" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
@@ -237,10 +247,9 @@ onMounted(() => {
 
 @include pageShell.table-crud-page;
 
-.form-tip {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  line-height: 1.6;
-  margin-top: 4px;
+.form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 </style>
