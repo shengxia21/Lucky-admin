@@ -1,0 +1,205 @@
+<template>
+  <div class="p-2 app-container">
+    <el-card shadow="hover" class="table-panel">
+      <template #header>
+        <div class="toolbar-shell">
+          <div class="table-heading">
+            <span class="panel-kicker">MCP Servers</span>
+            <h3>MCP 服务</h3>
+            <p>接入外部 MCP Server，其工具可直接挂到智能体上。</p>
+          </div>
+          <div class="toolbar-actions">
+            <el-button v-hasPermi="['ai:mcp:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
+            <right-toolbar :search="false" @query-table="getList"></right-toolbar>
+          </div>
+        </div>
+      </template>
+      <el-table v-loading="loading" border :data="serverList">
+        <el-table-column label="服务编码" align="center" prop="serverCode" width="160" />
+        <el-table-column label="服务名称" align="center" prop="serverName" width="180" />
+        <el-table-column label="传输方式" align="center" width="120">
+          <template #default="scope">
+            <dict-tag :options="ai_mcp_transport" :value="scope.row.transport" />
+          </template>
+        </el-table-column>
+        <el-table-column label="连接地址" align="left" prop="endpoint" show-overflow-tooltip />
+        <el-table-column label="状态" align="center" width="90">
+          <template #default="scope">
+            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="220" align="center">
+          <template #default="scope">
+            <el-button link type="success" icon="View" @click="previewTools(scope.row)">工具</el-button>
+            <el-button v-hasPermi="['ai:mcp:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
+            <el-button v-hasPermi="['ai:mcp:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="total > 0" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" :total="total" @pagination="getList" />
+    </el-card>
+
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="620px" append-to-body>
+      <el-form ref="mcpFormRef" :model="form" :rules="rules" label-width="100px">
+        <el-form-item label="服务编码" prop="serverCode">
+          <el-input v-model="form.serverCode" placeholder="如 filesystem" />
+        </el-form-item>
+        <el-form-item label="服务名称" prop="serverName">
+          <el-input v-model="form.serverName" placeholder="如 文件服务" />
+        </el-form-item>
+        <el-form-item label="传输方式" prop="transport">
+          <el-radio-group v-model="form.transport">
+            <el-radio v-for="dict in ai_mcp_transport" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="连接地址" prop="endpoint">
+          <el-input
+            v-model="form.endpoint"
+            type="textarea"
+            :rows="2"
+            :placeholder="form.transport === 'stdio' ? '启动命令，如 npx -y @modelcontextprotocol/server-filesystem /data' : '如 http://localhost:3001/mcp'"
+          />
+        </el-form-item>
+        <el-form-item label="请求头">
+          <el-input v-model="form.headers" type="textarea" :rows="2" placeholder='{"Authorization":"Bearer xxx"}' />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-radio-group v-model="form.status">
+            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button @click="dialog.visible = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="toolDialog.visible" :title="`工具列表 · ${toolDialog.serverName}`" width="680px" append-to-body>
+      <el-table v-loading="toolDialog.loading" border :data="toolDialog.tools">
+        <el-table-column label="工具名" align="left" prop="name" width="220" />
+        <el-table-column label="描述" align="left" prop="description" show-overflow-tooltip />
+      </el-table>
+      <el-empty v-if="!toolDialog.loading && !toolDialog.tools.length" description="该服务未返回工具，检查连接是否正常" />
+    </el-dialog>
+  </div>
+</template>
+
+<script setup name="AiMcp" lang="ts">
+import { addMcp, delMcp, listMcp, listMcpTools, updateMcp } from '@/api/ai/mcp';
+import type { McpServerForm, McpServerQuery, McpServerVO, McpToolPreview } from '@/api/ai/mcp/types';
+import { useLoading } from '@/hooks/async/useLoading';
+import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import modal from '@/plugins/modal';
+import { useDict } from '@/utils/dict';
+
+const { sys_normal_disable, ai_mcp_transport } = toRefs<any>(useDict('sys_normal_disable', 'ai_mcp_transport'));
+
+const serverList = ref<McpServerVO[]>([]);
+const { loading, withLoading } = useLoading(true);
+const total = ref(0);
+const mcpFormRef = ref<ElFormInstance>();
+
+const toolDialog = reactive({
+  visible: false,
+  loading: false,
+  serverName: '',
+  tools: [] as McpToolPreview[]
+});
+
+const initFormData: McpServerForm = {
+  serverId: undefined,
+  serverCode: '',
+  serverName: '',
+  transport: 'http',
+  endpoint: '',
+  headers: '',
+  status: '0',
+  remark: ''
+};
+
+const data = reactive<PageData<McpServerForm, McpServerQuery>>({
+  form: { ...initFormData },
+  queryParams: { pageNum: 1, pageSize: 10, serverName: '', status: '' },
+  rules: {
+    serverCode: [{ required: true, message: '服务编码不能为空', trigger: 'blur' }],
+    serverName: [{ required: true, message: '服务名称不能为空', trigger: 'blur' }],
+    endpoint: [{ required: true, message: '连接地址不能为空', trigger: 'blur' }]
+  }
+});
+
+const { queryParams, form, rules } = toRefs<PageData<McpServerForm, McpServerQuery>>(data);
+const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
+  form,
+  formRef: mcpFormRef,
+  initialFormData: initFormData
+});
+
+const getList = async () => {
+  await withLoading(async () => {
+    const res = await listMcp(queryParams.value);
+    serverList.value = res.data?.rows;
+    total.value = res.data?.total;
+  });
+};
+
+const handleAdd = () => {
+  resetForm();
+  openDialog('新增 MCP 服务');
+};
+
+const handleUpdate = (row: Partial<McpServerVO>) => {
+  resetForm();
+  Object.assign(form.value, row);
+  showDialog('修改 MCP 服务');
+};
+
+const submitForm = () => {
+  mcpFormRef.value?.validate(async (valid: boolean) => {
+    if (!valid) {
+      return;
+    }
+    form.value.serverId ? await updateMcp(form.value) : await addMcp(form.value);
+    modal.msgSuccess('操作成功');
+    closeDialog();
+    await getList();
+  });
+};
+
+const handleDelete = async (row: Partial<McpServerVO>) => {
+  await modal.confirm(`确认删除 MCP 服务「${row.serverName}」？`);
+  await delMcp(row.serverId);
+  await getList();
+  modal.msgSuccess('删除成功');
+};
+
+const previewTools = async (row: Partial<McpServerVO>) => {
+  toolDialog.serverName = row.serverName;
+  toolDialog.tools = [];
+  toolDialog.visible = true;
+  toolDialog.loading = true;
+  try {
+    const res = await listMcpTools(row.serverId);
+    toolDialog.tools = res.data || [];
+  } catch (e: any) {
+    modal.msgError(e?.message || '连接失败');
+  } finally {
+    toolDialog.loading = false;
+  }
+};
+
+onMounted(() => {
+  getList();
+});
+</script>
+
+<style lang="scss" scoped>
+@use '@/assets/styles/components/page-shell' as pageShell;
+
+@include pageShell.table-crud-page;
+</style>

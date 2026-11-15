@@ -18,3 +18,10 @@ export interface RagStreamHandlers {
   onDone: (traceId?: string) => void;
   onError: (message: string) => void;
 }
+
+/** RAG 问答页消息，附带检索命中的引用片段 */
+export interface RagUiMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  references?: RetrievedChunk[];
+}

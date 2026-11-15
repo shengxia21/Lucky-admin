@@ -92,19 +92,14 @@
 <script setup name="AiRag" lang="ts">
 import { AI_SCENE_RAG } from '@/api/ai/constants';
 import { optionKb } from '@/api/ai/knowledge';
-import type { KnowledgeBaseVO, RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { streamRag } from '@/api/ai/rag';
-
-interface UiMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  references?: RetrievedChunk[];
-}
+import type { RagUiMessage } from '@/api/ai/rag/types';
 
 const kbOptions = ref<KnowledgeBaseVO[]>([]);
 const kbId = ref<number | string | undefined>(undefined);
 const topK = ref(5);
-const messages = ref<UiMessage[]>([]);
+const messages = ref<RagUiMessage[]>([]);
 const input = ref('');
 const streaming = ref(false);
 const lastTrace = ref('');
