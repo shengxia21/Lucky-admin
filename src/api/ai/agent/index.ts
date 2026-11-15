@@ -1,4 +1,10 @@
 import type { PageResult } from '@/api/types';
+import {
+  AI_SSE_DONE,
+  AI_SSE_ERROR,
+  AI_SSE_START,
+  AI_SSE_TOOL
+} from '@/api/ai/constants';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 import { streamSse } from '@/utils/sse';
@@ -78,13 +84,13 @@ export async function streamAgentChat(
     },
     {
       onEvent: (event, payload) => {
-        if (event === 'start') {
+        if (event === AI_SSE_START) {
           handlers.onStart(payload);
-        } else if (event === 'tool') {
+        } else if (event === AI_SSE_TOOL) {
           handlers.onTool(payload);
-        } else if (event === 'done') {
+        } else if (event === AI_SSE_DONE) {
           handlers.onDone(payload);
-        } else if (event === 'error') {
+        } else if (event === AI_SSE_ERROR) {
           handlers.onError(payload?.message || '执行失败');
         } else {
           handlers.onMessage(payload?.content ?? '');

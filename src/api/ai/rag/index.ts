@@ -1,3 +1,4 @@
+import { AI_SSE_DONE, AI_SSE_ERROR, AI_SSE_REFERENCES } from '@/api/ai/constants';
 import request from '@/utils/request';
 import { streamSse } from '@/utils/sse';
 import type { AxiosPromise } from '@/utils/api-types';
@@ -31,11 +32,11 @@ export async function streamRag(data: RagRequest, handlers: RagStreamHandlers, s
     },
     {
       onEvent: (event, payload) => {
-        if (event === 'references') {
+        if (event === AI_SSE_REFERENCES) {
           handlers.onReferences(Array.isArray(payload) ? payload : []);
-        } else if (event === 'done') {
+        } else if (event === AI_SSE_DONE) {
           handlers.onDone(payload?.traceId);
-        } else if (event === 'error') {
+        } else if (event === AI_SSE_ERROR) {
           handlers.onError(payload?.message || '生成失败');
         } else {
           handlers.onMessage(payload?.content ?? '');

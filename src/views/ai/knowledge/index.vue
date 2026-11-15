@@ -189,6 +189,7 @@
 </template>
 
 <script setup name="AiKnowledge" lang="ts">
+import { AiModelTypeEnum } from '@/api/ai/enums';
 import {
   addKb,
   delDoc,
@@ -271,7 +272,7 @@ const docDrawer = reactive({ visible: false });
 const searchDrawer = reactive({ visible: false });
 
 const loadModels = async () => {
-  const res = await optionModel('embedding');
+  const res = await optionModel(AiModelTypeEnum.EMBEDDING);
   embeddingModels.value = res.data || [];
 };
 

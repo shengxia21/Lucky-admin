@@ -1,0 +1,104 @@
+/**
+ * AI 模块枚举
+ * <p>
+ * 与后端 com.lucky.ai.enums 以及 sys_dict_type 中的 ai_* 字典一一对应：
+ * 字典负责下拉与标签展示，这里负责业务判断与表单默认值，避免页面里出现裸字符串。
+ */
+
+/**
+ * 模型能力类型，对应字典 ai_model_type
+ */
+export enum AiModelTypeEnum {
+  /**
+   * 对话模型
+   */
+  CHAT = 'chat',
+  /**
+   * 向量模型
+   */
+  EMBEDDING = 'embedding',
+  /**
+   * 重排模型（规划中，当前无调用链）
+   */
+  RERANK = 'rerank',
+  /**
+   * 绘图模型（规划中，当前无调用链）
+   */
+  IMAGE = 'image'
+}
+
+/**
+ * 工具接入方式，对应字典 ai_tool_type
+ */
+export enum AiToolTypeEnum {
+  /**
+   * 通过 HTTP 调用外部接口
+   */
+  HTTP = 'http',
+  /**
+   * 本地 Bean 方法
+   */
+  LOCAL = 'local',
+  /**
+   * MCP 服务提供的工具
+   */
+  MCP = 'mcp'
+}
+
+/**
+ * 工具风险等级，对应字典 ai_tool_risk
+ */
+export enum AiToolRiskEnum {
+  /**
+   * 只读查询，直接执行
+   */
+  LOW = 'low',
+  /**
+   * 可回滚写操作，执行并记录
+   */
+  MEDIUM = 'medium',
+  /**
+   * 不可逆或对外发送，必须人工确认
+   */
+  HIGH = 'high'
+}
+
+/**
+ * 工具调用审批状态，对应字典 ai_approval_status
+ */
+export enum AiApprovalStatusEnum {
+  /**
+   * 待审批
+   */
+  PENDING = 'pending',
+  /**
+   * 审批通过，待执行
+   */
+  APPROVED = 'approved',
+  /**
+   * 已拒绝
+   */
+  REJECTED = 'rejected',
+  /**
+   * 审批后执行成功
+   */
+  EXECUTED = 'executed',
+  /**
+   * 审批后执行失败
+   */
+  FAILED = 'failed'
+}
+
+/**
+ * MCP 服务传输方式，对应字典 ai_mcp_transport
+ */
+export enum AiMcpTransportEnum {
+  /**
+   * Streamable HTTP，连接远程服务
+   */
+  HTTP = 'http',
+  /**
+   * 标准输入输出，拉起本地子进程
+   */
+  STDIO = 'stdio'
+}

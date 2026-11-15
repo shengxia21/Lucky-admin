@@ -47,7 +47,7 @@
         </el-table-column>
         <el-table-column label="操作" width="160" align="center">
           <template #default="scope">
-            <template v-if="scope.row.status === 'pending'">
+            <template v-if="scope.row.status === AiApprovalStatusEnum.PENDING">
               <el-button v-hasPermi="['ai:approval:approve']" link type="success" @click="handleApprove(scope.row)">通过</el-button>
               <el-button v-hasPermi="['ai:approval:approve']" link type="danger" @click="handleReject(scope.row)">拒绝</el-button>
             </template>
@@ -63,6 +63,7 @@
 <script setup name="AiApproval" lang="ts">
 import { approveInvocation, listApproval, rejectInvocation } from '@/api/ai/approval';
 import type { ToolInvocationQuery, ToolInvocationVO } from '@/api/ai/approval/types';
+import { AiApprovalStatusEnum } from '@/api/ai/enums';
 import { useLoading } from '@/hooks/async/useLoading';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
@@ -77,7 +78,7 @@ const total = ref(0);
 const queryParams = ref<ToolInvocationQuery>({
   pageNum: 1,
   pageSize: 10,
-  status: 'pending'
+  status: AiApprovalStatusEnum.PENDING
 });
 
 const getList = async () => {

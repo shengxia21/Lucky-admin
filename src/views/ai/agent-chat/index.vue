@@ -65,7 +65,7 @@
                       <span class="step-key">结果</span>
                       <span class="step-value">{{ step.result }}</span>
                     </div>
-                    <div v-if="step.type === 'approval'" class="step-body">
+                    <div v-if="step.type === AI_TOOL_EVENT_APPROVAL" class="step-body">
                       <span class="step-key">审批单</span>
                       <span class="step-value">#{{ step.invocationId }}，请到「审批中心」处理</span>
                     </div>
@@ -101,6 +101,7 @@
 <script setup name="AiAgentChat" lang="ts">
 import { optionAgent, streamAgentChat } from '@/api/ai/agent';
 import type { AgentToolStep, AgentUiMessage, AgentVO } from '@/api/ai/agent/types';
+import { AI_TOOL_EVENT_APPROVAL, AI_TOOL_EVENT_CALL, AI_TOOL_EVENT_RESULT } from '@/api/ai/constants';
 import modal from '@/plugins/modal';
 import { useRoute } from 'vue-router';
 
@@ -116,20 +117,20 @@ const chatBodyRef = ref<HTMLElement>();
 let controller: AbortController | null = null;
 
 const stepLabel = (step: AgentToolStep) => {
-  if (step.type === 'call') {
+  if (step.type === AI_TOOL_EVENT_CALL) {
     return '调用工具';
   }
-  if (step.type === 'result') {
+  if (step.type === AI_TOOL_EVENT_RESULT) {
     return '返回结果';
   }
   return '转人工审批';
 };
 
 const stepTagType = (step: AgentToolStep) => {
-  if (step.type === 'approval') {
+  if (step.type === AI_TOOL_EVENT_APPROVAL) {
     return 'warning';
   }
-  if (step.type === 'result') {
+  if (step.type === AI_TOOL_EVENT_RESULT) {
     return 'success';
   }
   return 'primary';

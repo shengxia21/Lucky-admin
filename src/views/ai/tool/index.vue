@@ -88,8 +88,8 @@
           <div class="form-tip">JSON 数组：name / type(string,integer,number,boolean,array) / description / required</div>
         </el-form-item>
         <el-form-item label="调用配置">
-          <el-input v-model="form.config" type="textarea" :rows="4" placeholder='{"url":"http://localhost:8080/xxx/${orderNo}","method":"GET","headers":{}}' />
-          <div class="form-tip">GET/DELETE 参数拼查询串，POST/PUT 参数作为 JSON 请求体；URL 支持 ${参数名} 占位</div>
+          <el-input v-model="form.config" type="textarea" :rows="4" :placeholder="configHint.placeholder" />
+          <div class="form-tip">{{ configHint.tip }}</div>
         </el-form-item>
         <el-row>
           <el-col :span="12">
@@ -117,6 +117,7 @@
 <script setup name="AiTool" lang="ts">
 import { addTool, delTool, getTool, listTool, updateTool } from '@/api/ai/tool';
 import type { ToolForm, ToolQuery, ToolVO } from '@/api/ai/tool/types';
+import { AiToolRiskEnum, AiToolTypeEnum } from '@/api/ai/enums';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import modal from '@/plugins/modal';
@@ -135,12 +136,12 @@ const initFormData: ToolForm = {
   toolId: undefined,
   toolCode: '',
   toolName: '',
-  toolType: 'http',
+  toolType: AiToolTypeEnum.HTTP,
   description: '',
   paramsSchema: '[\n  {"name": "", "type": "string", "description": "", "required": true}\n]',
   config: '{\n  "url": "http://localhost:8080/",\n  "method": "GET",\n  "headers": {}\n}',
   permission: '',
-  riskLevel: 'low',
+  riskLevel: AiToolRiskEnum.LOW,
   status: '0',
   remark: ''
 };
@@ -160,6 +161,31 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
   form,
   formRef: toolFormRef,
   initialFormData: initFormData
+});
+
+/**
+ * 调用配置示例与说明
+ * <p>
+ * http / local / mcp 三种接入方式的 config 结构完全不同，提示必须跟着类型走，
+ * 否则选到本地方法却看到 GET 参数拼查询串的说明。
+ */
+const configHint = computed(() => {
+  if (form.value.toolType === AiToolTypeEnum.LOCAL) {
+    return {
+      placeholder: '{"bean":"orderService","method":"queryOrder"}',
+      tip: '填 Spring Bean 名称与方法名；方法入参按参数名从调用参数中取值，类型自动转换，缺省传 null'
+    };
+  }
+  if (form.value.toolType === AiToolTypeEnum.MCP) {
+    return {
+      placeholder: '{"serverId":1,"toolName":"read_file"}',
+      tip: '填 MCP 服务ID与工具名；工具名留空时取工具编码，风险等级需自行按实际情况选择'
+    };
+  }
+  return {
+    placeholder: '{"url":"http://localhost:8080/xxx/${orderNo}","method":"GET","headers":{}}',
+    tip: 'GET/DELETE 参数拼查询串，POST/PUT/PATCH 参数作为 JSON 请求体；URL 与请求头支持 ${参数名} 占位'
+  };
 });
 
 const getList = async () => {

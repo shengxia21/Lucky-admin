@@ -57,7 +57,7 @@
             v-model="form.endpoint"
             type="textarea"
             :rows="2"
-            :placeholder="form.transport === 'stdio' ? '启动命令，如 npx -y @modelcontextprotocol/server-filesystem /data' : '如 http://localhost:3001/mcp'"
+            :placeholder="form.transport === AiMcpTransportEnum.STDIO ? '启动命令，如 npx -y @modelcontextprotocol/server-filesystem /data' : '如 http://localhost:3001/mcp'"
           />
         </el-form-item>
         <el-form-item label="请求头">
@@ -93,6 +93,7 @@
 <script setup name="AiMcp" lang="ts">
 import { addMcp, delMcp, listMcp, listMcpTools, updateMcp } from '@/api/ai/mcp';
 import type { McpServerForm, McpServerQuery, McpServerVO, McpToolPreview } from '@/api/ai/mcp/types';
+import { AiMcpTransportEnum } from '@/api/ai/enums';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import modal from '@/plugins/modal';
@@ -116,7 +117,7 @@ const initFormData: McpServerForm = {
   serverId: undefined,
   serverCode: '',
   serverName: '',
-  transport: 'http',
+  transport: AiMcpTransportEnum.HTTP,
   endpoint: '',
   headers: '',
   status: '0',

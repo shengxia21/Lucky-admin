@@ -1,6 +1,7 @@
 /**
  * AI 智能体类型定义
  */
+import type { AiToolEventType } from '@/api/ai/constants';
 
 export interface AgentVO extends BaseEntity {
   agentId: number | string;
@@ -58,7 +59,7 @@ export interface AgentStreamHandlers {
 
 /** 智能体工具调用步骤，由 SSE 的 tool 事件累积而来 */
 export interface AgentToolStep {
-  type: string;
+  type: AiToolEventType;
   toolCode: string;
   toolName?: string;
   arguments?: string;

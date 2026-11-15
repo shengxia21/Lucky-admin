@@ -81,7 +81,7 @@
 </template>
 
 <script setup name="AiModelRoute" lang="ts">
-import { AI_SCENE_CHAT } from '@/api/ai/constants';
+import { AiModelTypeEnum } from '@/api/ai/enums';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
 import { addRoute, delRoute, listRoute, updateRoute } from '@/api/ai/route';
@@ -132,7 +132,7 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
 });
 
 const getModels = async () => {
-  const res = await optionModel(AI_SCENE_CHAT);
+  const res = await optionModel(AiModelTypeEnum.CHAT);
   modelOptions.value = res.data || [];
 };
 

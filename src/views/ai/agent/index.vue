@@ -126,6 +126,7 @@
 import { addAgent, delAgent, getAgent, listAgent, updateAgent } from '@/api/ai/agent';
 import type { AgentForm, AgentQuery, AgentVO } from '@/api/ai/agent/types';
 import { AI_SCENE_CHAT } from '@/api/ai/constants';
+import { AiModelTypeEnum } from '@/api/ai/enums';
 import { optionKb } from '@/api/ai/knowledge';
 import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { optionMcp } from '@/api/ai/mcp';
@@ -193,7 +194,12 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
 });
 
 const loadOptions = async () => {
-  const [modelRes, toolRes, mcpRes, kbRes] = await Promise.all([optionModel('chat'), optionTool(), optionMcp(), optionKb()]);
+  const [modelRes, toolRes, mcpRes, kbRes] = await Promise.all([
+    optionModel(AiModelTypeEnum.CHAT),
+    optionTool(),
+    optionMcp(),
+    optionKb()
+  ]);
   modelOptions.value = modelRes.data || [];
   toolOptions.value = toolRes.data || [];
   mcpOptions.value = mcpRes.data || [];

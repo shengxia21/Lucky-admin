@@ -84,6 +84,7 @@
 <script setup name="AiChat" lang="ts">
 import { streamChat } from '@/api/ai/chat';
 import { AI_SCENE_CHAT } from '@/api/ai/constants';
+import { AiModelTypeEnum } from '@/api/ai/enums';
 import type { ChatMessage, ChatUiMessage } from '@/api/ai/chat/types';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
@@ -118,7 +119,7 @@ const routeHint = computed(() => {
 });
 
 const loadOptions = async () => {
-  const [routeRes, modelRes] = await Promise.all([optionRoute(), optionModel(AI_SCENE_CHAT)]);
+  const [routeRes, modelRes] = await Promise.all([optionRoute(), optionModel(AiModelTypeEnum.CHAT)]);
   routeOptions.value = routeRes.data || [];
   modelOptions.value = modelRes.data || [];
   if (routeOptions.value.length && !routeOptions.value.some(item => item.scene === scene.value)) {

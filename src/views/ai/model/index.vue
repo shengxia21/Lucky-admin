@@ -61,17 +61,17 @@
         </el-table-column>
         <el-table-column label="上下文" align="center" width="110">
           <template #default="scope">
-            {{ scope.row.modelType === 'embedding' ? '-' : scope.row.contextWindow }}
+            {{ scope.row.modelType === AiModelTypeEnum.EMBEDDING ? '-' : scope.row.contextWindow }}
           </template>
         </el-table-column>
         <el-table-column label="向量维度" align="center" width="100">
           <template #default="scope">
-            {{ scope.row.modelType === 'embedding' ? scope.row.dimension || '未配置' : '-' }}
+            {{ scope.row.modelType === AiModelTypeEnum.EMBEDDING ? scope.row.dimension || '未配置' : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="能力" align="center" width="160">
           <template #default="scope">
-            <span v-if="scope.row.modelType === 'embedding'">-</span>
+            <span v-if="scope.row.modelType === AiModelTypeEnum.EMBEDDING">-</span>
             <template v-else>
               <el-tag v-if="scope.row.supportStream === '1'" size="small" class="cap-tag">流式</el-tag>
               <el-tag v-if="scope.row.supportTool === '1'" size="small" type="success" class="cap-tag">工具</el-tag>
@@ -132,7 +132,7 @@
         <el-form-item label="模型标识" prop="modelKey">
           <el-input v-model="form.modelKey" placeholder="如 deepseek-chat" />
         </el-form-item>
-        <el-row v-if="form.modelType !== 'embedding'">
+        <el-row v-if="form.modelType !== AiModelTypeEnum.EMBEDDING">
           <el-col :span="12">
             <el-form-item label="上下文长度">
               <el-input-number v-model="form.contextWindow" controls-position="right" :min="0" style="width: 100%" />
@@ -145,18 +145,18 @@
           </el-col>
         </el-row>
         <el-row>
-          <el-col v-if="form.modelType !== 'embedding'" :span="12">
+          <el-col v-if="form.modelType !== AiModelTypeEnum.EMBEDDING" :span="12">
             <el-form-item label="默认温度">
               <el-input-number v-model="form.temperature" controls-position="right" :min="0" :max="2" :step="0.1" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="form.modelType === 'embedding' ? 24 : 12">
+          <el-col :span="form.modelType === AiModelTypeEnum.EMBEDDING ? 24 : 12">
             <el-form-item label="排序">
               <el-input-number v-model="form.sortOrder" controls-position="right" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item v-if="form.modelType === 'embedding'" prop="dimension">
+        <el-form-item v-if="form.modelType === AiModelTypeEnum.EMBEDDING" prop="dimension">
           <template #label>
             <span>
               <el-tooltip content="须与模型实际输出维度一致，创建知识库时会校验；填错会导致分片写入失败" placement="top">
@@ -167,7 +167,7 @@
           </template>
           <el-input-number v-model="form.dimension" controls-position="right" :min="1" :max="8192" :step="1" style="width: 200px" />
         </el-form-item>
-        <el-form-item v-if="form.modelType !== 'embedding'" label="能力开关">
+        <el-form-item v-if="form.modelType !== AiModelTypeEnum.EMBEDDING" label="能力开关">
           <el-checkbox v-model="form.supportStream" true-value="1" false-value="0">流式输出</el-checkbox>
           <el-checkbox v-model="form.supportTool" true-value="1" false-value="0">工具调用</el-checkbox>
           <el-checkbox v-model="form.supportVision" true-value="1" false-value="0">多模态</el-checkbox>
@@ -222,6 +222,7 @@
 </template>
 
 <script setup name="AiModel" lang="ts">
+import { AiModelTypeEnum } from '@/api/ai/enums';
 import { optionProvider } from '@/api/ai/provider';
 import type { ProviderVO } from '@/api/ai/provider/types';
 import { addModel, delModel, getModel, listModel, testModel, updateModel } from '@/api/ai/model';
@@ -266,7 +267,7 @@ const initFormData: ModelForm = {
   providerId: undefined,
   modelName: '',
   modelKey: '',
-  modelType: 'chat',
+  modelType: AiModelTypeEnum.CHAT,
   contextWindow: 32000,
   supportStream: '1',
   supportTool: '0',
@@ -350,12 +351,12 @@ const submitForm = () => {
     if (!valid) {
       return;
     }
-    if (form.value.modelType === 'embedding' && !(form.value.dimension && form.value.dimension > 0)) {
+    if (form.value.modelType === AiModelTypeEnum.EMBEDDING && !(form.value.dimension && form.value.dimension > 0)) {
       modal.msgWarning('请填写向量维度，须与模型实际输出维度一致');
       return;
     }
     const payload: ModelForm = { ...form.value };
-    if (payload.modelType !== 'embedding') {
+    if (payload.modelType !== AiModelTypeEnum.EMBEDDING) {
       payload.dimension = undefined;
     }
     payload.modelId ? await updateModel(payload) : await addModel(payload);
@@ -375,7 +376,7 @@ const handleDelete = async (row?: Partial<ModelVO>) => {
 
 const handleTest = async (row: Partial<ModelVO>) => {
   const label = row.modelName || row.modelKey || '当前模型';
-  const isEmbedding = row.modelType === 'embedding';
+  const isEmbedding = row.modelType === AiModelTypeEnum.EMBEDDING;
   const startAt = Date.now();
   testing.value = row.modelId!;
   try {
