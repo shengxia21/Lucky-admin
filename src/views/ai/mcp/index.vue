@@ -52,15 +52,46 @@
             <el-radio v-for="dict in ai_mcp_transport" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="连接地址" prop="endpoint">
+        <el-form-item prop="endpoint">
+          <template #label>
+            <span class="form-label">
+              <el-tooltip placement="top" :popper-style="{ maxWidth: '380px', lineHeight: '1.6' }">
+                <template #content>
+                  <div>http：填服务地址，如 http://localhost:3001/mcp</div>
+                  <div>stdio：支持三种写法，按首字符自动识别</div>
+                  <div>1. 空格分隔：node D:/mcp/server.js</div>
+                  <div>2. JSON 数组（路径含空格时用）：["node","D:/a b/server.js"]</div>
+                  <div>3. JSON 对象（可配环境变量与工作目录）：{"command":"node","args":["D:/a b/server.js"],"env":{"API_KEY":"xxx"},"workingDirectory":"D:/a b"}</div>
+                </template>
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              连接地址
+            </span>
+          </template>
           <el-input
             v-model="form.endpoint"
             type="textarea"
             :rows="2"
-            :placeholder="form.transport === AiMcpTransportEnum.STDIO ? '启动命令，如 npx -y @modelcontextprotocol/server-filesystem /data' : '如 http://localhost:3001/mcp'"
+            :placeholder="
+              form.transport === AiMcpTransportEnum.STDIO
+                ? '启动命令，如 node D:/mcp/server.js；路径含空格时用 JSON 数组'
+                : '如 http://localhost:3001/mcp'
+            "
           />
         </el-form-item>
-        <el-form-item label="请求头">
+        <el-form-item>
+          <template #label>
+            <span class="form-label">
+              <el-tooltip
+                content="仅 HTTP 传输生效，作为每次请求的附加请求头，用于对接需要鉴权的服务"
+                placement="top"
+                :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }"
+              >
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              请求头
+            </span>
+          </template>
           <el-input v-model="form.headers" type="textarea" :rows="2" placeholder='{"Authorization":"Bearer xxx"}' />
         </el-form-item>
         <el-form-item label="状态">
@@ -203,4 +234,10 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
+
+.form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 </style>
