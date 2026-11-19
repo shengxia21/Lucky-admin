@@ -100,10 +100,33 @@
 
 <script setup name="AiAgentChat" lang="ts">
 import { optionAgent, streamAgentChat } from '@/api/ai/agent';
-import type { AgentToolStep, AgentUiMessage, AgentVO } from '@/api/ai/agent/types';
-import { AI_TOOL_EVENT_APPROVAL, AI_TOOL_EVENT_CALL, AI_TOOL_EVENT_RESULT } from '@/api/ai/constants';
+import type { AgentVO } from '@/api/ai/agent/types';
+import { AI_TOOL_EVENT_APPROVAL, AI_TOOL_EVENT_CALL, AI_TOOL_EVENT_RESULT, type AiToolEventType } from '@/api/ai/constants';
 import modal from '@/plugins/modal';
 import { useRoute } from 'vue-router';
+
+/**
+ * 智能体工具调用步骤，由 SSE 的 tool 事件累积而来
+ */
+interface AgentToolStep {
+  type: AiToolEventType;
+  toolCode: string;
+  toolName?: string;
+  arguments?: string;
+  result?: string;
+  riskLevel?: string;
+  invocationId?: number | string;
+  latencyMs?: number;
+}
+
+/**
+ * 智能体对话页消息，一次提问可能触发多个工具步骤
+ */
+interface AgentUiMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  tools: AgentToolStep[];
+}
 
 const route = useRoute();
 const agentOptions = ref<AgentVO[]>([]);

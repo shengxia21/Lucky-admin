@@ -85,12 +85,23 @@
 import { streamChat } from '@/api/ai/chat';
 import { AI_SCENE_CHAT } from '@/api/ai/constants';
 import { AiModelTypeEnum } from '@/api/ai/enums';
-import type { ChatMessage, ChatUiMessage } from '@/api/ai/chat/types';
+import type { ChatMessage } from '@/api/ai/chat/types';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
 import { optionRoute } from '@/api/ai/route';
 import type { RouteVO } from '@/api/ai/route/types';
 import modal from '@/plugins/modal';
+
+/**
+ * 对话页消息
+ * <p>
+ * 只描述页面气泡需要的字段，role 仅 user / assistant：
+ * 系统提示词不进入气泡，由提交前的 buildMessages 补齐。
+ */
+interface ChatUiMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
 
 const routeOptions = ref<RouteVO[]>([]);
 const modelOptions = ref<ModelVO[]>([]);

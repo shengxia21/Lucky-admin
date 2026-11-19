@@ -1,7 +1,6 @@
 /**
  * AI 智能体类型定义
  */
-import type { AiToolEventType } from '@/api/ai/constants';
 
 export interface AgentVO extends BaseEntity {
   agentId: number | string;
@@ -55,23 +54,4 @@ export interface AgentStreamHandlers {
   onMessage: (content: string) => void;
   onDone: (payload: any) => void;
   onError: (message: string) => void;
-}
-
-/** 智能体工具调用步骤，由 SSE 的 tool 事件累积而来 */
-export interface AgentToolStep {
-  type: AiToolEventType;
-  toolCode: string;
-  toolName?: string;
-  arguments?: string;
-  result?: string;
-  riskLevel?: string;
-  invocationId?: number | string;
-  latencyMs?: number;
-}
-
-/** 智能体对话页消息，一次提问可能触发多个工具步骤 */
-export interface AgentUiMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  tools: AgentToolStep[];
 }

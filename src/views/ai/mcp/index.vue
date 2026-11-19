@@ -15,6 +15,7 @@
         </div>
       </template>
       <el-table v-loading="loading" border :data="serverList">
+        <el-table-column label="服务ID" align="center" prop="serverId" width="190" show-overflow-tooltip />
         <el-table-column label="服务编码" align="center" prop="serverCode" width="160" />
         <el-table-column label="服务名称" align="center" prop="serverName" width="180" />
         <el-table-column label="传输方式" align="center" width="120">

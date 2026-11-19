@@ -92,9 +92,17 @@
 <script setup name="AiRag" lang="ts">
 import { AI_SCENE_RAG } from '@/api/ai/constants';
 import { optionKb } from '@/api/ai/knowledge';
-import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
+import type { KnowledgeBaseVO, RetrievedChunk } from '@/api/ai/knowledge/types';
 import { streamRag } from '@/api/ai/rag';
-import type { RagUiMessage } from '@/api/ai/rag/types';
+
+/**
+ * RAG 问答页消息，附带检索命中的引用片段
+ */
+interface RagUiMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  references?: RetrievedChunk[];
+}
 
 const kbOptions = ref<KnowledgeBaseVO[]>([]);
 const kbId = ref<number | string | undefined>(undefined);

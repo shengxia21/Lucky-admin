@@ -55,8 +55,20 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="类型">
-              <el-select v-model="form.toolType" style="width: 100%">
+            <el-form-item>
+              <template #label>
+                <span class="form-label">
+                  <el-tooltip
+                    content="切换类型会重新带入对应的参数定义与调用配置示例，原有内容会被覆盖"
+                    placement="top"
+                    :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }"
+                  >
+                    <el-icon><question-filled /></el-icon>
+                  </el-tooltip>
+                  类型
+                </span>
+              </template>
+              <el-select v-model="form.toolType" style="width: 100%" @change="handleToolTypeChange">
                 <el-option v-for="dict in ai_tool_type" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
@@ -84,28 +96,35 @@
         <el-form-item>
           <template #label>
             <span class="form-label">
-              <el-tooltip
-                content="JSON 数组：name / type(string,integer,number,boolean,array) / description / required"
-                placement="top"
-                :popper-style="{ maxWidth: '340px', lineHeight: '1.6' }"
-              >
+              <el-tooltip placement="top" :popper-style="{ maxWidth: '380px', lineHeight: '1.6' }">
+                <template #content>
+                  <div>JSON 数组，每个参数一项：</div>
+                  <div>name：参数名，模型按此名传参，建议使用英文</div>
+                  <div>type：string / integer / number / boolean / array</div>
+                  <div>description：参数含义，写得越具体模型填得越准</div>
+                  <div>required：是否必填</div>
+                  <div style="margin-top: 6px">{{ currentHint.paramsTip }}</div>
+                </template>
                 <el-icon><question-filled /></el-icon>
               </el-tooltip>
               参数定义
             </span>
           </template>
-          <el-input v-model="form.paramsSchema" type="textarea" :rows="4" placeholder='[{"name":"orderNo","type":"string","description":"订单号","required":true}]' />
+          <el-input v-model="form.paramsSchema" type="textarea" :rows="6" :placeholder="currentHint.paramsSchema" />
         </el-form-item>
         <el-form-item>
           <template #label>
             <span class="form-label">
-              <el-tooltip :content="configHint.tip" placement="top" :popper-style="{ maxWidth: '340px', lineHeight: '1.6' }">
+              <el-tooltip placement="top" :popper-style="{ maxWidth: '400px', lineHeight: '1.6' }">
+                <template #content>
+                  <div v-for="(line, index) in currentHint.configTip" :key="index">{{ line }}</div>
+                </template>
                 <el-icon><question-filled /></el-icon>
               </el-tooltip>
               调用配置
             </span>
           </template>
-          <el-input v-model="form.config" type="textarea" :rows="5" :placeholder="configHint.placeholder" />
+          <el-input v-model="form.config" type="textarea" :rows="7" :placeholder="currentHint.config" />
         </el-form-item>
         <el-form-item label="所需权限">
           <el-input v-model="form.permission" placeholder="如 system:user:list，留空表示不校验" />
@@ -142,14 +161,83 @@ const { loading, withLoading } = useLoading(true);
 const total = ref(0);
 const toolFormRef = ref<ElFormInstance>();
 
+/**
+ * 各接入方式的示例与填写说明
+ * <p>
+ * 三种类型的参数定义与调用配置结构完全不同，示例必须跟着类型走：
+ * 切换类型时直接带入对应模板，通常只需改地址、Bean、服务ID等少量字段。
+ */
+interface ToolTypeHint {
+  /** 参数定义示例 */
+  paramsSchema: string;
+  /** 调用配置示例 */
+  config: string;
+  /** 参数定义的补充说明 */
+  paramsTip: string;
+  /** 调用配置的逐项说明 */
+  configTip: string[];
+}
+
+const TOOL_HINTS: Record<string, ToolTypeHint> = {
+  [AiToolTypeEnum.HTTP]: {
+    paramsSchema: `[
+  {"name": "orderNo", "type": "string", "description": "订单号，如 A001", "required": true}
+]`,
+    config: `{
+  "url": "http://localhost:8080/api/order/\${orderNo}",
+  "method": "GET",
+  "headers": {"X-Api-Key": "test-key"}
+}`,
+    paramsTip: 'URL 中用到的占位参数也要在这里声明，否则模型不知道该填什么。',
+    configTip: [
+      'url：接口地址，支持 ${参数名} 占位',
+      'method：GET / POST / PUT / DELETE / PATCH，缺省 POST',
+      'headers：请求头对象，值同样支持 ${参数名}',
+      '参数处理：GET / DELETE 拼到查询串，POST / PUT / PATCH 作为 JSON 请求体'
+    ]
+  },
+  [AiToolTypeEnum.LOCAL]: {
+    paramsSchema: `[
+  {"name": "configKey", "type": "string", "description": "参数键名，如 sys.index.skinName", "required": true}
+]`,
+    config: `{
+  "bean": "sysConfigService",
+  "method": "selectConfigByKey"
+}`,
+    paramsTip: '参数名必须与目标方法的形参名完全一致，例如 selectConfigByKey(String configKey) 就填 configKey。',
+    configTip: [
+      'bean：Spring Bean 名称，一般是类名首字母小写，如 sysConfigService',
+      'method：方法名，存在重载时按参数个数匹配',
+      '调用参数按方法形参名绑定，类型自动转换，缺省参数传 null'
+    ]
+  },
+  [AiToolTypeEnum.MCP]: {
+    paramsSchema: `[
+  {"name": "text", "type": "string", "description": "要回显的文本", "required": true}
+]`,
+    config: `{
+  "serverId": 1,
+  "toolName": "echo"
+}`,
+    paramsTip: '参数名与 MCP 工具的入参名保持一致，可先在「MCP 服务」页预览工具的入参定义。',
+    configTip: [
+      'serverId：MCP 服务ID，可在「MCP 服务」页查看',
+      'toolName：MCP 侧真实工具名，留空时取工具编码',
+      '风险等级需按工具的实际影响自行设置，高风险会走审批'
+    ]
+  }
+};
+
+const lastToolType = ref<string>(AiToolTypeEnum.HTTP);
+
 const initFormData: ToolForm = {
   toolId: undefined,
   toolCode: '',
   toolName: '',
   toolType: AiToolTypeEnum.HTTP,
   description: '',
-  paramsSchema: '[\n  {"name": "", "type": "string", "description": "", "required": true}\n]',
-  config: '{\n  "url": "http://localhost:8080/",\n  "method": "GET",\n  "headers": {}\n}',
+  paramsSchema: TOOL_HINTS[AiToolTypeEnum.HTTP].paramsSchema,
+  config: TOOL_HINTS[AiToolTypeEnum.HTTP].config,
   permission: '',
   riskLevel: AiToolRiskEnum.LOW,
   status: '0',
@@ -174,29 +262,25 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
 });
 
 /**
- * 调用配置示例与说明
- * <p>
- * http / local / mcp 三种接入方式的 config 结构完全不同，提示必须跟着类型走，
- * 否则选到本地方法却看到 GET 参数拼查询串的说明。
+ * 当前接入方式对应的示例与说明
  */
-const configHint = computed(() => {
-  if (form.value.toolType === AiToolTypeEnum.LOCAL) {
-    return {
-      placeholder: '{"bean":"orderService","method":"queryOrder"}',
-      tip: '填 Spring Bean 名称与方法名；方法入参按参数名从调用参数中取值，类型自动转换，缺省传 null'
-    };
+const currentHint = computed<ToolTypeHint>(() => TOOL_HINTS[form.value.toolType] ?? TOOL_HINTS[AiToolTypeEnum.HTTP]);
+
+/**
+ * 切换接入方式时带入对应示例
+ * <p>
+ * 类型决定了两段 JSON 的结构，旧配置对新类型没有意义，因此直接替换为示例，
+ * 用户在此基础上改地址、Bean 或服务ID即可。
+ */
+const handleToolTypeChange = (value: string) => {
+  const hint = TOOL_HINTS[value];
+  if (!hint || value === lastToolType.value) {
+    return;
   }
-  if (form.value.toolType === AiToolTypeEnum.MCP) {
-    return {
-      placeholder: '{"serverId":1,"toolName":"read_file"}',
-      tip: '填 MCP 服务ID与工具名；工具名留空时取工具编码，风险等级需自行按实际情况选择'
-    };
-  }
-  return {
-    placeholder: '{"url":"http://localhost:8080/xxx/${orderNo}","method":"GET","headers":{}}',
-    tip: 'GET/DELETE 参数拼查询串，POST/PUT/PATCH 参数作为 JSON 请求体；URL 与请求头支持 ${参数名} 占位'
-  };
-});
+  form.value.paramsSchema = hint.paramsSchema;
+  form.value.config = hint.config;
+  lastToolType.value = value;
+};
 
 const getList = async () => {
   await withLoading(async () => {
@@ -208,6 +292,7 @@ const getList = async () => {
 
 const handleAdd = () => {
   resetForm();
+  lastToolType.value = form.value.toolType;
   openDialog('新增工具');
 };
 
@@ -215,6 +300,8 @@ const handleUpdate = async (row: Partial<ToolVO>) => {
   resetForm();
   const res = await getTool(row.toolId!);
   Object.assign(form.value, res.data);
+  // 以库里的类型为基准，后续切换类型时才能正确替换示例
+  lastToolType.value = form.value.toolType;
   showDialog('修改工具');
 };
 
