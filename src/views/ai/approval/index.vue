@@ -33,7 +33,7 @@
           <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
         </el-table-column>
         <el-table-column label="智能体" align="center" prop="agentCode" width="150" />
-        <el-table-column label="工具" align="center" prop="toolName" width="160" />
+        <el-table-column label="工具" align="center" prop="toolName" width="160" show-overflow-tooltip />
         <el-table-column label="参数" align="left" prop="arguments" show-overflow-tooltip />
         <el-table-column label="风险" align="center" width="100">
           <template #default="scope">
