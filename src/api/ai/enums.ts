@@ -102,3 +102,35 @@ export enum AiMcpTransportEnum {
    */
   STDIO = 'stdio'
 }
+
+/**
+ * 配额主体，对应字典 ai_quota_subject
+ */
+export enum AiQuotaSubjectEnum {
+  /**
+   * 整个平台共用额度
+   */
+  GLOBAL = 'global',
+  /**
+   * 按部门限额
+   */
+  DEPT = 'dept',
+  /**
+   * 按用户限额
+   */
+  USER = 'user'
+}
+
+/**
+ * 配额周期，对应字典 ai_quota_period
+ */
+export enum AiQuotaPeriodEnum {
+  /**
+   * 每日零点重置
+   */
+  DAILY = 'daily',
+  /**
+   * 每月一号零点重置
+   */
+  MONTHLY = 'monthly'
+}
