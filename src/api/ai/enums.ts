@@ -134,3 +134,53 @@ export enum AiQuotaPeriodEnum {
    */
   MONTHLY = 'monthly'
 }
+
+/**
+ * 评测目标类型，对应字典 ai_eval_target
+ */
+export enum AiEvalTargetEnum {
+  /**
+   * 知识库问答，考察检索与生成
+   */
+  RAG = 'rag',
+  /**
+   * 智能体，考察含工具调用的完整链路
+   */
+  AGENT = 'agent',
+  /**
+   * 通用对话，只测模型本身
+   */
+  CHAT = 'chat'
+}
+
+/**
+ * 评测批次状态，对应字典 ai_eval_run_status
+ */
+export enum AiEvalRunStatusEnum {
+  /**
+   * 运行中，页面需轮询
+   */
+  RUNNING = 'running',
+  /**
+   * 已完成
+   */
+  FINISHED = 'finished',
+  /**
+   * 执行失败
+   */
+  FAILED = 'failed'
+}
+
+/**
+ * 评测单条结果，对应字典 ai_eval_passed
+ */
+export enum AiEvalPassedEnum {
+  /**
+   * 通过
+   */
+  PASSED = '1',
+  /**
+   * 未通过
+   */
+  FAILED = '0'
+}
