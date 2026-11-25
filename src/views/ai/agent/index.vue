@@ -240,6 +240,8 @@ const submitForm = () => {
     form.value.toolIds = toolIds.value.join(',');
     form.value.mcpServerIds = mcpIds.value.join(',');
     form.value.kbIds = kbIds.value.join(',');
+    // 清空「指定模型」表示按场景路由，统一成 undefined，避免空串传给后端的 Long
+    form.value.modelId = form.value.modelId || undefined;
     form.value.agentId ? await updateAgent(form.value) : await addAgent(form.value);
     modal.msgSuccess('操作成功');
     closeDialog();

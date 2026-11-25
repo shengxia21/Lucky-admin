@@ -117,7 +117,7 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="datasetForm.targetType === AiEvalTargetEnum.AGENT" label="被测智能体" prop="agentId">
-          <el-select v-model="datasetForm.agentId" placeholder="请选择智能体" style="width: 100%">
+          <el-select v-model="datasetForm.agentId" placeholder="请选择智能体" style="width: 100%" @change="onAgentChange">
             <el-option v-for="item in agentOptions" :key="item.agentId" :label="item.agentName" :value="item.agentId" />
           </el-select>
         </el-form-item>
@@ -126,8 +126,16 @@
             <el-option v-for="item in kbOptions" :key="item.kbId" :label="item.kbName" :value="item.kbId" />
           </el-select>
         </el-form-item>
-        <el-form-item label="场景">
-          <el-input v-model="datasetForm.scene" placeholder="默认 chat；RAG 建议填 rag" />
+        <el-form-item label="场景" prop="scene">
+          <template #label>
+            <span class="form-label">
+              <el-tooltip placement="top" :content="sceneTip" :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }">
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              场景
+            </span>
+          </template>
+          <el-input v-model="datasetForm.scene" placeholder="如 chat / rag / agent" />
         </el-form-item>
         <el-form-item label="描述">
           <el-input v-model="datasetForm.description" type="textarea" :rows="2" />
@@ -156,7 +164,9 @@
         <el-table-column label="问题" align="left" prop="question" show-overflow-tooltip />
         <el-table-column label="期望关键词" align="left" prop="expectKeywords" width="180" show-overflow-tooltip />
         <el-table-column label="禁止词" align="left" prop="forbidKeywords" width="140" show-overflow-tooltip />
-        <el-table-column label="期望文档" align="left" prop="expectDocIds" width="120" show-overflow-tooltip />
+        <el-table-column label="期望文档" align="left" width="180" show-overflow-tooltip>
+          <template #default="scope">{{ expectDocLabel(scope.row.expectDocIds) }}</template>
+        </el-table-column>
         <el-table-column label="操作" width="140" align="center">
           <template #default="scope">
             <el-button link type="primary" icon="Edit" @click="handleUpdateCase(scope.row)"></el-button>
@@ -178,8 +188,19 @@
         <el-form-item label="禁止词">
           <el-input v-model="caseForm.forbidKeywords" placeholder="如 不确定,抱歉，命中任一即不通过" />
         </el-form-item>
-        <el-form-item label="期望文档ID">
-          <el-input v-model="caseForm.expectDocIds" placeholder="如 123,456，引用命中任一即通过" />
+        <el-form-item label="期望文档">
+          <el-select
+            v-model="expectDocIdList"
+            multiple
+            filterable
+            clearable
+            :loading="docLoading"
+            :disabled="!docOptions.length"
+            :placeholder="docPlaceholder"
+            style="width: 100%"
+          >
+            <el-option v-for="doc in docOptions" :key="doc.docId" :label="doc.docName" :value="String(doc.docId)" />
+          </el-select>
         </el-form-item>
         <el-form-item label="参考答案">
           <el-input v-model="caseForm.referenceAnswer" type="textarea" :rows="3" placeholder="仅供人工比对，不参与自动评分" />
@@ -269,8 +290,8 @@ import type {
   EvalRunQuery,
   EvalRunVO
 } from '@/api/ai/eval/types';
-import { optionKb } from '@/api/ai/knowledge';
-import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
+import { optionDoc, optionKb } from '@/api/ai/knowledge';
+import type { DocumentVO, KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
@@ -287,9 +308,15 @@ const TAB_RUN = 'run';
 /** 通过率达标线，达到即视为回归通过 */
 const PASS_RATE_THRESHOLD = 80;
 
+/** 智能体评测的默认场景标识，选定智能体后改为跟随其自身配置 */
+const SCENE_AGENT = 'agent';
+
 const activeTab = ref(TAB_DATASET);
 const agentOptions = ref<AgentVO[]>([]);
 const kbOptions = ref<KnowledgeBaseVO[]>([]);
+/** 期望文档候选，来源为当前数据集关联的知识库 */
+const docOptions = ref<DocumentVO[]>([]);
+const docLoading = ref(false);
 
 const datasetList = ref<EvalDatasetVO[]>([]);
 const caseList = ref<EvalCaseVO[]>([]);
@@ -347,6 +374,33 @@ const initCaseForm: EvalCaseForm = {
 const datasetForm = ref<EvalDatasetForm>({ ...initDatasetForm });
 const caseForm = ref<EvalCaseForm>({ ...initCaseForm });
 
+/** 评测目标是否为智能体，智能体场景取自其自身配置 */
+const isAgentTarget = computed(() => datasetForm.value.targetType === AiEvalTargetEnum.AGENT);
+
+/** 场景字段说明，随评测目标切换 */
+const sceneTip = computed(() => {
+  if (isAgentTarget.value) {
+    return '智能体评测默认填 agent；选定被测智能体后自动带出其配置的场景，仍可手工调整。智能体实际执行按自身配置路由，这里的值只作数据集记录与展示';
+  }
+  if (datasetForm.value.targetType === AiEvalTargetEnum.RAG) {
+    return '知识库问答按该场景选择模型路由，一般填 rag；场景未配置路由时会回退到 chat';
+  }
+  return '通用对话按该场景选择模型路由，一般填 chat';
+});
+
+/** 期望文档多选，界面用数组，落库仍是英文逗号分隔的字符串 */
+const expectDocIdList = computed<string[]>({
+  get: () => (caseForm.value.expectDocIds ? caseForm.value.expectDocIds.split(',').filter(Boolean) : []),
+  set: value => {
+    caseForm.value.expectDocIds = value.join(',');
+  }
+});
+
+/** 没有关联知识库时提示原因，避免用户以为下拉坏了 */
+const docPlaceholder = computed(() =>
+  docOptions.value.length ? '不选则不校验引用，选中任一即通过' : '当前数据集没有关联的知识库文档'
+);
+
 const datasetRules = {
   datasetName: [{ required: true, message: '数据集名称不能为空', trigger: 'blur' }],
   targetType: [{ required: true, message: '评测目标不能为空', trigger: 'change' }],
@@ -379,6 +433,30 @@ const loadOptions = async () => {
   kbOptions.value = kbRes.data || [];
 };
 
+/**
+ * 选定智能体后带出其场景
+ * <p>
+ * 只在用户主动切换智能体时触发，回显数据集不重新计算，页面展示以库里的值为准。
+ */
+const onAgentChange = (agentId?: number | string) => {
+  const agent = agentOptions.value.find(item => item.agentId === agentId);
+  datasetForm.value.scene = agent?.scene || SCENE_AGENT;
+};
+
+/** 场景留空时按目标类型补默认值，避免落库空串 */
+const ensureScene = () => {
+  if (datasetForm.value.scene) {
+    return;
+  }
+  if (datasetForm.value.targetType === AiEvalTargetEnum.AGENT) {
+    datasetForm.value.scene = SCENE_AGENT;
+  } else if (datasetForm.value.targetType === AiEvalTargetEnum.RAG) {
+    datasetForm.value.scene = AI_SCENE_RAG;
+  } else {
+    datasetForm.value.scene = AI_SCENE_CHAT;
+  }
+};
+
 const getDatasets = async () => {
   await withLoading(async () => {
     const res = await listDataset(datasetQuery.value);
@@ -390,6 +468,11 @@ const getDatasets = async () => {
 const onTargetChange = (value: string) => {
   datasetForm.value.agentId = undefined;
   datasetForm.value.kbId = undefined;
+  if (value === AiEvalTargetEnum.AGENT) {
+    // 选定智能体后会带出它自己的场景，这里先给智能体评测的默认标识
+    datasetForm.value.scene = SCENE_AGENT;
+    return;
+  }
   datasetForm.value.scene = value === AiEvalTargetEnum.RAG ? AI_SCENE_RAG : AI_SCENE_CHAT;
 };
 
@@ -401,6 +484,7 @@ const handleAddDataset = () => {
 
 const handleUpdateDataset = async (row: Partial<EvalDatasetVO>) => {
   const res = await getDataset(row.datasetId!);
+  // 直接用库里的值回显，不再按智能体配置覆盖，避免页面显示与数据库不一致
   datasetForm.value = { ...initDatasetForm, ...res.data };
   datasetDialog.title = '修改数据集';
   datasetDialog.visible = true;
@@ -411,6 +495,7 @@ const submitDataset = () => {
     if (!valid) {
       return;
     }
+    ensureScene();
     datasetForm.value.datasetId ? await updateDataset(datasetForm.value) : await addDataset(datasetForm.value);
     modal.msgSuccess('操作成功');
     datasetDialog.visible = false;
@@ -433,12 +518,60 @@ const handleTrigger = async (row: Partial<EvalDatasetVO>) => {
   await getRuns();
 };
 
-const openCases = (row: Partial<EvalDatasetVO>) => {
+const openCases = async (row: Partial<EvalDatasetVO>) => {
   currentDataset.value = row;
   caseQuery.value.datasetId = row.datasetId;
   caseQuery.value.pageNum = 1;
   caseDrawer.visible = true;
+  await loadDocOptions();
   getCases();
+};
+
+/** 用例期望文档的候选知识库：RAG 取数据集绑定库，智能体取它关联的库 */
+const docKbIds = () => {
+  const ids = new Set<string>();
+  if (currentDataset.value.kbId) {
+    ids.add(String(currentDataset.value.kbId));
+  }
+  const agent = agentOptions.value.find(item => item.agentId === currentDataset.value.agentId);
+  (agent?.kbIds || '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean)
+    .forEach(id => ids.add(id));
+  return [...ids];
+};
+
+/** 加载期望文档下拉：按知识库逐个取文档后合并，单个库失败不影响其它库 */
+const loadDocOptions = async () => {
+  const kbIds = docKbIds();
+  docOptions.value = [];
+  if (!kbIds.length) {
+    return;
+  }
+  docLoading.value = true;
+  try {
+    const results = await Promise.all(kbIds.map(kbId => optionDoc(kbId)));
+    docOptions.value = results.flatMap(res => res.data || []);
+  } catch {
+    // 没有知识库查看权限时下拉留空，不影响用例本身的增删改
+    docOptions.value = [];
+  } finally {
+    docLoading.value = false;
+  }
+};
+
+/** 期望文档展示：能匹配到名称就用名称，找不到回退成 #ID */
+const expectDocLabel = (value?: string) => {
+  if (!value) {
+    return '';
+  }
+  return value
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean)
+    .map(id => docOptions.value.find(doc => String(doc.docId) === id)?.docName || `#${id}`)
+    .join('、');
 };
 
 const getCases = async () => {
@@ -535,6 +668,12 @@ onMounted(() => {
   flex: 1;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .detail-box {

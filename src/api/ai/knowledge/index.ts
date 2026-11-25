@@ -70,6 +70,15 @@ export function listDoc(query: DocumentQuery): AxiosPromise<PageResult<DocumentV
   });
 }
 
+// 查询知识库下的文档下拉
+export function optionDoc(kbId: number | string): AxiosPromise<DocumentVO[]> {
+  return request({
+    url: '/ai/kb/doc/option',
+    method: 'get',
+    params: { kbId }
+  });
+}
+
 // 上传文档
 export function uploadDoc(kbId: number | string, file: File) {
   const data = new FormData();
