@@ -184,3 +184,35 @@ export enum AiEvalPassedEnum {
    */
   FAILED = '0'
 }
+
+/**
+ * 可授权资源类型，对应字典 ai_resource_type
+ */
+export enum AiResourceTypeEnum {
+  /**
+   * 模型
+   */
+  MODEL = 'model',
+  /**
+   * 智能体
+   */
+  AGENT = 'agent',
+  /**
+   * 知识库
+   */
+  KB = 'kb'
+}
+
+/**
+ * 授权对象类型，对应字典 ai_grant_subject
+ */
+export enum AiGrantSubjectEnum {
+  /**
+   * 角色，批量维护的首选粒度
+   */
+  ROLE = 'role',
+  /**
+   * 用户，用于临时放开
+   */
+  USER = 'user'
+}
