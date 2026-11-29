@@ -27,6 +27,14 @@ export function optionKb(): AxiosPromise<KnowledgeBaseVO[]> {
   });
 }
 
+// 查询当前用户可使用的知识库，按资源授权收窄，用于问答等消费场景
+export function usableKbs(): AxiosPromise<KnowledgeBaseVO[]> {
+  return request({
+    url: '/ai/kb/usable',
+    method: 'get'
+  });
+}
+
 // 知识库详情
 export function getKb(kbId: number | string): AxiosPromise<KnowledgeBaseVO> {
   return request({

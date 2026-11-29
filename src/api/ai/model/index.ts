@@ -21,6 +21,15 @@ export function optionModel(modelType?: string): AxiosPromise<ModelVO[]> {
   });
 }
 
+// 查询当前用户可使用的模型，按资源授权收窄，用于对话等消费场景
+export function usableModels(modelType?: string): AxiosPromise<ModelVO[]> {
+  return request({
+    url: '/ai/model/usable',
+    method: 'get',
+    params: { modelType }
+  });
+}
+
 // 查询模型详情
 export function getModel(modelId: number | string): AxiosPromise<ModelVO> {
   return request({

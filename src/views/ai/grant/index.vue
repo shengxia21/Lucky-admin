@@ -13,7 +13,7 @@
 
       <el-alert type="info" :closable="false" show-icon class="grant-tip">
         <template #title>
-          未配置授权的资源默认不限制；一旦给某个资源配置了角色，只有被授权的角色可以使用它。
+          未配置授权的资源默认不限制；一旦配置了角色或用户，只有被授权的对象可以使用它。
         </template>
       </el-alert>
 
@@ -38,8 +38,14 @@
         </el-form-item>
 
         <el-form-item label="授权角色">
-          <el-select v-model="roleIds" multiple filterable placeholder="选择可见该资源的角色" style="width: 100%">
+          <el-select v-model="roleIds" multiple filterable placeholder="按角色批量授权" style="width: 100%">
             <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="授权用户">
+          <el-select v-model="userIds" multiple filterable placeholder="按用户单独授权" style="width: 100%">
+            <el-option v-for="item in userOptions" :key="item.userId" :label="userLabel(item)" :value="item.userId" />
           </el-select>
           <div class="form-tip">
             {{ grantStateText }}
@@ -58,14 +64,16 @@
 <script setup name="AiResourceGrant" lang="ts">
 import { optionAgent } from '@/api/ai/agent';
 import type { AgentVO } from '@/api/ai/agent/types';
-import { listGrantByResource, saveRoleGrants } from '@/api/ai/grant';
+import { listGrantByResource, saveGrants } from '@/api/ai/grant';
 import { optionKb } from '@/api/ai/knowledge';
 import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
 import { AiResourceTypeEnum } from '@/api/ai/enums';
-import { listRole } from '@/api/system/role';
+import { optionSelect as optionSelectRole } from '@/api/system/role';
 import type { RoleVO } from '@/api/system/role/types';
+import { optionSelect as optionSelectUser } from '@/api/system/user';
+import type { UserVO } from '@/api/system/user/types';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 
@@ -79,8 +87,10 @@ interface ResourceOption {
 const resourceType = ref<string>(AiResourceTypeEnum.AGENT);
 const resourceId = ref<number | string | undefined>(undefined);
 const roleIds = ref<(number | string)[]>([]);
+const userIds = ref<(number | string)[]>([]);
 const resourceOptions = ref<ResourceOption[]>([]);
 const roleOptions = ref<RoleVO[]>([]);
+const userOptions = ref<UserVO[]>([]);
 const optionLoading = ref(false);
 const saving = ref(false);
 const grantedCount = ref(0);
@@ -92,12 +102,26 @@ const grantStateText = computed(() => {
   if (grantedCount.value === 0) {
     return '当前未配置授权，该资源对所有有菜单权限的人开放';
   }
-  return `当前已限制为 ${grantedCount.value} 个角色，只有这些角色可以使用`;
+  return `当前已限定 ${roleIds.value.length} 个角色、${userIds.value.length} 个用户，只有这些对象可以使用`;
 });
 
+const userLabel = (item: UserVO) => {
+  if (!item.nickName && !item.userName) {
+    return `用户 #${item.userId}`;
+  }
+  return `${item.nickName || item.userName}（${item.userName}）`;
+};
+
+// 角色下拉走 optionselect，一次取全部启用角色，不依赖分页接口
 const loadRoles = async () => {
-  const res = await listRole({ pageNum: 1, pageSize: 500, roleName: '', roleKey: '', status: '' });
-  roleOptions.value = res.data?.rows || [];
+  const res = await optionSelectRole([]);
+  roleOptions.value = res.data || [];
+};
+
+// 用户下拉同理，接口只返回 user_id / user_name / nick_name 三个字段
+const loadUsers = async () => {
+  const res = await optionSelectUser([]);
+  userOptions.value = res.data || [];
 };
 
 const loadResources = async () => {
@@ -125,6 +149,7 @@ const loadResources = async () => {
 const onTypeChange = () => {
   resourceId.value = undefined;
   roleIds.value = [];
+  userIds.value = [];
   grantedCount.value = 0;
   loadResources();
 };
@@ -136,6 +161,7 @@ const loadGrants = async () => {
   const res = await listGrantByResource(resourceType.value, resourceId.value);
   const grants = res.data || [];
   roleIds.value = grants.filter(item => item.subjectType === 'role').map(item => item.subjectId);
+  userIds.value = grants.filter(item => item.subjectType === 'user').map(item => item.subjectId);
   grantedCount.value = grants.length;
 };
 
@@ -145,8 +171,13 @@ const handleSave = async () => {
   }
   saving.value = true;
   try {
-    await saveRoleGrants(resourceType.value, resourceId.value, roleIds.value);
-    modal.msgSuccess(roleIds.value.length ? '授权已更新' : '已清空授权，该资源恢复为不限制');
+    await saveGrants({
+      resourceType: resourceType.value,
+      resourceId: resourceId.value,
+      roleIds: roleIds.value,
+      userIds: userIds.value
+    });
+    modal.msgSuccess(roleIds.value.length || userIds.value.length ? '授权已更新' : '已清空授权，该资源恢复为不限制');
     await loadGrants();
   } catch (e: any) {
     modal.msgError(e?.message || '保存失败');
@@ -158,11 +189,13 @@ const handleSave = async () => {
 const handleClear = async () => {
   await modal.confirm('清空后该资源对所有有菜单权限的人开放，是否继续？');
   roleIds.value = [];
+  userIds.value = [];
   await handleSave();
 };
 
 onMounted(() => {
   loadRoles();
+  loadUsers();
   loadResources();
 });
 </script>

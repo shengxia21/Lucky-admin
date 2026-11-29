@@ -18,3 +18,15 @@ export interface GrantQuery extends PageQuery {
   resourceId?: number | string;
   subjectType?: string;
 }
+
+/**
+ * 授权保存对象
+ * <p>
+ * 覆盖式提交：本次未提交的角色/用户会被清空。
+ */
+export interface GrantSaveForm {
+  resourceType: string;
+  resourceId: number | string;
+  roleIds: (number | string)[];
+  userIds: (number | string)[];
+}

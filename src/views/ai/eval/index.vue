@@ -261,7 +261,7 @@
 </template>
 
 <script setup name="AiEval" lang="ts">
-import { optionAgent } from '@/api/ai/agent';
+import { usableAgents } from '@/api/ai/agent';
 import type { AgentVO } from '@/api/ai/agent/types';
 import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/api/ai/constants';
 import { AiEvalPassedEnum, AiEvalTargetEnum } from '@/api/ai/enums';
@@ -290,7 +290,7 @@ import type {
   EvalRunQuery,
   EvalRunVO
 } from '@/api/ai/eval/types';
-import { optionDoc, optionKb } from '@/api/ai/knowledge';
+import { optionDoc, usableKbs } from '@/api/ai/knowledge';
 import type { DocumentVO, KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import modal from '@/plugins/modal';
@@ -428,7 +428,7 @@ const passRateOf = (row: Partial<EvalRunVO>) => Number(row.passRate || 0);
 const passRateStatus = (row: Partial<EvalRunVO>) => (passRateOf(row) >= PASS_RATE_THRESHOLD ? 'success' : 'exception');
 
 const loadOptions = async () => {
-  const [agentRes, kbRes] = await Promise.all([optionAgent(), optionKb()]);
+  const [agentRes, kbRes] = await Promise.all([usableAgents(), usableKbs()]);
   agentOptions.value = agentRes.data || [];
   kbOptions.value = kbRes.data || [];
 };

@@ -91,7 +91,7 @@
 
 <script setup name="AiRag" lang="ts">
 import { AI_SCENE_RAG } from '@/api/ai/constants';
-import { optionKb } from '@/api/ai/knowledge';
+import { usableKbs } from '@/api/ai/knowledge';
 import type { KnowledgeBaseVO, RetrievedChunk } from '@/api/ai/knowledge/types';
 import { streamRag } from '@/api/ai/rag';
 
@@ -116,7 +116,7 @@ const chatBodyRef = ref<HTMLElement>();
 let controller: AbortController | null = null;
 
 const loadOptions = async () => {
-  const res = await optionKb();
+  const res = await usableKbs();
   kbOptions.value = res.data || [];
 };
 

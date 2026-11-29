@@ -12,6 +12,10 @@ export interface KnowledgeBaseVO extends BaseEntity {
   status: string;
   remark: string;
   docCount: number;
+  /** 是否配置了资源授权，与可见范围是两道闸门，取交集 */
+  grantRestricted?: boolean;
+  /** 已授权的角色/用户数量 */
+  grantCount?: number;
 }
 
 export interface KnowledgeBaseForm {

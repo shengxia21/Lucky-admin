@@ -1,7 +1,7 @@
 import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { GrantQuery, GrantVO } from './types';
+import type { GrantQuery, GrantSaveForm, GrantVO } from './types';
 
 // 分页查询授权
 export function listGrant(query: GrantQuery): AxiosPromise<PageResult<GrantVO>> {
@@ -22,16 +22,16 @@ export function listGrantByResource(resourceType: string, resourceId: number | s
 }
 
 /**
- * 覆盖式保存角色授权
+ * 覆盖式保存资源授权
  * <p>
- * 传空数组表示清空，资源回到「未配置 = 不限制」。
+ * 角色与用户一次提交，本次未提交的对象会被清空；
+ * 两者都传空数组表示清空授权，资源回到「未配置 = 不限制」。
  */
-export function saveRoleGrants(resourceType: string, resourceId: number | string, roleIds: (number | string)[]) {
+export function saveGrants(data: GrantSaveForm) {
   return request({
-    url: '/ai/grant/role',
+    url: '/ai/grant/save',
     method: 'post',
-    params: { resourceType, resourceId },
-    data: roleIds
+    data
   });
 }
 

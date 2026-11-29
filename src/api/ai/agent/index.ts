@@ -27,6 +27,14 @@ export function optionAgent(): AxiosPromise<AgentVO[]> {
   });
 }
 
+// 查询当前用户可使用的智能体，按资源授权收窄，用于对话、评测等消费场景
+export function usableAgents(): AxiosPromise<AgentVO[]> {
+  return request({
+    url: '/ai/agent/usable',
+    method: 'get'
+  });
+}
+
 // 智能体详情
 export function getAgent(agentId: number | string): AxiosPromise<AgentVO> {
   return request({

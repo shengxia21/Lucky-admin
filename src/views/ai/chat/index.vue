@@ -86,7 +86,7 @@ import { streamChat } from '@/api/ai/chat';
 import { AI_SCENE_CHAT } from '@/api/ai/constants';
 import { AiModelTypeEnum } from '@/api/ai/enums';
 import type { ChatMessage } from '@/api/ai/chat/types';
-import { optionModel } from '@/api/ai/model';
+import { usableModels } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
 import { optionRoute } from '@/api/ai/route';
 import type { RouteVO } from '@/api/ai/route/types';
@@ -130,7 +130,7 @@ const routeHint = computed(() => {
 });
 
 const loadOptions = async () => {
-  const [routeRes, modelRes] = await Promise.all([optionRoute(), optionModel(AiModelTypeEnum.CHAT)]);
+  const [routeRes, modelRes] = await Promise.all([optionRoute(), usableModels(AiModelTypeEnum.CHAT)]);
   routeOptions.value = routeRes.data || [];
   modelOptions.value = modelRes.data || [];
   if (routeOptions.value.length && !routeOptions.value.some(item => item.scene === scene.value)) {

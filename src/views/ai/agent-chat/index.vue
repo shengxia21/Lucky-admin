@@ -99,7 +99,7 @@
 </template>
 
 <script setup name="AiAgentChat" lang="ts">
-import { optionAgent, streamAgentChat } from '@/api/ai/agent';
+import { streamAgentChat, usableAgents } from '@/api/ai/agent';
 import type { AgentVO } from '@/api/ai/agent/types';
 import { AI_TOOL_EVENT_APPROVAL, AI_TOOL_EVENT_CALL, AI_TOOL_EVENT_RESULT, type AiToolEventType } from '@/api/ai/constants';
 import modal from '@/plugins/modal';
@@ -160,7 +160,8 @@ const stepTagType = (step: AgentToolStep) => {
 };
 
 const loadAgents = async () => {
-  const res = await optionAgent();
+  // 使用面下拉：只列出当前账号被授权使用的智能体，避免选中后才报错
+  const res = await usableAgents();
   agentOptions.value = res.data || [];
   const queryAgentId = route.query.agentId;
   if (queryAgentId) {

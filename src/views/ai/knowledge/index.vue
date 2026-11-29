@@ -19,6 +19,16 @@
         <el-table-column label="向量模型" align="center" prop="embeddingModelName" width="180" />
         <el-table-column label="维度" align="center" prop="dimension" width="90" />
         <el-table-column label="文档数" align="center" prop="docCount" width="90" />
+        <el-table-column label="可见范围" align="center" width="200">
+          <template #default="scope">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 4px">
+              <dict-tag :options="ai_kb_scope_type" :value="scope.row.scopeType" />
+              <el-tooltip v-if="scope.row.grantRestricted" content="已配置资源授权，最终可见范围取两者交集" placement="top">
+                <el-tag size="small" type="danger" effect="plain">限 {{ scope.row.grantCount }} 个对象</el-tag>
+              </el-tooltip>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="分片长度" align="center" prop="chunkSize" width="100" />
         <el-table-column label="召回数" align="center" prop="topK" width="90" />
         <el-table-column label="状态" align="center" width="90">
@@ -95,7 +105,18 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="可见范围">
+        <el-form-item>
+          <template #label>
+            <span>
+              <el-tooltip
+                content="可见范围管组织维度；如需按角色/用户收窄，请到「资源授权」页配置，最终可访问范围取两者交集"
+                placement="top"
+              >
+                <el-icon><question-filled /></el-icon>
+              </el-tooltip>
+              可见范围
+            </span>
+          </template>
           <el-select v-model="form.scopeType" style="width: 100%">
             <el-option v-for="dict in ai_kb_scope_type" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
