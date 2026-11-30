@@ -1,108 +1,238 @@
 <template>
   <div class="p-2 app-container">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="资源名称" prop="resourceName">
+            <el-input v-model="queryParams.resourceName" placeholder="请输入资源名称" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="资源类型" prop="resourceType">
+            <el-select v-model="queryParams.resourceType" style="width: 160px" @change="handleQuery">
+              <el-option v-for="dict in ai_resource_type" :key="dict.value" :label="dict.label" :value="dict.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="授权状态" prop="restricted">
+            <el-select v-model="queryParams.restricted" style="width: 160px">
+              <el-option label="全部" value="" />
+              <el-option label="只看已限定" :value="1" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+
     <el-card shadow="hover" class="table-panel">
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
             <span class="panel-kicker">Resource Grant</span>
             <h3>资源授权</h3>
-            <p>与菜单权限并行：菜单决定能不能进功能，这里决定能不能用某个具体资源。</p>
+            <p>共 {{ total }} 个资源。未配置授权的资源默认不限制；配置后只有被授权的角色或用户可以使用。</p>
+          </div>
+          <div class="toolbar-actions">
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
 
-      <el-alert type="info" :closable="false" show-icon class="grant-tip">
-        <template #title>
-          未配置授权的资源默认不限制；一旦配置了角色或用户，只有被授权的对象可以使用它。
-        </template>
-      </el-alert>
+      <el-table v-loading="loading" border :data="rows">
+        <el-table-column label="资源名称" align="left" prop="resourceName" min-width="240" show-overflow-tooltip>
+          <template #default="scope">
+            <span>{{ scope.row.resourceName }}</span>
+            <el-tag
+              v-if="!scope.row.roleIds.length && !scope.row.userIds.length"
+              size="small"
+              type="info"
+              effect="plain"
+              class="name-tag"
+            >
+              未限制
+            </el-tag>
+          </template>
+        </el-table-column>
 
-      <el-form label-width="110px" class="grant-form">
-        <el-form-item label="资源类型">
-          <el-radio-group v-model="resourceType" @change="onTypeChange">
-            <el-radio v-for="dict in ai_resource_type" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <el-table-column label="授权角色" align="left" min-width="220">
+          <template #default="scope">
+            <div v-if="scope.row.roles.length" class="subject-tags">
+              <el-tag v-for="item in scope.row.roles" :key="item.id" size="small">{{ item.name }}</el-tag>
+            </div>
+            <span v-else class="subject-empty">{{ scope.row.userIds.length ? '—' : '不限' }}</span>
+          </template>
+        </el-table-column>
 
-        <el-form-item label="选择资源">
-          <el-select
-            v-model="resourceId"
-            filterable
-            placeholder="请选择要配置的资源"
-            style="width: 100%"
-            :loading="optionLoading"
-            @change="loadGrants"
-          >
-            <el-option v-for="item in resourceOptions" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
-        </el-form-item>
+        <el-table-column label="授权用户" align="left" min-width="220">
+          <template #default="scope">
+            <div v-if="scope.row.users.length" class="subject-tags">
+              <el-tag v-for="item in scope.row.users" :key="item.id" size="small" type="info">{{ item.name }}</el-tag>
+            </div>
+            <span v-else class="subject-empty">{{ scope.row.roleIds.length ? '—' : '不限' }}</span>
+          </template>
+        </el-table-column>
 
+        <el-table-column label="操作" width="160" align="center" fixed="right">
+          <template #default="scope">
+            <el-button v-hasPermi="['ai:grant:add']" link type="primary" icon="Edit" @click="openDialog(scope.row)">授权</el-button>
+            <el-button
+              v-hasPermi="['ai:grant:add']"
+              link
+              type="danger"
+              icon="CircleClose"
+              :disabled="!scope.row.roleIds.length && !scope.row.userIds.length"
+              @click="handleClear(scope.row)"
+            >
+              清空
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <pagination
+        v-show="total > 0"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      />
+    </el-card>
+
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body>
+      <el-form label-width="90px">
         <el-form-item label="授权角色">
-          <el-select v-model="roleIds" multiple filterable placeholder="按角色批量授权" style="width: 100%">
+          <el-select v-model="dialog.roleIds" multiple filterable placeholder="按角色批量授权" style="width: 100%">
             <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
           </el-select>
         </el-form-item>
-
         <el-form-item label="授权用户">
-          <el-select v-model="userIds" multiple filterable placeholder="按用户单独授权" style="width: 100%">
+          <el-select v-model="dialog.userIds" multiple filterable placeholder="按用户单独授权" style="width: 100%">
             <el-option v-for="item in userOptions" :key="item.userId" :label="userLabel(item)" :value="item.userId" />
           </el-select>
-          <div class="form-tip">
-            {{ grantStateText }}
-          </div>
         </el-form-item>
-
         <el-form-item>
-          <el-button type="primary" :loading="saving" :disabled="!resourceId" @click="handleSave">保存授权</el-button>
-          <el-button :disabled="!resourceId" @click="handleClear">清空授权</el-button>
+          <div class="form-tip">{{ dialogStateText }}</div>
         </el-form-item>
       </el-form>
-    </el-card>
+      <template #footer>
+        <el-button @click="dialog.visible = false">取消</el-button>
+        <el-button v-hasPermi="['ai:grant:add']" type="primary" :loading="saving" @click="handleSave">保存授权</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="AiResourceGrant" lang="ts">
-import { optionAgent } from '@/api/ai/agent';
-import type { AgentVO } from '@/api/ai/agent/types';
-import { listGrantByResource, saveGrants } from '@/api/ai/grant';
-import { optionKb } from '@/api/ai/knowledge';
-import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
-import { optionModel } from '@/api/ai/model';
-import type { ModelVO } from '@/api/ai/model/types';
+import { pageGrantResources, saveGrants } from '@/api/ai/grant';
+import type { GrantResourceItem } from '@/api/ai/grant/types';
 import { AiResourceTypeEnum } from '@/api/ai/enums';
 import { optionSelect as optionSelectRole } from '@/api/system/role';
 import type { RoleVO } from '@/api/system/role/types';
 import { optionSelect as optionSelectUser } from '@/api/system/user';
 import type { UserVO } from '@/api/system/user/types';
+import { useLoading } from '@/hooks/async/useLoading';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 
 const { ai_resource_type } = toRefs<any>(useDict('ai_resource_type'));
 
-interface ResourceOption {
+interface SubjectTag {
   id: number | string;
   name: string;
 }
 
-const resourceType = ref<string>(AiResourceTypeEnum.AGENT);
-const resourceId = ref<number | string | undefined>(undefined);
-const roleIds = ref<(number | string)[]>([]);
-const userIds = ref<(number | string)[]>([]);
-const resourceOptions = ref<ResourceOption[]>([]);
+interface ResourceRow extends GrantResourceItem {
+  roles: SubjectTag[];
+  users: SubjectTag[];
+}
+
+type GrantQueryState = {
+  pageNum: number;
+  pageSize: number;
+  resourceName: string;
+  resourceType: string;
+  /** '' 表示全部，1 表示只看已限定 */
+  restricted: number | '';
+};
+
+const { loading, withLoading } = useLoading(true);
+const { showSearch } = useSearchToggle();
+const queryFormRef = ref<ElFormInstance>();
+const total = ref(0);
+const saving = ref(false);
+
+const data = reactive<{ queryParams: GrantQueryState }>({
+  queryParams: {
+    pageNum: 1,
+    pageSize: 10,
+    resourceName: '',
+    resourceType: AiResourceTypeEnum.MODEL,
+    restricted: ''
+  }
+});
+const { queryParams } = toRefs(data);
+
+const resourceList = ref<GrantResourceItem[]>([]);
 const roleOptions = ref<RoleVO[]>([]);
 const userOptions = ref<UserVO[]>([]);
-const optionLoading = ref(false);
-const saving = ref(false);
-const grantedCount = ref(0);
 
-const grantStateText = computed(() => {
-  if (!resourceId.value) {
-    return '请先选择资源';
+const dialog = reactive<{
+  visible: boolean;
+  title: string;
+  resourceId?: number | string;
+  roleIds: (number | string)[];
+  userIds: (number | string)[];
+}>({
+  visible: false,
+  title: '',
+  resourceId: undefined,
+  roleIds: [],
+  userIds: []
+});
+
+const roleNameMap = computed(
+  () => new Map(roleOptions.value.map(item => [String(item.roleId), item.roleName] as [string, string]))
+);
+const userNameMap = computed(
+  () =>
+    new Map(
+      userOptions.value.map(item => [String(item.userId), item.nickName || item.userName] as [string, string])
+    )
+);
+
+/** 名称在下拉数据到位后再映射，避免先到的列表把角色显示成ID */
+const rows = computed<ResourceRow[]>(() =>
+  resourceList.value.map(item => {
+    const roleIds = item.roleIds || [];
+    const userIds = item.userIds || [];
+    return {
+      ...item,
+      roleIds,
+      userIds,
+      // 授权对象可能已停用，取不到名称时回退为 ID，避免显示成空白
+      roles: roleIds.map(id => ({ id, name: roleNameMap.value.get(String(id)) || `角色 #${id}` })),
+      users: userIds.map(id => ({ id, name: userNameMap.value.get(String(id)) || `用户 #${id}` }))
+    };
+  })
+);
+
+const dialogStateText = computed(() => {
+  const totalSubject = dialog.roleIds.length + dialog.userIds.length;
+  if (totalSubject === 0) {
+    return '未配置授权，该资源对所有有菜单权限的人开放';
   }
-  if (grantedCount.value === 0) {
-    return '当前未配置授权，该资源对所有有菜单权限的人开放';
-  }
-  return `当前已限定 ${roleIds.value.length} 个角色、${userIds.value.length} 个用户，只有这些对象可以使用`;
+  return `已限定 ${dialog.roleIds.length} 个角色、${dialog.userIds.length} 个用户，只有这些对象可以使用`;
 });
 
 const userLabel = (item: UserVO) => {
@@ -112,73 +242,72 @@ const userLabel = (item: UserVO) => {
   return `${item.nickName || item.userName}（${item.userName}）`;
 };
 
-// 角色下拉走 optionselect，一次取全部启用角色，不依赖分页接口
-const loadRoles = async () => {
-  const res = await optionSelectRole([]);
-  roleOptions.value = res.data || [];
-};
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleQuery()
+});
 
-// 用户下拉同理，接口只返回 user_id / user_name / nick_name 三个字段
-const loadUsers = async () => {
-  const res = await optionSelectUser([]);
-  userOptions.value = res.data || [];
-};
+const fetchList = async () => {
+  const res = await pageGrantResources({
+    resourceType: queryParams.value.resourceType,
+    resourceName: queryParams.value.resourceName,
+    restricted: queryParams.value.restricted === '' ? undefined : Number(queryParams.value.restricted),
+    pageNum: queryParams.value.pageNum,
+    pageSize: queryParams.value.pageSize
+  });
+  resourceList.value = res.data?.rows || [];
+  total.value = res.data?.total || 0;
 
-const loadResources = async () => {
-  optionLoading.value = true;
-  resourceOptions.value = [];
-  try {
-    if (resourceType.value === AiResourceTypeEnum.AGENT) {
-      const res = await optionAgent();
-      resourceOptions.value = (res.data || []).map((item: AgentVO) => ({ id: item.agentId, name: item.agentName }));
-    } else if (resourceType.value === AiResourceTypeEnum.KB) {
-      const res = await optionKb();
-      resourceOptions.value = (res.data || []).map((item: KnowledgeBaseVO) => ({ id: item.kbId, name: item.kbName }));
-    } else {
-      const res = await optionModel();
-      resourceOptions.value = (res.data || []).map((item: ModelVO) => ({
-        id: item.modelId,
-        name: `${item.modelName}（${item.modelKey}）`
-      }));
-    }
-  } finally {
-    optionLoading.value = false;
+  // 清空授权后当前页可能已经没有数据，回收到最后一页
+  const maxPage = Math.max(1, Math.ceil(total.value / queryParams.value.pageSize));
+  if (queryParams.value.pageNum > maxPage) {
+    queryParams.value.pageNum = maxPage;
+    await fetchList();
   }
 };
 
-const onTypeChange = () => {
-  resourceId.value = undefined;
-  roleIds.value = [];
-  userIds.value = [];
-  grantedCount.value = 0;
-  loadResources();
+const getList = async () => {
+  await withLoading(fetchList);
 };
 
-const loadGrants = async () => {
-  if (!resourceId.value) {
-    return;
-  }
-  const res = await listGrantByResource(resourceType.value, resourceId.value);
-  const grants = res.data || [];
-  roleIds.value = grants.filter(item => item.subjectType === 'role').map(item => item.subjectId);
-  userIds.value = grants.filter(item => item.subjectType === 'user').map(item => item.subjectId);
-  grantedCount.value = grants.length;
+const handleQuery = () => {
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
+/** 角色与用户下拉都用 optionselect，一次取全部启用项，供弹窗选择与列表回显 */
+const loadSubjects = async () => {
+  const [roleRes, userRes] = await Promise.all([optionSelectRole([]), optionSelectUser([])]);
+  roleOptions.value = roleRes.data || [];
+  userOptions.value = userRes.data || [];
+};
+
+const openDialog = (row: ResourceRow) => {
+  dialog.resourceId = row.resourceId;
+  dialog.title = `授权 · ${row.resourceName}`;
+  dialog.roleIds = [...row.roleIds];
+  dialog.userIds = [...row.userIds];
+  dialog.visible = true;
 };
 
 const handleSave = async () => {
-  if (!resourceId.value) {
+  const resourceId = dialog.resourceId;
+  if (resourceId === undefined) {
     return;
   }
   saving.value = true;
   try {
     await saveGrants({
-      resourceType: resourceType.value,
-      resourceId: resourceId.value,
-      roleIds: roleIds.value,
-      userIds: userIds.value
+      resourceType: queryParams.value.resourceType,
+      resourceId,
+      roleIds: dialog.roleIds,
+      userIds: dialog.userIds
     });
-    modal.msgSuccess(roleIds.value.length || userIds.value.length ? '授权已更新' : '已清空授权，该资源恢复为不限制');
-    await loadGrants();
+    modal.msgSuccess(dialog.roleIds.length || dialog.userIds.length ? '授权已更新' : '已清空授权，该资源恢复为不限制');
+    dialog.visible = false;
+    await getList();
   } catch (e: any) {
     modal.msgError(e?.message || '保存失败');
   } finally {
@@ -186,17 +315,20 @@ const handleSave = async () => {
   }
 };
 
-const handleClear = async () => {
-  await modal.confirm('清空后该资源对所有有菜单权限的人开放，是否继续？');
-  roleIds.value = [];
-  userIds.value = [];
-  await handleSave();
+const handleClear = async (row: ResourceRow) => {
+  await modal.confirm(`清空「${row.resourceName}」的授权后，该资源对所有有菜单权限的人开放，是否继续？`);
+  try {
+    await saveGrants({ resourceType: queryParams.value.resourceType, resourceId: row.resourceId, roleIds: [], userIds: [] });
+    modal.msgSuccess('已清空授权');
+    await getList();
+  } catch (e: any) {
+    modal.msgError(e?.message || '操作失败');
+  }
 };
 
 onMounted(() => {
-  loadRoles();
-  loadUsers();
-  loadResources();
+  loadSubjects();
+  getList();
 });
 </script>
 
@@ -205,18 +337,24 @@ onMounted(() => {
 
 @include pageShell.table-crud-page;
 
-.grant-tip {
-  margin-bottom: 18px;
+.name-tag {
+  margin-left: 6px;
 }
 
-.grant-form {
-  max-width: 720px;
+.subject-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.subject-empty {
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
 }
 
 .form-tip {
   font-size: 12px;
   color: var(--el-text-color-secondary);
   line-height: 1.6;
-  margin-top: 4px;
 }
 </style>

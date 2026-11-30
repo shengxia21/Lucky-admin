@@ -30,3 +30,21 @@ export interface GrantSaveForm {
   roleIds: (number | string)[];
   userIds: (number | string)[];
 }
+
+/**
+ * 资源授权列表项：一行一个资源，带上已授权的角色与用户
+ */
+export interface GrantResourceItem {
+  resourceId: number | string;
+  resourceName: string;
+  roleIds: (number | string)[];
+  userIds: (number | string)[];
+}
+
+export interface GrantResourceQuery extends PageQuery {
+  resourceType: string;
+  /** 资源名称模糊匹配 */
+  resourceName?: string;
+  /** 1 只看已配置授权的资源 */
+  restricted?: number;
+}
