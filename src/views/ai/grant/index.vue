@@ -284,11 +284,11 @@ const loadSubjects = async () => {
   userOptions.value = userRes.data || [];
 };
 
-const openDialog = (row: ResourceRow) => {
+const openDialog = (row: Partial<ResourceRow>) => {
   dialog.resourceId = row.resourceId;
-  dialog.title = `授权 · ${row.resourceName}`;
-  dialog.roleIds = [...row.roleIds];
-  dialog.userIds = [...row.userIds];
+  dialog.title = `授权 · ${row.resourceName ?? ''}`;
+  dialog.roleIds = [...(row.roleIds ?? [])];
+  dialog.userIds = [...(row.userIds ?? [])];
   dialog.visible = true;
 };
 
@@ -315,10 +315,10 @@ const handleSave = async () => {
   }
 };
 
-const handleClear = async (row: ResourceRow) => {
-  await modal.confirm(`清空「${row.resourceName}」的授权后，该资源对所有有菜单权限的人开放，是否继续？`);
+const handleClear = async (row: Partial<ResourceRow>) => {
+  await modal.confirm(`清空「${row.resourceName ?? ''}」的授权后，该资源对所有有菜单权限的人开放，是否继续？`);
   try {
-    await saveGrants({ resourceType: queryParams.value.resourceType, resourceId: row.resourceId, roleIds: [], userIds: [] });
+    await saveGrants({ resourceType: queryParams.value.resourceType, resourceId: row.resourceId!, roleIds: [], userIds: [] });
     modal.msgSuccess('已清空授权');
     await getList();
   } catch (e: any) {
