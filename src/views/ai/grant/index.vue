@@ -21,7 +21,7 @@
           </el-form-item>
           <el-form-item label="授权状态" prop="restricted">
             <el-select v-model="queryParams.restricted" style="width: 160px">
-              <el-option label="全部" value="" />
+              <el-option label="全部" :value="0" />
               <el-option label="只看已限定" :value="1" />
             </el-select>
           </el-form-item>
@@ -162,8 +162,8 @@ type GrantQueryState = {
   pageSize: number;
   resourceName: string;
   resourceType: string;
-  /** '' 表示全部，1 表示只看已限定 */
-  restricted: number | '';
+  /** 0 表示全部，1 表示只看已限定 */
+  restricted: number;
 };
 
 const { loading, withLoading } = useLoading(true);
@@ -178,7 +178,7 @@ const data = reactive<{ queryParams: GrantQueryState }>({
     pageSize: 10,
     resourceName: '',
     resourceType: AiResourceTypeEnum.MODEL,
-    restricted: ''
+    restricted: 0
   }
 });
 const { queryParams } = toRefs(data);
@@ -253,7 +253,7 @@ const fetchList = async () => {
   const res = await pageGrantResources({
     resourceType: queryParams.value.resourceType,
     resourceName: queryParams.value.resourceName,
-    restricted: queryParams.value.restricted === '' ? undefined : Number(queryParams.value.restricted),
+    restricted: queryParams.value.restricted,
     pageNum: queryParams.value.pageNum,
     pageSize: queryParams.value.pageSize
   });

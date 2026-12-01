@@ -17,8 +17,21 @@ export interface InvocationLogVO {
 }
 
 export interface InvocationLogQuery extends PageQuery {
+  userId?: number | string;
+  deptId?: number | string;
   scene?: string;
   modelId?: number | string;
   status?: string;
   traceId?: string;
+  beginTime?: string;
+  endTime?: string;
+}
+
+/** 当前筛选条件下的汇总 */
+export interface InvocationStatistics {
+  total: number;
+  successCount: number;
+  failCount: number;
+  totalTokens: number;
+  avgLatency: number;
 }

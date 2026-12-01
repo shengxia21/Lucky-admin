@@ -25,4 +25,7 @@ export interface ToolInvocationQuery extends PageQuery {
   toolCode?: string;
   status?: string;
   traceId?: string;
+  riskLevel?: string;
+  beginTime?: string;
+  endTime?: string;
 }
