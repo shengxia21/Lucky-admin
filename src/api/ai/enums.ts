@@ -166,6 +166,10 @@ export enum AiEvalRunStatusEnum {
    */
   FINISHED = 'finished',
   /**
+   * 已取消，保留已执行用例的明细
+   */
+  CANCELLED = 'cancelled',
+  /**
    * 执行失败
    */
   FAILED = 'failed'

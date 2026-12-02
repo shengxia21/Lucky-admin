@@ -89,15 +89,32 @@
             </el-table-column>
             <el-table-column label="状态" align="center" width="100">
               <template #default="scope">
-                <dict-tag :options="ai_eval_run_status" :value="scope.row.status" />
+                <el-tooltip
+                  :disabled="!scope.row.errorMsg"
+                  :content="scope.row.errorMsg || ''"
+                  placement="top"
+                  :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }"
+                >
+                  <dict-tag :options="ai_eval_run_status" :value="scope.row.status" />
+                </el-tooltip>
               </template>
             </el-table-column>
             <el-table-column label="开始时间" align="center" width="170">
               <template #default="scope">{{ parseTime(scope.row.startTime) }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="110" align="center">
+            <el-table-column label="操作" width="170" align="center">
               <template #default="scope">
                 <el-button link type="primary" icon="View" @click="openResults(scope.row)">明细</el-button>
+                <el-button
+                  v-if="scope.row.status === AiEvalRunStatusEnum.RUNNING"
+                  v-hasPermi="['ai:eval:cancel']"
+                  link
+                  type="danger"
+                  icon="CircleClose"
+                  @click="handleCancelRun(scope.row)"
+                >
+                  取消
+                </el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -264,10 +281,11 @@
 import { usableAgents } from '@/api/ai/agent';
 import type { AgentVO } from '@/api/ai/agent/types';
 import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/api/ai/constants';
-import { AiEvalPassedEnum, AiEvalTargetEnum } from '@/api/ai/enums';
+import { AiEvalPassedEnum, AiEvalRunStatusEnum, AiEvalTargetEnum } from '@/api/ai/enums';
 import {
   addCase,
   addDataset,
+  cancelRun,
   delCase,
   delDataset,
   getDataset,
@@ -515,6 +533,13 @@ const handleTrigger = async (row: Partial<EvalDatasetVO>) => {
   const res = await triggerRun(row.datasetId!);
   modal.msgSuccess(`已提交评测，批次 #${res.data}`);
   activeTab.value = TAB_RUN;
+  await getRuns();
+};
+
+const handleCancelRun = async (row: Partial<EvalRunVO>) => {
+  await modal.confirm(`确认取消批次 #${row.runId}？已完成用例的明细会保留，当前用例执行完后停止。`);
+  await cancelRun(row.runId!);
+  modal.msgSuccess('取消请求已提交，稍后刷新查看状态');
   await getRuns();
 };
 

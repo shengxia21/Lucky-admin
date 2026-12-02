@@ -116,6 +116,14 @@ export function triggerRun(datasetId: number | string): AxiosPromise<number | st
   });
 }
 
+// 取消评测批次
+export function cancelRun(runId: number | string): AxiosPromise<void> {
+  return request({
+    url: `/ai/eval/run/cancel/${runId}`,
+    method: 'post'
+  });
+}
+
 // 查询批次明细
 export function listResult(runId: number | string, query: PageQuery): AxiosPromise<PageResult<EvalResultVO>> {
   return request({
