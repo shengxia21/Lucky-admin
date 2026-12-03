@@ -196,6 +196,7 @@
         <el-table-column label="期望文档" align="left" width="180" show-overflow-tooltip>
           <template #default="scope">{{ expectDocLabel(scope.row.expectDocIds) }}</template>
         </el-table-column>
+        <el-table-column label="参考答案" align="left" prop="referenceAnswer" width="200" show-overflow-tooltip />
         <el-table-column label="操作" width="140" align="center">
           <template #default="scope">
             <el-button link type="primary" icon="Edit" @click="handleUpdateCase(scope.row)"></el-button>
@@ -259,18 +260,7 @@
       <el-table v-loading="resultLoading" border :data="resultList">
         <el-table-column type="expand">
           <template #default="scope">
-            <div class="detail-box">
-              <div class="detail-title">回答</div>
-              <pre class="detail-pre">{{ scope.row.answer || '（空）' }}</pre>
-              <div v-if="scope.row.referencesInfo" class="detail-title">引用文档</div>
-              <pre v-if="scope.row.referencesInfo" class="detail-pre">{{ scope.row.referencesInfo }}</pre>
-              <div v-if="scope.row.missKeywords" class="detail-title">未命中关键词</div>
-              <pre v-if="scope.row.missKeywords" class="detail-pre error">{{ scope.row.missKeywords }}</pre>
-              <div v-if="scope.row.forbidHits" class="detail-title">命中禁止词</div>
-              <pre v-if="scope.row.forbidHits" class="detail-pre error">{{ scope.row.forbidHits }}</pre>
-              <div v-if="scope.row.errorMsg" class="detail-title">失败原因</div>
-              <pre v-if="scope.row.errorMsg" class="detail-pre error">{{ scope.row.errorMsg }}</pre>
-            </div>
+            <result-detail :row="scope.row" />
           </template>
         </el-table-column>
         <el-table-column label="问题" align="left" prop="question" show-overflow-tooltip />
@@ -288,7 +278,14 @@
         <el-table-column label="成本" align="center" width="100">
           <template #default="scope">{{ formatCost(scope.row.cost) }}</template>
         </el-table-column>
-        <el-table-column label="命中关键词" align="left" prop="hitKeywords" width="180" show-overflow-tooltip />
+        <el-table-column label="命中关键词" align="left" prop="hitKeywords" width="150" show-overflow-tooltip />
+        <el-table-column label="未通过原因" align="left" min-width="220" show-overflow-tooltip>
+          <template #default="scope">
+            <span :class="{ 'reason-text': scope.row.passed !== AiEvalPassedEnum.PASSED }">
+              {{ scope.row.passed === AiEvalPassedEnum.PASSED ? '—' : failReasons(scope.row).join('；') }}
+            </span>
+          </template>
+        </el-table-column>
       </el-table>
       <pagination v-show="resultTotal > 0" v-model:page="resultQuery.pageNum" v-model:limit="resultQuery.pageSize" :total="resultTotal" @pagination="getResults" />
     </el-drawer>
@@ -332,6 +329,8 @@ import { useLoading } from '@/hooks/async/useLoading';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
 import { useDict } from '@/utils/dict';
+import ResultDetail from './resultDetail.vue';
+import { failReasons, formatCost } from './result';
 
 const { sys_normal_disable, ai_eval_target, ai_eval_run_status } = toRefs<any>(
   useDict('sys_normal_disable', 'ai_eval_target', 'ai_eval_run_status')
@@ -462,9 +461,6 @@ const passRateOf = (row: Partial<EvalRunVO>) => Number(row.passRate || 0);
 
 /** 通过率达到达标线标绿，否则标红 */
 const passRateStatus = (row: Partial<EvalRunVO>) => (passRateOf(row) >= PASS_RATE_THRESHOLD ? 'success' : 'exception');
-
-/** 成本按元展示，保留四位：单条评测的成本常在 0.00x 量级，两位看不出差异 */
-const formatCost = (value?: number | string | null) => `¥${Number(value ?? 0).toFixed(4)}`;
 
 /** 有期望文档的用例才计入命中率，没有样本时明确说明，而不是显示 0% */
 const docHitText = (row: Partial<EvalRunVO>) => {
@@ -743,27 +739,4 @@ onMounted(() => {
   gap: 4px;
 }
 
-.detail-box {
-  padding: 12px 20px;
-  background: var(--el-fill-color-lighter);
-}
-
-.detail-title {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  margin: 6px 0 4px;
-}
-
-.detail-pre {
-  margin: 0 0 8px;
-  font-size: 12px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: var(--font-mono, monospace);
-}
-
-.detail-pre.error {
-  color: var(--el-color-danger);
-}
 </style>

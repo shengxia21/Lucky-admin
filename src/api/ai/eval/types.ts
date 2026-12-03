@@ -108,6 +108,16 @@ export interface EvalResultVO {
   missKeywords: string;
   forbidHits: string;
   hitDocIds: string;
+  /** 期望关键词快照 */
+  expectKeywords: string;
+  /** 禁止词快照 */
+  forbidKeywords: string;
+  /** 期望文档ID快照 */
+  expectDocIds: string;
+  /** 期望文档名称快照，与ID同序 */
+  expectDocNames: string;
+  /** 参考答案快照 */
+  referenceAnswer: string;
   latencyMs: number;
   totalTokens: number;
   /** 本条成本（元） */
