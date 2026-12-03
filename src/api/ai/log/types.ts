@@ -10,6 +10,8 @@ export interface InvocationLogVO {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
+  /** 成本（元） */
+  cost: number;
   latencyMs: number;
   status: string;
   errorMsg: string;
@@ -33,5 +35,7 @@ export interface InvocationStatistics {
   successCount: number;
   failCount: number;
   totalTokens: number;
+  /** 当前筛选条件下的成本合计（元） */
+  totalCost: number;
   avgLatency: number;
 }

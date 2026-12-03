@@ -66,7 +66,7 @@
             </div>
           </template>
           <el-table v-loading="runLoading" border :data="runList">
-            <el-table-column label="数据集" align="left" prop="datasetName" show-overflow-tooltip />
+            <el-table-column label="数据集" align="left" prop="datasetName" min-width="220" show-overflow-tooltip />
             <el-table-column label="目标" align="center" width="110">
               <template #default="scope">
                 <dict-tag :options="ai_eval_target" :value="scope.row.targetType" />
@@ -87,6 +87,18 @@
             <el-table-column label="平均耗时" align="center" width="110">
               <template #default="scope">{{ scope.row.avgLatencyMs || 0 }} ms</template>
             </el-table-column>
+            <el-table-column label="引用命中率" align="center" width="150">
+              <template #default="scope">
+                <template v-if="scope.row.docHitRate !== null && scope.row.docHitRate !== undefined">
+                  <el-progress :percentage="Number(scope.row.docHitRate)" :stroke-width="8" />
+                  <div class="rate-text">{{ scope.row.docHitCount }} / {{ scope.row.docCaseCount }} 条</div>
+                </template>
+                <span v-else class="rate-text">未统计</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="成本" align="center" width="110">
+              <template #default="scope">{{ formatCost(scope.row.totalCost) }}</template>
+            </el-table-column>
             <el-table-column label="状态" align="center" width="100">
               <template #default="scope">
                 <el-tooltip
@@ -102,7 +114,7 @@
             <el-table-column label="开始时间" align="center" width="170">
               <template #default="scope">{{ parseTime(scope.row.startTime) }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="170" align="center">
+            <el-table-column label="操作" width="170" align="center" fixed="right">
               <template #default="scope">
                 <el-button link type="primary" icon="View" @click="openResults(scope.row)">明细</el-button>
                 <el-button
@@ -237,7 +249,10 @@
     <el-drawer v-model="resultDrawer.visible" :title="`评测明细 · ${currentRun.datasetName || ''}`" size="78%" append-to-body>
       <div class="drawer-toolbar">
         <span class="drawer-tip">
-          通过率 {{ currentRun.passRate }}% · 通过 {{ currentRun.passCount }} / {{ currentRun.totalCount }} · 平均耗时 {{ currentRun.avgLatencyMs }} ms
+          通过率 {{ currentRun.passRate }}% · 通过 {{ currentRun.passCount }} / {{ currentRun.totalCount }} ·
+          平均耗时 {{ currentRun.avgLatencyMs }} ms ·
+          引用命中 {{ docHitText(currentRun) }} ·
+          成本 {{ formatCost(currentRun.totalCost) }}（单次 {{ formatCost(avgCostOf(currentRun)) }}）
         </span>
         <el-button icon="Refresh" @click="getResults">刷新</el-button>
       </div>
@@ -269,6 +284,9 @@
         <el-table-column label="得分" align="center" prop="score" width="90" />
         <el-table-column label="耗时" align="center" width="100">
           <template #default="scope">{{ scope.row.latencyMs }} ms</template>
+        </el-table-column>
+        <el-table-column label="成本" align="center" width="100">
+          <template #default="scope">{{ formatCost(scope.row.cost) }}</template>
         </el-table-column>
         <el-table-column label="命中关键词" align="left" prop="hitKeywords" width="180" show-overflow-tooltip />
       </el-table>
@@ -444,6 +462,24 @@ const passRateOf = (row: Partial<EvalRunVO>) => Number(row.passRate || 0);
 
 /** 通过率达到达标线标绿，否则标红 */
 const passRateStatus = (row: Partial<EvalRunVO>) => (passRateOf(row) >= PASS_RATE_THRESHOLD ? 'success' : 'exception');
+
+/** 成本按元展示，保留四位：单条评测的成本常在 0.00x 量级，两位看不出差异 */
+const formatCost = (value?: number | string | null) => `¥${Number(value ?? 0).toFixed(4)}`;
+
+/** 有期望文档的用例才计入命中率，没有样本时明确说明，而不是显示 0% */
+const docHitText = (row: Partial<EvalRunVO>) => {
+  if (row.docHitRate === null || row.docHitRate === undefined) {
+    // 没有配置期望文档，或历史批次尚未统计过，两种都按「未统计」展示，避免误读成 0%
+    return '未统计';
+  }
+  return `${Number(row.docHitRate).toFixed(1)}%（${row.docHitCount} / ${row.docCaseCount}）`;
+};
+
+/** 单次成本按已执行用例数摊，取消的批次不会被计划数稀释 */
+const avgCostOf = (row: Partial<EvalRunVO>) => {
+  const executed = Number(row.passCount || 0) + Number(row.failCount || 0);
+  return executed === 0 ? 0 : Number(row.totalCost || 0) / executed;
+};
 
 const loadOptions = async () => {
   const [agentRes, kbRes] = await Promise.all([usableAgents(), usableKbs()]);
@@ -687,6 +723,12 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
+}
+
+.rate-text {
+  margin-top: 2px;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
 }
 
 .drawer-tip {

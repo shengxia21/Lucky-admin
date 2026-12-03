@@ -75,6 +75,14 @@ export interface EvalRunVO {
   passRate: number;
   avgLatencyMs: number;
   totalTokens: number;
+  /** 累计成本（元） */
+  totalCost: number;
+  /** 配置了期望文档的用例数 */
+  docCaseCount: number;
+  /** 引用命中期望文档的用例数 */
+  docHitCount: number;
+  /** 引用命中率（百分比），无样本时为 null */
+  docHitRate: number | null;
   status: string;
   errorMsg: string;
   startTime: string;
@@ -102,5 +110,7 @@ export interface EvalResultVO {
   hitDocIds: string;
   latencyMs: number;
   totalTokens: number;
+  /** 本条成本（元） */
+  cost: number;
   errorMsg: string;
 }

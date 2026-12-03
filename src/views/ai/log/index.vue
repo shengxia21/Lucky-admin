@@ -86,6 +86,9 @@
         <el-table-column label="Token" align="center" width="140">
           <template #default="scope">{{ scope.row.promptTokens }} / {{ scope.row.completionTokens }}</template>
         </el-table-column>
+        <el-table-column label="成本" align="center" width="110">
+          <template #default="scope">{{ formatCost(scope.row.cost) }}</template>
+        </el-table-column>
         <el-table-column label="耗时" align="center" width="100">
           <template #default="scope">{{ scope.row.latencyMs }} ms</template>
         </el-table-column>
@@ -131,7 +134,10 @@ const userOptions = ref<UserVO[]>([]);
 const logList = ref<InvocationLogVO[]>([]);
 const total = ref(0);
 const dateRange = ref<string[]>(['', '']);
-const statistics = ref<InvocationStatistics>({ total: 0, successCount: 0, failCount: 0, totalTokens: 0, avgLatency: 0 });
+const statistics = ref<InvocationStatistics>({ total: 0, successCount: 0, failCount: 0, totalTokens: 0, totalCost: 0, avgLatency: 0 });
+
+/** 成本按元展示，保留四位：单次调用常在 0.00x 量级，两位看不出差异 */
+const formatCost = (value?: number | string | null) => `¥${Number(value ?? 0).toFixed(4)}`;
 
 const { loading, withLoading } = useLoading(true);
 
@@ -160,6 +166,7 @@ const statCards = computed(() => {
       tone: successRate >= 95 ? 'success' : 'danger'
     },
     { label: '总 Token', value: Number(stat.totalTokens ?? 0).toLocaleString(), hint: '输入 + 输出', tone: '' },
+    { label: '总成本', value: formatCost(stat.totalCost), hint: '按模型单价累计', tone: '' },
     { label: '平均耗时', value: `${stat.avgLatency ?? 0} ms`, hint: '单次调用均值', tone: '' }
   ];
 });
@@ -225,6 +232,7 @@ onMounted(() => {
 
 .stat-row {
   margin-bottom: 12px;
+  row-gap: 12px;
 }
 
 .stat-card {
