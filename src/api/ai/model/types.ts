@@ -24,9 +24,12 @@ export interface ModelForm {
   modelKey: string;
   modelType: string;
   contextWindow?: number;
-  supportStream: string;
-  supportTool: string;
-  supportVision: string;
+  /** 对话模型专用，向量模型提交时置空 */
+  supportStream?: string;
+  /** 对话模型专用，向量模型提交时置空 */
+  supportTool?: string;
+  /** 对话模型专用，向量模型提交时置空 */
+  supportVision?: string;
   temperature?: number;
   maxTokens?: number;
   dimension?: number;

@@ -93,7 +93,13 @@
               请求头
             </span>
           </template>
-          <el-input v-model="form.headers" type="textarea" :rows="2" placeholder='{"Authorization":"Bearer xxx"}' />
+          <el-input
+            v-model="form.headers"
+            type="textarea"
+            :rows="2"
+            :disabled="form.transport === AiMcpTransportEnum.STDIO"
+            :placeholder="headersPlaceholder"
+          />
         </el-form-item>
         <el-form-item label="状态">
           <el-radio-group v-model="form.status">
@@ -173,6 +179,13 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
   initialFormData: initFormData
 });
 
+/** 请求头只在 HTTP 传输下生效，stdio 下禁用输入并说明原因 */
+const headersPlaceholder = computed(() =>
+  form.value.transport === AiMcpTransportEnum.STDIO
+    ? 'stdio 传输不读取请求头，无需填写'
+    : '{"Authorization":"Bearer xxx"}'
+);
+
 const getList = async () => {
   await withLoading(async () => {
     const res = await listMcp(queryParams.value);
@@ -196,6 +209,10 @@ const submitForm = () => {
   mcpFormRef.value?.validate(async (valid: boolean) => {
     if (!valid) {
       return;
+    }
+    // 请求头仅 HTTP 传输生效，切到 stdio 后清空，避免把无意义的配置写进库
+    if (form.value.transport === AiMcpTransportEnum.STDIO) {
+      form.value.headers = '';
     }
     form.value.serverId ? await updateMcp(form.value) : await addMcp(form.value);
     modal.msgSuccess('操作成功');

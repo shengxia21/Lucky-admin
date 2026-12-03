@@ -120,7 +120,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="模型类型" prop="modelType">
-              <el-select v-model="form.modelType" style="width: 100%">
+              <el-select v-model="form.modelType" style="width: 100%" @change="handleModelTypeChange">
                 <el-option v-for="item in ai_model_type" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -346,18 +346,56 @@ const handleUpdate = async (row: Partial<ModelVO>) => {
   showDialog('修改模型');
 };
 
+/**
+ * 切换类型时补齐当前类型缺失的关键参数
+ * <p>
+ * 向量模型行里的对话参数已清成空，改回对话类型后输入框全空；
+ * 这里只填空值，不覆盖用户已经改过的数字，保证提交的配置始终可用。
+ */
+const handleModelTypeChange = (value: string) => {
+  if (value === AiModelTypeEnum.EMBEDDING) {
+    form.value.dimension = form.value.dimension ?? 1024;
+    return;
+  }
+  form.value.contextWindow = form.value.contextWindow ?? 32000;
+  form.value.maxTokens = form.value.maxTokens ?? 4096;
+  form.value.temperature = form.value.temperature ?? 0.7;
+  form.value.supportStream = form.value.supportStream ?? '1';
+  form.value.supportTool = form.value.supportTool ?? '0';
+  form.value.supportVision = form.value.supportVision ?? '0';
+};
+
+/**
+ * 按模型类型收敛提交参数
+ * <p>
+ * 类型切换只是隐藏了输入项，表单上的值不会消失：新增时这些字段还带着默认值
+ * （上下文 32000、温度 0.7、能力开关等），直接提交会把对话参数随向量模型写进库。
+ * 因此落库前按类型清理，向量模型只保留维度，其余类型只保留对话参数。
+ */
+const buildPayload = (): ModelForm => {
+  const payload: ModelForm = { ...form.value };
+  if (payload.modelType === AiModelTypeEnum.EMBEDDING) {
+    payload.contextWindow = undefined;
+    payload.maxTokens = undefined;
+    payload.temperature = undefined;
+    payload.supportStream = undefined;
+    payload.supportTool = undefined;
+    payload.supportVision = undefined;
+  } else {
+    payload.dimension = undefined;
+  }
+  return payload;
+};
+
 const submitForm = () => {
   modelFormRef.value?.validate(async (valid: boolean) => {
     if (!valid) {
       return;
     }
-    if (form.value.modelType === AiModelTypeEnum.EMBEDDING && !(form.value.dimension && form.value.dimension > 0)) {
+    const payload = buildPayload();
+    if (payload.modelType === AiModelTypeEnum.EMBEDDING && !(payload.dimension && payload.dimension > 0)) {
       modal.msgWarning('请填写向量维度，须与模型实际输出维度一致');
       return;
-    }
-    const payload: ModelForm = { ...form.value };
-    if (payload.modelType !== AiModelTypeEnum.EMBEDDING) {
-      payload.dimension = undefined;
     }
     payload.modelId ? await updateModel(payload) : await addModel(payload);
     modal.msgSuccess('操作成功');
