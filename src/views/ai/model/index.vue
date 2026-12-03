@@ -79,6 +79,14 @@
             </template>
           </template>
         </el-table-column>
+        <el-table-column label="单价（元/千Token）" align="center" width="160">
+          <template #default="scope">
+            <div class="price-cell">
+              <span>入 {{ formatPrice(scope.row.inputPrice) }}</span>
+              <span>出 {{ formatPrice(scope.row.outputPrice) }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" align="center" width="90">
           <template #default="scope">
             <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
@@ -153,6 +161,56 @@
           <el-col :span="form.modelType === AiModelTypeEnum.EMBEDDING ? 24 : 12">
             <el-form-item label="排序">
               <el-input-number v-model="form.sortOrder" controls-position="right" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item>
+              <template #label>
+                <span class="form-label">
+                  <el-tooltip
+                    content="按千 Token 计价，用于调用日志的成本统计；如 0.002 表示每千 Token 0.002 元"
+                    placement="top"
+                    :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }"
+                  >
+                    <el-icon><question-filled /></el-icon>
+                  </el-tooltip>
+                  输入价格
+                </span>
+              </template>
+              <el-input-number
+                v-model="form.inputPrice"
+                controls-position="right"
+                :min="0"
+                :precision="6"
+                :step="0.001"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item>
+              <template #label>
+                <span class="form-label">
+                  <el-tooltip
+                    content="输出 Token 的千 Token 单价；向量模型通常没有输出费用，填 0 即可"
+                    placement="top"
+                    :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }"
+                  >
+                    <el-icon><question-filled /></el-icon>
+                  </el-tooltip>
+                  输出价格
+                </span>
+              </template>
+              <el-input-number
+                v-model="form.outputPrice"
+                controls-position="right"
+                :min="0"
+                :precision="6"
+                :step="0.001"
+                style="width: 100%"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -275,6 +333,8 @@ const initFormData: ModelForm = {
   temperature: 0.7,
   maxTokens: 4096,
   dimension: 1024,
+  inputPrice: 0,
+  outputPrice: 0,
   status: '0',
   sortOrder: 0,
   remark: ''
@@ -385,6 +445,16 @@ const buildPayload = (): ModelForm => {
     payload.dimension = undefined;
   }
   return payload;
+};
+
+/**
+ * 单价按 6 位小数展示并去掉无意义的尾零
+ * <p>
+ * 单价量级常在 0.000x，按两位小数会被四舍五入成 0；未配置时后端成本按 0 计算，这里同样显示 0。
+ */
+const formatPrice = (value?: number | string | null) => {
+  const price = Number(value ?? 0);
+  return Number.isFinite(price) ? String(Number(price.toFixed(6))) : '0';
 };
 
 const submitForm = () => {
@@ -506,6 +576,21 @@ onMounted(() => {
 
 .cap-tag {
   margin-right: 4px;
+}
+
+.price-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-regular);
+}
+
+.form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .test-result {

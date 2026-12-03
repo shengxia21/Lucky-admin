@@ -81,8 +81,8 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column label="通过/总数" align="center" width="110">
-              <template #default="scope">{{ scope.row.passCount }} / {{ scope.row.totalCount }}</template>
+            <el-table-column label="通过/失败/总数" align="center" width="150">
+              <template #default="scope">{{ scope.row.passCount }} / {{ scope.row.failCount ?? 0 }} / {{ scope.row.totalCount }}</template>
             </el-table-column>
             <el-table-column label="平均耗时" align="center" width="110">
               <template #default="scope">{{ scope.row.avgLatencyMs || 0 }} ms</template>

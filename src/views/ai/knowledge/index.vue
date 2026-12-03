@@ -163,8 +163,14 @@
       <el-table v-loading="docLoading" border :data="docList">
         <el-table-column label="文档名称" align="left" prop="docName" show-overflow-tooltip />
         <el-table-column label="类型" align="center" prop="fileType" width="80" />
+        <el-table-column label="大小" align="center" width="100">
+          <template #default="scope">{{ formatSize(scope.row.fileSize) }}</template>
+        </el-table-column>
         <el-table-column label="字符数" align="center" prop="charCount" width="100" />
         <el-table-column label="分片数" align="center" prop="chunkCount" width="90" />
+        <el-table-column label="上传时间" align="center" width="170">
+          <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
+        </el-table-column>
         <el-table-column label="状态" align="center" width="100">
           <template #default="scope">
             <dict-tag :options="ai_doc_parse_status" :value="scope.row.parseStatus" />
@@ -238,6 +244,7 @@ import { deptTreeSelect } from '@/api/system/user';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import modal from '@/plugins/modal';
+import { parseTime } from '@/utils/common';
 import { useDict } from '@/utils/dict';
 
 const { sys_normal_disable, ai_kb_scope_type, ai_doc_parse_status } = toRefs<any>(
@@ -338,6 +345,20 @@ const deptIdList = computed<string[]>({
     form.value.deptIds = (val || []).join(',');
   }
 });
+
+/** 文件大小按可读单位展示，未返回时给占位符 */
+const formatSize = (bytes?: number) => {
+  if (!bytes || bytes <= 0) {
+    return '-';
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+};
 
 const getList = async () => {
   await withLoading(async () => {

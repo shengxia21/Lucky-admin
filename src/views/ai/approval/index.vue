@@ -90,6 +90,9 @@
             <dict-tag :options="ai_approval_status" :value="scope.row.status" />
           </template>
         </el-table-column>
+        <el-table-column label="审批时间" align="center" width="170">
+          <template #default="scope">{{ scope.row.approveTime ? parseTime(scope.row.approveTime) : '-' }}</template>
+        </el-table-column>
         <el-table-column label="链路ID" align="center" prop="traceId" width="200" show-overflow-tooltip />
         <el-table-column label="操作" width="160" align="center">
           <template #default="scope">

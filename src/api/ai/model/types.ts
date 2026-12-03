@@ -12,6 +12,10 @@ export interface ModelVO extends BaseEntity {
   temperature: number;
   maxTokens: number;
   dimension: number;
+  /** 输入价格（元/千Token），用于调用成本统计 */
+  inputPrice: number;
+  /** 输出价格（元/千Token） */
+  outputPrice: number;
   status: string;
   sortOrder: number;
   remark: string;
@@ -33,6 +37,10 @@ export interface ModelForm {
   temperature?: number;
   maxTokens?: number;
   dimension?: number;
+  /** 输入价格（元/千Token） */
+  inputPrice?: number;
+  /** 输出价格（元/千Token） */
+  outputPrice?: number;
   status: string;
   sortOrder: number;
   remark: string;

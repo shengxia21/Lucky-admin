@@ -188,8 +188,9 @@ const applyRange = () => {
 };
 
 const loadOptions = async () => {
-  // 用户下拉依赖 system:user:query，缺失权限时只影响该筛选项，不影响日志列表
-  const [modelRes, userRes] = await Promise.allSettled([optionModel('chat'), optionSelectUser([])]);
+  // 用户下拉依赖 system:user:query，缺失权限时只影响该筛选项，不影响日志列表；
+  // 模型不按类型过滤：向量化调用（rag-embedding）同样产生成本，需要能按向量模型筛选
+  const [modelRes, userRes] = await Promise.allSettled([optionModel(), optionSelectUser([])]);
   modelOptions.value = modelRes.status === 'fulfilled' ? modelRes.value.data || [] : [];
   userOptions.value = userRes.status === 'fulfilled' ? userRes.value.data || [] : [];
 };
