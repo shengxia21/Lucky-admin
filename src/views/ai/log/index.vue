@@ -11,6 +11,21 @@
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="部门" prop="deptId">
+            <el-tree-select
+              v-model="queryParams.deptId"
+              :data="deptOptions"
+              :props="{ value: 'id', label: 'label', children: 'children' } as any"
+              value-key="id"
+              check-strictly
+              filterable
+              clearable
+              default-expand-all
+              :render-after-expand="false"
+              placeholder="全部部门"
+              style="width: 200px"
+            />
+          </el-form-item>
           <el-form-item label="用户" prop="userId">
             <el-select v-model="queryParams.userId" placeholder="全部用户" clearable filterable style="width: 200px">
               <el-option v-for="item in userOptions" :key="item.userId" :label="userLabel(item)" :value="item.userId" />
@@ -117,7 +132,8 @@ import { listInvocationLog, logStatistics } from '@/api/ai/log';
 import type { InvocationLogQuery, InvocationLogVO, InvocationStatistics } from '@/api/ai/log/types';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
-import { optionSelect as optionSelectUser } from '@/api/system/user';
+import { deptTreeSelect, optionSelect as optionSelectUser } from '@/api/system/user';
+import type { DeptTreeVO } from '@/api/system/dept/types';
 import type { UserVO } from '@/api/system/user/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -131,6 +147,7 @@ const { showSearch } = useSearchToggle();
 const queryFormRef = ref<ElFormInstance>();
 const modelOptions = ref<ModelVO[]>([]);
 const userOptions = ref<UserVO[]>([]);
+const deptOptions = ref<DeptTreeVO[]>([]);
 const logList = ref<InvocationLogVO[]>([]);
 const total = ref(0);
 const dateRange = ref<string[]>(['', '']);
@@ -187,12 +204,30 @@ const applyRange = () => {
   queryParams.value.endTime = dateRange.value?.[1] || undefined;
 };
 
+/** 过滤停用部门，与用户管理「归属部门」保持一致：停用部门不再产生新的调用 */
+const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
+  (list || []).reduce<DeptTreeVO[]>((result, item) => {
+    if (item.disabled) {
+      return result;
+    }
+    result.push({
+      ...item,
+      children: item.children?.length ? filterDisabledDept(item.children) : []
+    });
+    return result;
+  }, []);
+
 const loadOptions = async () => {
-  // 用户下拉依赖 system:user:query，缺失权限时只影响该筛选项，不影响日志列表；
+  // 三个下拉各自依赖不同的 system 权限，任一失败只影响对应筛选项，不影响日志列表；
   // 模型不按类型过滤：向量化调用（rag-embedding）同样产生成本，需要能按向量模型筛选
-  const [modelRes, userRes] = await Promise.allSettled([optionModel(), optionSelectUser([])]);
+  const [modelRes, userRes, deptRes] = await Promise.allSettled([
+    optionModel(),
+    optionSelectUser([]),
+    deptTreeSelect()
+  ]);
   modelOptions.value = modelRes.status === 'fulfilled' ? modelRes.value.data || [] : [];
   userOptions.value = userRes.status === 'fulfilled' ? userRes.value.data || [] : [];
+  deptOptions.value = deptRes.status === 'fulfilled' ? filterDisabledDept(deptRes.value.data || []) : [];
 };
 
 const getList = async () => {
