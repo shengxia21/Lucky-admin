@@ -155,7 +155,9 @@ const data = reactive<PageData<KeyForm, KeyQuery>>({
     keyName: ''
   },
   rules: {
-    providerId: [{ required: true, message: '厂商不能为空', trigger: 'change' }],
+    // 下拉框规则用 blur 而不是 change：el-select 在程序赋值（重置表单、回显）时同样会触发 change 校验，
+    // 弹窗关闭后表单仍挂载，下次新增一打开就是红字；blur 只在用户操作和提交时校验
+    providerId: [{ required: true, message: '厂商不能为空', trigger: 'blur' }],
     keyName: [{ required: true, message: '密钥名称不能为空', trigger: 'blur' }],
     apiKey: [
       {

@@ -17,11 +17,21 @@ export interface ToolInvocationVO {
   approveTime: string;
   approveRemark: string;
   errorMsg: string;
+  /** 申请人（创建者）ID；系统记录没有申请人，自动填充为 -1 */
+  createBy?: number | string;
+  /** 申请人所属部门ID */
+  createDept?: number | string;
+  /** 申请人昵称，由后端回填；系统记录与已删除用户取不到昵称 */
+  userName?: string;
   createTime: string;
 }
 
 export interface ToolInvocationQuery extends PageQuery {
   agentId?: number | string;
+  /** 申请人ID */
+  createBy?: number | string;
+  /** 申请人所属部门ID */
+  createDept?: number | string;
   toolCode?: string;
   status?: string;
   traceId?: string;

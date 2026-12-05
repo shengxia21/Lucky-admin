@@ -93,7 +93,7 @@
         </el-table-column>
         <el-table-column label="用户" align="center" width="150" show-overflow-tooltip>
           <template #default="scope">
-            {{ scope.row.userId ? userNameMap.get(String(scope.row.userId)) || scope.row.userId : '系统' }}
+            {{ scope.row.userId ? scope.row.userName || scope.row.userId : '系统' }}
           </template>
         </el-table-column>
         <el-table-column label="场景" align="center" prop="scene" width="100" />
@@ -187,10 +187,6 @@ const statCards = computed(() => {
     { label: '平均耗时', value: `${stat.avgLatency ?? 0} ms`, hint: '单次调用均值', tone: '' }
   ];
 });
-
-const userNameMap = computed(
-  () => new Map(userOptions.value.map(item => [String(item.userId), item.nickName || item.userName] as [string, string]))
-);
 
 const userLabel = (item: UserVO) => {
   if (!item.nickName && !item.userName) {

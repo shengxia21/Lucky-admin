@@ -164,6 +164,11 @@ const loadAgents = async () => {
   const res = await usableAgents();
   agentOptions.value = res.data || [];
   const queryAgentId = route.query.agentId;
+  if (queryAgentId && !agentOptions.value.some(item => String(item.agentId) === String(queryAgentId))) {
+    // 路由指定的智能体不在可用列表里：不替用户换成别的智能体，否则会在不知情的情况下和别的智能体对话
+    modal.msgWarning('指定的智能体不可用（未授权或已停用），请重新选择');
+    return;
+  }
   if (queryAgentId) {
     agentId.value = queryAgentId as string;
   } else if (agentOptions.value.length) {

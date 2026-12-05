@@ -19,6 +19,8 @@ export interface ModelVO extends BaseEntity {
   status: string;
   sortOrder: number;
   remark: string;
+  /** 当前账号是否获得了该模型的使用授权，仅管理列表返回 */
+  granted?: boolean;
 }
 
 export interface ModelForm {

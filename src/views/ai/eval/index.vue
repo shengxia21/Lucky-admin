@@ -326,6 +326,7 @@ import type {
 import { optionDoc, usableKbs } from '@/api/ai/knowledge';
 import type { DocumentVO, KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { useLoading } from '@/hooks/async/useLoading';
+import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
 import { useDict } from '@/utils/dict';
@@ -372,8 +373,6 @@ const resultTotal = ref(0);
 
 const datasetFormRef = ref<ElFormInstance>();
 const caseFormRef = ref<ElFormInstance>();
-const datasetDialog = reactive({ visible: false, title: '' });
-const caseDialog = reactive({ visible: false, title: '' });
 const caseDrawer = reactive({ visible: false });
 const resultDrawer = reactive({ visible: false });
 
@@ -409,6 +408,21 @@ const initCaseForm: EvalCaseForm = {
 const datasetForm = ref<EvalDatasetForm>({ ...initDatasetForm });
 const caseForm = ref<EvalCaseForm>({ ...initCaseForm });
 
+const { dialog: datasetDialog, resetForm: resetDatasetForm, openDialog: openDatasetDialog, showDialog: showDatasetDialog } =
+  useFormDialog({
+    form: datasetForm,
+    formRef: datasetFormRef,
+    initialFormData: initDatasetForm
+  });
+// 用例弹窗同样走 useFormDialog：弹窗关闭后表单仍挂载，打开时必须重置字段并清掉上次的校验结果，
+// 否则「提交失败 → 取消 → 再新增」会带着旧红字打开
+const { dialog: caseDialog, resetForm: resetCaseForm, openDialog: openCaseDialog, showDialog: showCaseDialog } =
+  useFormDialog({
+    form: caseForm,
+    formRef: caseFormRef,
+    initialFormData: initCaseForm
+  });
+
 /** 评测目标是否为智能体，智能体场景取自其自身配置 */
 const isAgentTarget = computed(() => datasetForm.value.targetType === AiEvalTargetEnum.AGENT);
 
@@ -439,19 +453,22 @@ const docPlaceholder = computed(() =>
 const datasetRules = {
   datasetName: [{ required: true, message: '数据集名称不能为空', trigger: 'blur' }],
   targetType: [{ required: true, message: '评测目标不能为空', trigger: 'change' }],
-  agentId: [{ required: true, message: '请选择被测智能体', trigger: 'change' }],
-  kbId: [{ required: true, message: '请选择被测知识库', trigger: 'change' }]
+  // 下拉框规则用 blur 而不是 change：el-select 在程序赋值（重置表单、回显）时同样会触发 change 校验，
+  // 弹窗关闭后表单仍挂载，下次新增一打开就是红字；blur 只在用户操作和提交时校验
+  agentId: [{ required: true, message: '请选择被测智能体', trigger: 'blur' }],
+  kbId: [{ required: true, message: '请选择被测知识库', trigger: 'blur' }]
 };
 const caseRules = {
   question: [{ required: true, message: '问题不能为空', trigger: 'blur' }]
 };
 
+/** 被测对象名称由后端随行返回；仅当对象已被删除、后端取不到名称时才回退成 #ID */
 const targetLabel = (row: Partial<EvalDatasetVO>) => {
   if (row.targetType === AiEvalTargetEnum.AGENT) {
-    return agentOptions.value.find(item => item.agentId === row.agentId)?.agentName || `#${row.agentId || ''}`;
+    return row.targetName || `#${row.agentId || ''}`;
   }
   if (row.targetType === AiEvalTargetEnum.RAG) {
-    return kbOptions.value.find(item => item.kbId === row.kbId)?.kbName || `#${row.kbId || ''}`;
+    return row.targetName || `#${row.kbId || ''}`;
   }
   return `场景 ${row.scene || ''}`;
 };
@@ -527,17 +544,16 @@ const onTargetChange = (value: string) => {
 };
 
 const handleAddDataset = () => {
-  datasetForm.value = { ...initDatasetForm };
-  datasetDialog.title = '新增数据集';
-  datasetDialog.visible = true;
+  openDatasetDialog('新增数据集');
 };
 
 const handleUpdateDataset = async (row: Partial<EvalDatasetVO>) => {
   const res = await getDataset(row.datasetId!);
+  // 重置与回显赋值必须在同一个 tick 内：resetFields 只对紧随其后的赋值屏蔽校验
+  resetDatasetForm();
   // 直接用库里的值回显，不再按智能体配置覆盖，避免页面显示与数据库不一致
   datasetForm.value = { ...initDatasetForm, ...res.data };
-  datasetDialog.title = '修改数据集';
-  datasetDialog.visible = true;
+  showDatasetDialog('修改数据集');
 };
 
 const submitDataset = () => {
@@ -640,15 +656,15 @@ const getCases = async () => {
 };
 
 const handleAddCase = () => {
-  caseForm.value = { ...initCaseForm, datasetId: currentDataset.value.datasetId };
-  caseDialog.title = '新增用例';
-  caseDialog.visible = true;
+  openCaseDialog('新增用例');
+  // 归属数据集要在 resetForm 之后赋值，否则会被重置冲掉
+  caseForm.value.datasetId = currentDataset.value.datasetId;
 };
 
 const handleUpdateCase = (row: Partial<EvalCaseVO>) => {
+  resetCaseForm();
   caseForm.value = { ...initCaseForm, ...row } as EvalCaseForm;
-  caseDialog.title = '修改用例';
-  caseDialog.visible = true;
+  showCaseDialog('修改用例');
 };
 
 const submitCase = () => {

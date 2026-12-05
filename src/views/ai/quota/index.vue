@@ -214,6 +214,8 @@ const data = reactive<PageData<QuotaForm, QuotaQuery>>({
   queryParams: { pageNum: 1, pageSize: 10, subjectType: '', period: '', status: '' },
   rules: {
     subjectType: [{ required: true, message: '主体类型不能为空', trigger: 'change' }],
+    // 下拉框规则用 blur 而不是 change：el-select 在程序赋值（重置表单、切换类型清空主体）时同样会触发 change 校验；
+    // blur 只在用户操作和提交时校验
     subjectId: [
       {
         validator: (_rule: any, value: any, callback: (error?: Error) => void) => {
@@ -223,7 +225,7 @@ const data = reactive<PageData<QuotaForm, QuotaQuery>>({
           }
           callback(new Error(form.value.subjectType === 'dept' ? '请选择部门' : '请选择用户'));
         },
-        trigger: 'change'
+        trigger: 'blur'
       }
     ],
     period: [{ required: true, message: '统计周期不能为空', trigger: 'change' }]
@@ -260,16 +262,6 @@ const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
     return result;
   }, []);
 
-/** 部门树拍平成列表，便于表格按ID取名称 */
-const flattenDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
-  list.reduce<DeptTreeVO[]>((result, item) => {
-    result.push(item);
-    if (item.children?.length) {
-      result.push(...flattenDept(item.children));
-    }
-    return result;
-  }, []);
-
 /** 部门下拉树，页面加载时请求一次；接口无权限时置空并给出空态提示 */
 const loadDeptTree = async () => {
   try {
@@ -286,7 +278,7 @@ const userLabel = (user: UserVO) => {
   return user.nickName && user.userName ? `${name}（${user.userName}）` : name;
 };
 
-/** 用户下拉，页面加载时请求一次供弹窗和表格共用；接口无权限时置空 */
+/** 用户下拉，页面加载时请求一次供弹窗选择；接口无权限时置空 */
 const loadUsers = async () => {
   userLoading.value = true;
   try {
@@ -300,45 +292,22 @@ const loadUsers = async () => {
   }
 };
 
-/** 拍平后的部门列表，供表格主体名称查找 */
-const deptList = computed(() => flattenDept(deptOptions.value));
-
-/**
- * 表格主体名称：当前页主体ID去重后，从页面加载好的下拉数据里取名称
- * <p>
- * 同一主体可能同时存在日/月两条配额，跨行重复，先按类型去重再查一次。
- */
-const subjectNameMap = computed<Record<string, string>>(() => {
-  const deptIds = [...new Set(quotaList.value.filter(row => row.subjectType === 'dept').map(row => row.subjectId))];
-  const userIds = [...new Set(quotaList.value.filter(row => row.subjectType === 'user').map(row => row.subjectId))];
-  const names: Record<string, string> = {};
-  deptIds.forEach(id => {
-    const dept = deptList.value.find(item => String(item.id) === String(id));
-    if (dept) {
-      names[`dept:${id}`] = dept.label;
-    }
-  });
-  userIds.forEach(id => {
-    const user = userOptions.value.find(item => String(item.userId) === String(id));
-    if (user) {
-      names[`user:${id}`] = userLabel(user);
-    }
-  });
-  return names;
-});
-
 /** 切换主体类型时清空已选主体，下拉数据已在页面加载时准备好 */
 const handleSubjectTypeChange = (value: string) => {
   form.value.subjectId = value === 'global' ? 0 : undefined;
 };
 
-/** 主体名称：全局配额无需名称，部门/用户取名称索引，未取到名称时退回ID */
+/**
+ * 主体名称：全局配额无需名称，部门/用户用后端随行返回的名称
+ * <p>
+ * 名称不能拿页面加载的部门树、用户列表去拼：它们受 system:user 权限和数据范围限制，
+ * 覆盖不到的主体会整列显示成 ID。后端取不到名称（主体已删除）时才回退成 #ID。
+ */
 const displaySubjectName = (row: Partial<QuotaVO>) => {
   if (row.subjectType === 'global') {
     return '—';
   }
-  const name = subjectNameMap.value[`${row.subjectType}:${row.subjectId}`];
-  return name || (row.subjectId ? `#${row.subjectId}` : '—');
+  return row.subjectName || (row.subjectId ? `#${row.subjectId}` : '—');
 };
 
 const getList = async () => {
@@ -387,7 +356,7 @@ const handleDelete = async (row: Partial<QuotaVO>) => {
 };
 
 onMounted(async () => {
-  // 部门树与用户列表同时供弹窗下拉和表格主体名称使用，页面加载时取一次
+  // 部门树与用户列表供弹窗下拉选择，页面加载时取一次；列表里的主体名称由后端随行返回
   await Promise.all([loadDeptTree(), loadUsers()]);
   await getList();
 });

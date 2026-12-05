@@ -16,6 +16,8 @@ export interface KnowledgeBaseVO extends BaseEntity {
   grantRestricted?: boolean;
   /** 已授权的角色/用户数量 */
   grantCount?: number;
+  /** 当前账号是否获得了使用授权，仅管理列表返回 */
+  granted?: boolean;
 }
 
 export interface KnowledgeBaseForm {

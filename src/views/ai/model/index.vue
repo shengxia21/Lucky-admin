@@ -51,7 +51,20 @@
       </template>
       <el-table v-loading="loading" border :data="modelList" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="模型名称" align="center" prop="modelName" />
+        <el-table-column label="模型名称" align="center" prop="modelName" min-width="150" show-overflow-tooltip>
+          <template #default="scope">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 4px">
+              <span>{{ scope.row.modelName }}</span>
+              <el-tooltip
+                v-if="scope.row.granted === false"
+                content="当前账号未获得该模型的使用授权：这里仍可管理，但无法在对话、知识库问答、智能体等场景中调用"
+                placement="top"
+              >
+                <el-tag size="small" type="info" effect="plain">未授权</el-tag>
+              </el-tooltip>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="模型标识" align="center" prop="modelKey" />
         <el-table-column label="厂商" align="center" prop="providerName" width="120" />
         <el-table-column label="类型" align="center" width="90">
@@ -351,10 +364,12 @@ const data = reactive<PageData<ModelForm, ModelQuery>>({
     status: ''
   },
   rules: {
-    providerId: [{ required: true, message: '厂商不能为空', trigger: 'change' }],
+    // 下拉框规则用 blur 而不是 change：el-select 在程序赋值（重置表单、回显）时同样会触发 change 校验，
+    // 弹窗关闭后表单仍挂载，下次新增一打开就是红字；blur 只在用户操作和提交时校验
+    providerId: [{ required: true, message: '厂商不能为空', trigger: 'blur' }],
     modelName: [{ required: true, message: '显示名称不能为空', trigger: 'blur' }],
     modelKey: [{ required: true, message: '模型标识不能为空', trigger: 'blur' }],
-    modelType: [{ required: true, message: '模型类型不能为空', trigger: 'change' }]
+    modelType: [{ required: true, message: '模型类型不能为空', trigger: 'blur' }]
   }
 });
 

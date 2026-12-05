@@ -13,6 +13,8 @@ export interface EvalDatasetVO extends BaseEntity {
   status: string;
   remark: string;
   caseCount: number;
+  /** 被测对象名称（智能体或知识库名称），由后端返回；对象已删除时为空 */
+  targetName?: string;
 }
 
 export interface EvalDatasetForm {

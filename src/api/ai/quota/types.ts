@@ -6,7 +6,7 @@ export interface QuotaVO extends BaseEntity {
   quotaId: number | string;
   subjectType: string;
   subjectId: number | string;
-  subjectName: string;
+  subjectName?: string;
   period: string;
   tokenLimit: number;
   costLimit: number;

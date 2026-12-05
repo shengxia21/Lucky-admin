@@ -2,6 +2,8 @@ export interface InvocationLogVO {
   logId: number | string;
   traceId: string;
   userId: number | string;
+  /** 用户昵称，由后端返回；系统调用或用户已删除时为空 */
+  userName?: string;
   deptId: number | string;
   scene: string;
   providerId: number | string;

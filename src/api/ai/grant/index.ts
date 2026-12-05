@@ -1,7 +1,14 @@
 import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { GrantQuery, GrantResourceItem, GrantResourceQuery, GrantSaveForm, GrantVO } from './types';
+import type {
+  GrantExcludedSubjects,
+  GrantQuery,
+  GrantResourceItem,
+  GrantResourceQuery,
+  GrantSaveForm,
+  GrantVO
+} from './types';
 
 // 分页查询授权
 export function listGrant(query: GrantQuery): AxiosPromise<PageResult<GrantVO>> {
@@ -31,6 +38,18 @@ export function pageGrantResources(query: GrantResourceQuery): AxiosPromise<Page
     url: '/ai/grant/resources',
     method: 'get',
     params: query
+  });
+}
+
+/**
+ * 查询不需要、也不允许被授权的对象
+ * <p>
+ * 超级管理员及其角色默认拥有全部资源的使用权限，授权页的角色、用户下拉都不应再把它们列为可选项。
+ */
+export function listExcludedGrantSubjects(): AxiosPromise<GrantExcludedSubjects> {
+  return request({
+    url: '/ai/grant/excluded-subjects',
+    method: 'get'
   });
 }
 

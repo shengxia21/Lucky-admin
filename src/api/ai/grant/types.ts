@@ -32,6 +32,16 @@ export interface GrantSaveForm {
 }
 
 /**
+ * 不需要、也不允许被授权的对象
+ * <p>
+ * 超级管理员及其角色默认拥有全部资源的使用权限，授权页不再把它们列为可选项。
+ */
+export interface GrantExcludedSubjects {
+  roleIds: (number | string)[];
+  userIds: (number | string)[];
+}
+
+/**
  * 资源授权列表项：一行一个资源，带上已授权的角色与用户
  */
 export interface GrantResourceItem {

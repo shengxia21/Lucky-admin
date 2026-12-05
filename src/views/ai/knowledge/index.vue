@@ -19,12 +19,19 @@
         <el-table-column label="向量模型" align="center" prop="embeddingModelName" width="180" />
         <el-table-column label="维度" align="center" prop="dimension" width="90" />
         <el-table-column label="文档数" align="center" prop="docCount" width="90" />
-        <el-table-column label="可见范围" align="center" width="200">
+        <el-table-column label="可见范围" align="center" width="240">
           <template #default="scope">
             <div style="display: flex; align-items: center; justify-content: center; gap: 4px">
               <dict-tag :options="ai_kb_scope_type" :value="scope.row.scopeType" />
               <el-tooltip v-if="scope.row.grantRestricted" content="已配置资源授权，最终可见范围取两者交集" placement="top">
                 <el-tag size="small" type="danger" effect="plain">限 {{ scope.row.grantCount }} 个对象</el-tag>
+              </el-tooltip>
+              <el-tooltip
+                v-if="scope.row.granted === false"
+                content="当前账号未获得该知识库的使用授权：这里仍可管理，但不能检索测试或在问答、智能体中使用"
+                placement="top"
+              >
+                <el-tag size="small" type="info" effect="plain">未授权</el-tag>
               </el-tooltip>
             </div>
           </template>
@@ -39,7 +46,17 @@
         <el-table-column label="操作" width="280" align="center">
           <template #default="scope">
             <el-button v-hasPermi="['ai:kb:upload']" link type="primary" icon="FolderOpened" @click="openDocs(scope.row)">文档</el-button>
-            <el-button v-hasPermi="['ai:kb:search']" link type="success" icon="Search" @click="openSearch(scope.row)">检索</el-button>
+            <!-- 检索测试属于使用面，未被授权的知识库点了也只会报无权限，入口直接隐藏 -->
+            <el-button
+              v-if="scope.row.granted !== false"
+              v-hasPermi="['ai:kb:search']"
+              link
+              type="success"
+              icon="Search"
+              @click="openSearch(scope.row)"
+            >
+              检索
+            </el-button>
             <el-button v-hasPermi="['ai:kb:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
             <el-button v-hasPermi="['ai:kb:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
           </template>
@@ -284,7 +301,9 @@ const data = reactive<PageData<KnowledgeBaseForm, KnowledgeBaseQuery>>({
   queryParams: { pageNum: 1, pageSize: 10, kbName: '', status: '' },
   rules: {
     kbName: [{ required: true, message: '知识库名称不能为空', trigger: 'blur' }],
-    embeddingModelId: [{ required: true, message: '向量模型不能为空', trigger: 'change' }]
+    // 下拉框规则用 blur 而不是 change：el-select 在程序赋值（重置表单、回显）时同样会触发 change 校验，
+    // 弹窗关闭后表单仍挂载，下次新增一打开就是红字；blur 只在用户操作和提交时校验
+    embeddingModelId: [{ required: true, message: '向量模型不能为空', trigger: 'blur' }]
   }
 });
 

@@ -16,6 +16,8 @@ export interface AgentVO extends BaseEntity {
   maxSteps: number;
   status: string;
   remark: string;
+  /** 当前账号是否获得了使用授权，仅管理列表返回 */
+  granted?: boolean;
 }
 
 export interface AgentForm {

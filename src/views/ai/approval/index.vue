@@ -16,6 +16,26 @@
               <el-option v-for="item in agentOptions" :key="item.agentId" :label="item.agentName" :value="item.agentId" />
             </el-select>
           </el-form-item>
+          <el-form-item label="部门" prop="createDept">
+            <el-tree-select
+              v-model="queryParams.createDept"
+              :data="deptOptions"
+              :props="{ value: 'id', label: 'label', children: 'children' } as any"
+              value-key="id"
+              check-strictly
+              filterable
+              clearable
+              default-expand-all
+              :render-after-expand="false"
+              placeholder="全部部门"
+              style="width: 200px"
+            />
+          </el-form-item>
+          <el-form-item label="申请人" prop="createBy">
+            <el-select v-model="queryParams.createBy" placeholder="全部申请人" clearable filterable style="width: 200px">
+              <el-option v-for="item in userOptions" :key="item.userId" :label="userLabel(item)" :value="item.userId" />
+            </el-select>
+          </el-form-item>
           <el-form-item label="工具编码" prop="toolCode">
             <el-input v-model="queryParams.toolCode" placeholder="如 refund_order" clearable @keyup.enter="handleQuery" />
           </el-form-item>
@@ -54,7 +74,7 @@
           <div class="table-heading">
             <span class="panel-kicker">Approvals</span>
             <h3>审批中心</h3>
-            <p>工具调用全量留痕：待审批记录在此确认，已执行与历史调用可按筛选条件回查。</p>
+            <p>工具调用全程留痕：待审批记录在此确认，已执行与历史调用可按筛选条件回查；列表同时受数据权限与智能体授权约束。</p>
           </div>
           <div class="toolbar-actions">
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
@@ -76,6 +96,9 @@
         </el-table-column>
         <el-table-column label="申请时间" align="center" width="170">
           <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
+        </el-table-column>
+        <el-table-column label="申请人" align="center" width="130" show-overflow-tooltip>
+          <template #default="scope">{{ requesterLabel(scope.row) }}</template>
         </el-table-column>
         <el-table-column label="智能体" align="center" prop="agentCode" width="150" />
         <el-table-column label="工具" align="center" prop="toolName" width="160" show-overflow-tooltip />
@@ -110,11 +133,14 @@
 </template>
 
 <script setup name="AiApproval" lang="ts">
-import { optionAgent } from '@/api/ai/agent';
+import { usableAgents } from '@/api/ai/agent';
 import type { AgentVO } from '@/api/ai/agent/types';
 import { approveInvocation, listApproval, rejectInvocation } from '@/api/ai/approval';
 import type { ToolInvocationQuery, ToolInvocationVO } from '@/api/ai/approval/types';
 import { AiApprovalStatusEnum } from '@/api/ai/enums';
+import type { DeptTreeVO } from '@/api/system/dept/types';
+import { deptTreeSelect, optionSelect as optionSelectUser } from '@/api/system/user';
+import type { UserVO } from '@/api/system/user/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
@@ -128,6 +154,8 @@ const { showSearch } = useSearchToggle();
 const queryFormRef = ref<ElFormInstance>();
 const invocationList = ref<ToolInvocationVO[]>([]);
 const agentOptions = ref<AgentVO[]>([]);
+const deptOptions = ref<DeptTreeVO[]>([]);
+const userOptions = ref<UserVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const total = ref(0);
 const dateRange = ref<string[]>(['', '']);
@@ -136,6 +164,8 @@ const queryParams = ref<ToolInvocationQuery>({
   pageNum: 1,
   pageSize: 10,
   agentId: undefined,
+  createBy: undefined,
+  createDept: undefined,
   toolCode: '',
   riskLevel: '',
   status: AiApprovalStatusEnum.PENDING,
@@ -148,10 +178,48 @@ const applyRange = () => {
   queryParams.value.endTime = dateRange.value?.[1] || undefined;
 };
 
+const userLabel = (item: UserVO) => {
+  if (!item.nickName && !item.userName) {
+    return `用户 #${item.userId}`;
+  }
+  return `${item.nickName || item.userName}（${item.userName}）`;
+};
+
+/** 过滤停用部门，与调用日志页的部门筛选保持一致 */
+const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
+  (list || []).reduce<DeptTreeVO[]>((result, item) => {
+    if (item.disabled) {
+      return result;
+    }
+    result.push({
+      ...item,
+      children: item.children?.length ? filterDisabledDept(item.children) : []
+    });
+    return result;
+  }, []);
+
+/**
+ * 申请人展示：系统记录没有申请人（自动填充为 -1）显示为「系统」；
+ * 用户已删除时后端取不到昵称，退回显示 ID
+ */
+const requesterLabel = (row: Partial<ToolInvocationVO>) => {
+  if (row.createBy === undefined || row.createBy === null || String(row.createBy) === '-1') {
+    return '系统';
+  }
+  return row.userName || String(row.createBy);
+};
+
 const loadAgentOptions = async () => {
-  // 智能体下拉依赖 ai:agent:list，审批人没有该权限时只是无法按智能体筛选
-  const res = await optionAgent().catch(() => null);
+  // 筛选下拉用使用面接口：列表本身就按智能体授权收窄，用管理面全量会出现「筛得到、列表里没有」
+  const res = await usableAgents().catch(() => null);
   agentOptions.value = res?.data || [];
+};
+
+const loadRequesterOptions = async () => {
+  // 部门树与用户列表各自依赖不同的 system 权限，任一失败只影响对应筛选项，不影响审批列表
+  const [deptRes, userRes] = await Promise.allSettled([deptTreeSelect(), optionSelectUser([])]);
+  deptOptions.value = deptRes.status === 'fulfilled' ? filterDisabledDept(deptRes.value.data || []) : [];
+  userOptions.value = userRes.status === 'fulfilled' ? userRes.value.data || [] : [];
 };
 
 const getList = async () => {
@@ -204,6 +272,7 @@ const handleReject = async (row: Partial<ToolInvocationVO>) => {
 
 onMounted(() => {
   loadAgentOptions();
+  loadRequesterOptions();
   getList();
 });
 </script>

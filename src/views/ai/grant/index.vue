@@ -65,8 +65,11 @@
 
         <el-table-column label="授权角色" align="left" min-width="220">
           <template #default="scope">
-            <div v-if="scope.row.roles.length" class="subject-tags">
+            <div v-if="scope.row.roles.length || scope.row.hiddenRoleCount" class="subject-tags">
               <el-tag v-for="item in scope.row.roles" :key="item.id" size="small">{{ item.name }}</el-tag>
+              <el-tooltip v-if="scope.row.hiddenRoleCount" :content="hiddenSubjectTip('角色', scope.row.hiddenRoleCount)" placement="top">
+                <el-tag size="small" type="warning" effect="plain">其他 {{ scope.row.hiddenRoleCount }} 个角色</el-tag>
+              </el-tooltip>
             </div>
             <span v-else class="subject-empty">{{ scope.row.userIds.length ? '—' : '不限' }}</span>
           </template>
@@ -74,8 +77,11 @@
 
         <el-table-column label="授权用户" align="left" min-width="220">
           <template #default="scope">
-            <div v-if="scope.row.users.length" class="subject-tags">
+            <div v-if="scope.row.users.length || scope.row.hiddenUserCount" class="subject-tags">
               <el-tag v-for="item in scope.row.users" :key="item.id" size="small" type="info">{{ item.name }}</el-tag>
+              <el-tooltip v-if="scope.row.hiddenUserCount" :content="hiddenSubjectTip('用户', scope.row.hiddenUserCount)" placement="top">
+                <el-tag size="small" type="warning" effect="plain">其他 {{ scope.row.hiddenUserCount }} 个用户</el-tag>
+              </el-tooltip>
             </div>
             <span v-else class="subject-empty">{{ scope.row.roleIds.length ? '—' : '不限' }}</span>
           </template>
@@ -110,13 +116,13 @@
     <el-dialog v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body>
       <el-form label-width="90px">
         <el-form-item label="授权角色">
-          <el-select v-model="dialog.roleIds" multiple filterable placeholder="按角色批量授权" style="width: 100%">
-            <el-option v-for="item in roleOptions" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
+          <el-select v-model="dialog.roleIds" multiple clearable filterable placeholder="按角色批量授权" style="width: 100%">
+            <el-option v-for="item in dialogRoleOptions" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="授权用户">
-          <el-select v-model="dialog.userIds" multiple filterable placeholder="按用户单独授权" style="width: 100%">
-            <el-option v-for="item in userOptions" :key="item.userId" :label="userLabel(item)" :value="item.userId" />
+          <el-select v-model="dialog.userIds" multiple clearable filterable placeholder="按用户单独授权" style="width: 100%">
+            <el-option v-for="item in dialogUserOptions" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -132,8 +138,8 @@
 </template>
 
 <script setup name="AiResourceGrant" lang="ts">
-import { pageGrantResources, saveGrants } from '@/api/ai/grant';
-import type { GrantResourceItem } from '@/api/ai/grant/types';
+import { listExcludedGrantSubjects, pageGrantResources, saveGrants } from '@/api/ai/grant';
+import type { GrantExcludedSubjects, GrantResourceItem } from '@/api/ai/grant/types';
 import { AiResourceTypeEnum } from '@/api/ai/enums';
 import { optionSelect as optionSelectRole } from '@/api/system/role';
 import type { RoleVO } from '@/api/system/role/types';
@@ -143,6 +149,7 @@ import { useLoading } from '@/hooks/async/useLoading';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
+import type { LuckyAjaxResult } from '@/utils/api-types';
 import { useDict } from '@/utils/dict';
 
 const { ai_resource_type } = toRefs<any>(useDict('ai_resource_type'));
@@ -155,6 +162,9 @@ interface SubjectTag {
 interface ResourceRow extends GrantResourceItem {
   roles: SubjectTag[];
   users: SubjectTag[];
+  /** 取不到名称的角色/用户个数：不在当前账号的数据权限范围内（或已停用），只计数不展示名称 */
+  hiddenRoleCount: number;
+  hiddenUserCount: number;
 }
 
 type GrantQueryState = {
@@ -186,6 +196,10 @@ const { queryParams } = toRefs(data);
 const resourceList = ref<GrantResourceItem[]>([]);
 const roleOptions = ref<RoleVO[]>([]);
 const userOptions = ref<UserVO[]>([]);
+/** 超管账号与其角色不允许被授权；列表里遇到历史授权时按固定名称显示 */
+const excluded = ref<GrantExcludedSubjects>({ roleIds: [], userIds: [] });
+/** 角色、用户下拉是否已加载完：到位之前不下「取不到名称」的结论，避免页面先闪一下「其他 N 个」 */
+const subjectsLoaded = ref(false);
 
 const dialog = reactive<{
   visible: boolean;
@@ -201,31 +215,61 @@ const dialog = reactive<{
   userIds: []
 });
 
-const roleNameMap = computed(
-  () => new Map(roleOptions.value.map(item => [String(item.roleId), item.roleName] as [string, string]))
-);
-const userNameMap = computed(
-  () =>
-    new Map(
-      userOptions.value.map(item => [String(item.userId), item.nickName || item.userName] as [string, string])
-    )
-);
+const roleNameMap = computed(() => {
+  const map = new Map<string, string>(roleOptions.value.map(item => [String(item.roleId), item.roleName]));
+  // 历史上可能留有给超管角色配的授权，它不在下拉里，但名称是确定的
+  excluded.value.roleIds.forEach(id => map.set(String(id), '超级管理员'));
+  return map;
+});
+const userNameMap = computed(() => {
+  const map = new Map<string, string>(
+    userOptions.value.map(item => [String(item.userId), item.nickName || item.userName])
+  );
+  excluded.value.userIds.forEach(id => map.set(String(id), '超级管理员'));
+  return map;
+});
+
+/**
+ * 把授权对象拆成「取得到名称的」和「取不到名称的」
+ * <p>
+ * 名称来自当前账号加载的角色、用户下拉，这两个接口带数据权限，范围外的对象不会返回。
+ * 取不到名称的对象不展示名称、只汇总个数，由页面提示是数据权限所致；授权本身仍然生效。
+ */
+const splitSubjects = (ids: (number | string)[], nameMap: Map<string, string>) => {
+  const named: SubjectTag[] = [];
+  let hidden = 0;
+  ids.forEach(id => {
+    const name = nameMap.get(String(id));
+    if (name) {
+      named.push({ id, name });
+    } else if (subjectsLoaded.value) {
+      hidden += 1;
+    }
+  });
+  return { named, hidden };
+};
 
 /** 名称在下拉数据到位后再映射，避免先到的列表把角色显示成ID */
 const rows = computed<ResourceRow[]>(() =>
   resourceList.value.map(item => {
     const roleIds = item.roleIds || [];
     const userIds = item.userIds || [];
+    const roles = splitSubjects(roleIds, roleNameMap.value);
+    const users = splitSubjects(userIds, userNameMap.value);
     return {
       ...item,
       roleIds,
       userIds,
-      // 授权对象可能已停用，取不到名称时回退为 ID，避免显示成空白
-      roles: roleIds.map(id => ({ id, name: roleNameMap.value.get(String(id)) || `角色 #${id}` })),
-      users: userIds.map(id => ({ id, name: userNameMap.value.get(String(id)) || `用户 #${id}` }))
+      roles: roles.named,
+      users: users.named,
+      hiddenRoleCount: roles.hidden,
+      hiddenUserCount: users.hidden
     };
   })
 );
+
+const hiddenSubjectTip = (subject: '角色' | '用户', count: number) =>
+  `因数据权限限制，当前账号无法查看这 ${count} 个${subject}的名称（已停用的${subject}同样不显示）。授权仍然生效，保存时会原样保留`;
 
 const dialogStateText = computed(() => {
   const totalSubject = dialog.roleIds.length + dialog.userIds.length;
@@ -241,6 +285,43 @@ const userLabel = (item: UserVO) => {
   }
   return `${item.nickName || item.userName}（${item.userName}）`;
 };
+
+/**
+ * 弹窗下拉 = 可选的对象 + 当前已选中但取不到名称的对象
+ * <p>
+ * 后者只补一个占位项，让已选标签显示成可读文案而不是一串ID；
+ * 它不在可选项里，取消选中后不会再出现在下拉中。
+ */
+const withPlaceholders = (
+  selected: (number | string)[],
+  options: SubjectTag[],
+  nameMap: Map<string, string>,
+  fallback: string
+): SubjectTag[] => {
+  const known = new Set(options.map(item => String(item.id)));
+  const placeholders = selected
+    .filter(id => !known.has(String(id)))
+    .map(id => ({ id, name: nameMap.get(String(id)) || fallback }));
+  return [...options, ...placeholders];
+};
+
+const dialogRoleOptions = computed<SubjectTag[]>(() =>
+  withPlaceholders(
+    dialog.roleIds,
+    roleOptions.value.map(item => ({ id: item.roleId, name: item.roleName })),
+    roleNameMap.value,
+    '其他角色（数据权限外）'
+  )
+);
+
+const dialogUserOptions = computed<SubjectTag[]>(() =>
+  withPlaceholders(
+    dialog.userIds,
+    userOptions.value.map(item => ({ id: item.userId, name: userLabel(item) })),
+    userNameMap.value,
+    '其他用户（数据权限外）'
+  )
+);
 
 const { resetQuery } = useSearchReset({
   queryFormRef,
@@ -279,10 +360,29 @@ const handleQuery = () => {
 
 /** 角色与用户下拉都用 optionselect，一次取全部启用项，供弹窗选择与列表回显 */
 const loadSubjects = async () => {
-  const [roleRes, userRes] = await Promise.all([optionSelectRole([]), optionSelectUser([])]);
-  roleOptions.value = roleRes.data || [];
-  userOptions.value = userRes.data || [];
+  // 三个接口各自依赖不同的 system 权限，任一失败只影响对应的下拉，不影响授权列表
+  const [roleRes, userRes, excludedRes] = await Promise.allSettled([
+    optionSelectRole([]),
+    optionSelectUser([]),
+    // 超管账号与其角色默认拥有全部权限，判定侧直接放行，不该再出现在可授权的对象里
+    listExcludedGrantSubjects()
+  ]);
+  try {
+    const excludedData = settledData(excludedRes, { roleIds: [], userIds: [] });
+    const excludedRoleIds = new Set(excludedData.roleIds.map(String));
+    const excludedUserIds = new Set(excludedData.userIds.map(String));
+    excluded.value = excludedData;
+    roleOptions.value = settledData(roleRes, []).filter(role => !excludedRoleIds.has(String(role.roleId)));
+    userOptions.value = settledData(userRes, []).filter(user => !excludedUserIds.has(String(user.userId)));
+  } finally {
+    // 无论成功与否都算到位：取不到名称的对象要计入「其他 N 个」，不能一直空着
+    subjectsLoaded.value = true;
+  }
 };
+
+/** allSettled 的结果取值：请求失败（多为没有对应的 system 权限）时退回默认值 */
+const settledData = <T>(result: PromiseSettledResult<LuckyAjaxResult<T>>, fallback: T): T =>
+  result.status === 'fulfilled' ? (result.value.data ?? fallback) : fallback;
 
 const openDialog = (row: Partial<ResourceRow>) => {
   dialog.resourceId = row.resourceId;

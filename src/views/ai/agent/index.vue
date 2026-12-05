@@ -15,7 +15,18 @@
         </div>
       </template>
       <el-table v-loading="loading" border :data="agentList">
-        <el-table-column label="智能体名称" align="left" prop="agentName" show-overflow-tooltip />
+        <el-table-column label="智能体名称" align="left" prop="agentName" min-width="160" show-overflow-tooltip>
+          <template #default="scope">
+            <span>{{ scope.row.agentName }}</span>
+            <el-tooltip
+              v-if="scope.row.granted === false"
+              content="当前账号未获得该智能体的使用授权：这里仍可管理，但无法在「智能体对话」中使用"
+              placement="top"
+            >
+              <el-tag size="small" type="info" effect="plain" class="name-tag">未授权</el-tag>
+            </el-tooltip>
+          </template>
+        </el-table-column>
         <el-table-column label="编码" align="center" prop="agentCode" width="140" />
         <el-table-column label="场景" align="center" prop="scene" width="100" />
         <el-table-column label="工具数" align="center" width="90">
@@ -32,9 +43,8 @@
             <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" align="center">
+        <el-table-column label="操作" width="130" align="center">
           <template #default="scope">
-            <el-button v-hasPermi="['ai:agent:chat']" link type="success" icon="ChatDotRound" @click="goChat(scope.row)">对话</el-button>
             <el-button v-hasPermi="['ai:agent:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
             <el-button v-hasPermi="['ai:agent:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
           </template>
@@ -80,17 +90,17 @@
           </el-col>
         </el-row>
         <el-form-item label="关联工具">
-          <el-select v-model="toolIds" multiple placeholder="选择可调用的工具" style="width: 100%">
+          <el-select v-model="toolIds" multiple clearable placeholder="选择可调用的工具" style="width: 100%">
             <el-option v-for="item in toolOptions" :key="item.toolId" :label="`${item.toolName}（${item.riskLevel}）`" :value="item.toolId" />
           </el-select>
         </el-form-item>
         <el-form-item label="MCP 服务">
-          <el-select v-model="mcpIds" multiple placeholder="选择 MCP 服务，其工具将全部挂载" style="width: 100%">
+          <el-select v-model="mcpIds" multiple clearable placeholder="选择 MCP 服务，其工具将全部挂载" style="width: 100%">
             <el-option v-for="item in mcpOptions" :key="item.serverId" :label="item.serverName" :value="item.serverId" />
           </el-select>
         </el-form-item>
         <el-form-item label="知识库">
-          <el-select v-model="kbIds" multiple placeholder="选择知识库，命中内容自动注入上下文" style="width: 100%">
+          <el-select v-model="kbIds" multiple clearable placeholder="选择知识库，命中内容自动注入上下文" style="width: 100%">
             <el-option v-for="item in kbOptions" :key="item.kbId" :label="item.kbName" :value="item.kbId" />
           </el-select>
         </el-form-item>
@@ -139,9 +149,6 @@ import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
-import { useRouter } from 'vue-router';
-
-const router = useRouter();
 
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
@@ -256,10 +263,6 @@ const handleDelete = async (row: Partial<AgentVO>) => {
   modal.msgSuccess('删除成功');
 };
 
-const goChat = (row: Partial<AgentVO>) => {
-  router.push({ path: '/ai/agent-chat', query: { agentId: row.agentId, agentName: row.agentName } });
-};
-
 onMounted(() => {
   loadOptions();
   getList();
@@ -270,4 +273,8 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
+
+.name-tag {
+  margin-left: 6px;
+}
 </style>

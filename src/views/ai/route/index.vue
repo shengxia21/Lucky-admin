@@ -57,7 +57,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="备用模型">
-          <el-select v-model="fallbackIds" multiple placeholder="按顺序选择备用模型" style="width: 100%">
+          <el-select v-model="fallbackIds" multiple clearable placeholder="按顺序选择备用模型" style="width: 100%">
             <el-option v-for="item in modelOptions" :key="item.modelId" :label="`${item.modelName}（${item.providerName}）`" :value="item.modelId" />
           </el-select>
         </el-form-item>
@@ -120,7 +120,9 @@ const data = reactive<PageData<RouteForm, RouteQuery>>({
   },
   rules: {
     scene: [{ required: true, message: '场景标识不能为空', trigger: 'blur' }],
-    primaryModelId: [{ required: true, message: '主模型不能为空', trigger: 'change' }]
+    // 下拉框规则用 blur 而不是 change：el-select 在程序赋值（重置表单、回显）时同样会触发 change 校验，
+    // 弹窗关闭后表单仍挂载，下次新增一打开就是红字；blur 只在用户操作和提交时校验
+    primaryModelId: [{ required: true, message: '主模型不能为空', trigger: 'blur' }]
   }
 });
 
