@@ -27,11 +27,6 @@ yarn.lock
 # AI coding
 .trae
 .codebuddy
-.workbuddy
-.zcode
-.claude
-.codex
-.agents
 
 # 编译生成的文件
 auto-imports.d.ts

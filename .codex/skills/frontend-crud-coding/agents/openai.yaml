@@ -1,0 +1,7 @@
+interface:
+  display_name: "前端编码"
+  short_description: "按 lucky-admin 真实代码和后端 fm/vue 模板编写前端 CRUD"
+  default_prompt: "使用 $frontend-crud-coding 先读取适用 reference，再按 lucky-admin 的真实页面、hooks、API/types 约定和后端 lucky-vue 的 fm/vue 生成器模板实现前端修改。"
+
+policy:
+  allow_implicit_invocation: true
