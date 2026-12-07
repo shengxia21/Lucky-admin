@@ -95,6 +95,8 @@ export interface EvalRunVO {
 export interface EvalRunQuery extends PageQuery {
   datasetId?: number | string;
   status?: string;
+  /** 附加查询条件，日期范围以 params.beginTime / params.endTime 传给后端 */
+  params?: Record<string, any>;
 }
 
 export interface EvalResultVO {

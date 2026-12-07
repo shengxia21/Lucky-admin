@@ -22,5 +22,6 @@ export interface RouteForm {
 
 export interface RouteQuery extends PageQuery {
   scene?: string;
+  sceneName?: string;
   status?: string;
 }

@@ -1,5 +1,42 @@
 <template>
   <div class="p-2 app-container">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="主体名称" prop="subjectName">
+            <el-input v-model="queryParams.subjectName" placeholder="部门名称 / 用户昵称" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="主体类型" prop="subjectType">
+            <el-select v-model="queryParams.subjectType" placeholder="全部主体" clearable style="width: 160px">
+              <el-option v-for="item in ai_quota_subject" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="统计周期" prop="period">
+            <el-select v-model="queryParams.period" placeholder="全部周期" clearable style="width: 140px">
+              <el-option v-for="item in ai_quota_period" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="queryParams.status" placeholder="全部状态" clearable style="width: 140px">
+              <el-option v-for="item in sys_normal_disable" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+
     <el-card shadow="hover" class="table-panel">
       <template #header>
         <div class="toolbar-shell">
@@ -10,7 +47,7 @@
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['ai:quota:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
-            <right-toolbar :search="false" @query-table="getList"></right-toolbar>
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
@@ -177,6 +214,8 @@ import { deptTreeSelect, optionSelect as optionSelectUser } from '@/api/system/u
 import type { UserVO } from '@/api/system/user/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
 import { useDict } from '@/utils/dict';
@@ -187,8 +226,10 @@ const { sys_normal_disable, ai_quota_subject, ai_quota_period } = toRefs<any>(
 
 const quotaList = ref<QuotaVO[]>([]);
 const { loading, withLoading } = useLoading(true);
+const { showSearch } = useSearchToggle();
 const total = ref(0);
 const quotaFormRef = ref<ElFormInstance>();
+const queryFormRef = ref<ElFormInstance>();
 const deptOptions = ref<DeptTreeVO[]>([]);
 const userOptions = ref<UserVO[]>([]);
 const userLoading = ref(false);
@@ -211,7 +252,7 @@ const initFormData: QuotaForm = {
 
 const data = reactive<PageData<QuotaForm, QuotaQuery>>({
   form: { ...initFormData },
-  queryParams: { pageNum: 1, pageSize: 10, subjectType: '', period: '', status: '' },
+  queryParams: { pageNum: 1, pageSize: 10, subjectType: '', subjectName: '', period: '', status: '' },
   rules: {
     subjectType: [{ required: true, message: '主体类型不能为空', trigger: 'change' }],
     // 下拉框规则用 blur 而不是 change：el-select 在程序赋值（重置表单、切换类型清空主体）时同样会触发 change 校验；
@@ -317,6 +358,18 @@ const getList = async () => {
     total.value = res.data?.total;
   });
 };
+
+const handleQuery = () => {
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleQuery()
+});
 
 const handleAdd = () => {
   resetForm();

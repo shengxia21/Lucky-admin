@@ -33,6 +33,7 @@ export interface ToolForm {
 export interface ToolQuery extends PageQuery {
   toolName?: string;
   toolCode?: string;
+  toolType?: string;
   riskLevel?: string;
   status?: string;
 }

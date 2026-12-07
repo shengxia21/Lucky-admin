@@ -1,5 +1,35 @@
 <template>
   <div class="p-2 app-container">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="场景标识" prop="scene">
+            <el-input v-model="queryParams.scene" placeholder="如 chat" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="场景名称" prop="sceneName">
+            <el-input v-model="queryParams.sceneName" placeholder="如 通用对话" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="queryParams.status" placeholder="全部状态" clearable style="width: 140px">
+              <el-option v-for="item in sys_normal_disable" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+
     <el-card shadow="hover" class="table-panel">
       <template #header>
         <div class="toolbar-shell">
@@ -10,7 +40,7 @@
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['ai:route:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
-            <right-toolbar :search="false" @query-table="getList"></right-toolbar>
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
@@ -88,6 +118,8 @@ import { addRoute, delRoute, listRoute, updateRoute } from '@/api/ai/route';
 import type { RouteForm, RouteQuery, RouteVO } from '@/api/ai/route/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 
@@ -99,6 +131,8 @@ const fallbackIds = ref<(number | string)[]>([]);
 const { loading, withLoading } = useLoading(true);
 const total = ref(0);
 const routeFormRef = ref<ElFormInstance>();
+const queryFormRef = ref<ElFormInstance>();
+const { showSearch } = useSearchToggle();
 
 const initFormData: RouteForm = {
   routeId: undefined,
@@ -116,6 +150,7 @@ const data = reactive<PageData<RouteForm, RouteQuery>>({
     pageNum: 1,
     pageSize: 10,
     scene: '',
+    sceneName: '',
     status: ''
   },
   rules: {
@@ -145,6 +180,18 @@ const getList = async () => {
     total.value = res.data?.total;
   });
 };
+
+const handleQuery = () => {
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleQuery()
+});
 
 const cancel = () => {
   closeDialog();

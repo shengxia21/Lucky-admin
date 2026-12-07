@@ -51,7 +51,7 @@
       </template>
       <el-table v-loading="loading" border :data="modelList" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="模型名称" align="center" prop="modelName" min-width="150" show-overflow-tooltip>
+        <el-table-column label="模型名称" align="center" prop="modelName" min-width="200" show-overflow-tooltip>
           <template #default="scope">
             <div style="display: flex; align-items: center; justify-content: center; gap: 4px">
               <span>{{ scope.row.modelName }}</span>
@@ -65,7 +65,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="模型标识" align="center" prop="modelKey" />
+        <el-table-column label="模型标识" align="center" prop="modelKey" min-width="220" show-overflow-tooltip />
         <el-table-column label="厂商" align="center" prop="providerName" width="120" />
         <el-table-column label="类型" align="center" width="90">
           <template #default="scope">
@@ -105,7 +105,7 @@
             <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" align="center">
+        <el-table-column label="操作" width="200" align="center" fixed="right">
           <template #default="scope">
             <el-tooltip content="连通测试" placement="top">
               <el-button

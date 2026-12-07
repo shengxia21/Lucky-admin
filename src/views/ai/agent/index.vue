@@ -1,5 +1,38 @@
 <template>
   <div class="p-2 app-container">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="智能体名称" prop="agentName">
+            <el-input v-model="queryParams.agentName" placeholder="请输入智能体名称" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="智能体编码" prop="agentCode">
+            <el-input v-model="queryParams.agentCode" placeholder="请输入智能体编码" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="场景" prop="scene">
+            <el-input v-model="queryParams.scene" placeholder="如 chat" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="queryParams.status" placeholder="全部状态" clearable style="width: 140px">
+              <el-option v-for="item in sys_normal_disable" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+
     <el-card shadow="hover" class="table-panel">
       <template #header>
         <div class="toolbar-shell">
@@ -10,7 +43,7 @@
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['ai:agent:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
-            <right-toolbar :search="false" @query-table="getList"></right-toolbar>
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
@@ -147,6 +180,8 @@ import { optionTool } from '@/api/ai/tool';
 import type { ToolVO } from '@/api/ai/tool/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 
@@ -162,8 +197,10 @@ const mcpIds = ref<(number | string)[]>([]);
 const kbIds = ref<(number | string)[]>([]);
 
 const { loading, withLoading } = useLoading(true);
+const { showSearch } = useSearchToggle();
 const total = ref(0);
 const agentFormRef = ref<ElFormInstance>();
+const queryFormRef = ref<ElFormInstance>();
 
 const countOf = (ids: string) => (ids ? ids.split(',').filter(Boolean).length : 0);
 
@@ -185,7 +222,7 @@ const initFormData: AgentForm = {
 
 const data = reactive<PageData<AgentForm, AgentQuery>>({
   form: { ...initFormData },
-  queryParams: { pageNum: 1, pageSize: 10, agentName: '', agentCode: '', status: '' },
+  queryParams: { pageNum: 1, pageSize: 10, agentName: '', agentCode: '', scene: '', status: '' },
   rules: {
     agentCode: [{ required: true, message: '智能体编码不能为空', trigger: 'blur' }],
     agentName: [{ required: true, message: '智能体名称不能为空', trigger: 'blur' }],
@@ -220,6 +257,18 @@ const getList = async () => {
     total.value = res.data?.total;
   });
 };
+
+const handleQuery = () => {
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleQuery()
+});
 
 const handleAdd = () => {
   resetForm();

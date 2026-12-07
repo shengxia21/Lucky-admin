@@ -1,5 +1,45 @@
 <template>
   <div class="p-2 app-container">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="工具名称" prop="toolName">
+            <el-input v-model="queryParams.toolName" placeholder="请输入工具名称" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="工具编码" prop="toolCode">
+            <el-input v-model="queryParams.toolCode" placeholder="请输入工具编码" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="类型" prop="toolType">
+            <el-select v-model="queryParams.toolType" placeholder="全部类型" clearable style="width: 140px">
+              <el-option v-for="item in ai_tool_type" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="风险等级" prop="riskLevel">
+            <el-select v-model="queryParams.riskLevel" placeholder="全部风险" clearable style="width: 140px">
+              <el-option v-for="item in ai_tool_risk" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="queryParams.status" placeholder="全部状态" clearable style="width: 140px">
+              <el-option v-for="item in sys_normal_disable" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+
     <el-card shadow="hover" class="table-panel">
       <template #header>
         <div class="toolbar-shell">
@@ -10,7 +50,7 @@
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['ai:tool:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
-            <right-toolbar :search="false" @query-table="getList"></right-toolbar>
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
@@ -149,6 +189,8 @@ import type { ToolForm, ToolQuery, ToolVO } from '@/api/ai/tool/types';
 import { AiToolRiskEnum, AiToolTypeEnum } from '@/api/ai/enums';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 
@@ -158,8 +200,10 @@ const { sys_normal_disable, ai_tool_type, ai_tool_risk } = toRefs<any>(
 
 const toolList = ref<ToolVO[]>([]);
 const { loading, withLoading } = useLoading(true);
+const { showSearch } = useSearchToggle();
 const total = ref(0);
 const toolFormRef = ref<ElFormInstance>();
+const queryFormRef = ref<ElFormInstance>();
 
 /**
  * 各接入方式的示例与填写说明
@@ -246,7 +290,7 @@ const initFormData: ToolForm = {
 
 const data = reactive<PageData<ToolForm, ToolQuery>>({
   form: { ...initFormData },
-  queryParams: { pageNum: 1, pageSize: 10, toolName: '', toolCode: '', riskLevel: '', status: '' },
+  queryParams: { pageNum: 1, pageSize: 10, toolName: '', toolCode: '', toolType: '', riskLevel: '', status: '' },
   rules: {
     toolCode: [{ required: true, message: '工具编码不能为空', trigger: 'blur' }],
     toolName: [{ required: true, message: '工具名称不能为空', trigger: 'blur' }],
@@ -289,6 +333,18 @@ const getList = async () => {
     total.value = res.data?.total;
   });
 };
+
+const handleQuery = () => {
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleQuery()
+});
 
 const handleAdd = () => {
   resetForm();

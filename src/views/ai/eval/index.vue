@@ -2,6 +2,38 @@
   <div class="p-2 app-container">
     <el-tabs v-model="activeTab" class="eval-tabs">
       <el-tab-pane label="数据集" :name="TAB_DATASET">
+        <div class="search-wrap">
+          <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showDatasetSearch }">
+            <template #header>
+              <div class="panel-heading search-panel-toggle" @click.stop="showDatasetSearch = !showDatasetSearch">
+                <div>
+                  <span class="panel-kicker">Search Filters</span>
+                  <h3>筛选条件</h3>
+                </div>
+              </div>
+            </template>
+            <el-form ref="datasetQueryFormRef" :model="datasetQuery" :inline="true" class="query-form">
+              <el-form-item label="数据集名称" prop="datasetName">
+                <el-input v-model="datasetQuery.datasetName" placeholder="请输入数据集名称" clearable @keyup.enter="handleDatasetQuery" />
+              </el-form-item>
+              <el-form-item label="评测目标" prop="targetType">
+                <el-select v-model="datasetQuery.targetType" placeholder="全部目标" clearable style="width: 140px">
+                  <el-option v-for="dict in ai_eval_target" :key="dict.value" :label="dict.label" :value="dict.value" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="状态" prop="status">
+                <el-select v-model="datasetQuery.status" placeholder="全部状态" clearable style="width: 140px">
+                  <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
+                </el-select>
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" icon="Search" @click="handleDatasetQuery">搜索</el-button>
+                <el-button icon="Refresh" @click="resetDatasetQuery">重置</el-button>
+              </el-form-item>
+            </el-form>
+          </el-card>
+        </div>
+
         <el-card shadow="hover" class="table-panel">
           <template #header>
             <div class="toolbar-shell">
@@ -12,7 +44,7 @@
               </div>
               <div class="toolbar-actions">
                 <el-button v-hasPermi="['ai:eval:add']" type="primary" plain icon="Plus" @click="handleAddDataset">新增数据集</el-button>
-                <right-toolbar :search="false" @query-table="getDatasets"></right-toolbar>
+                <right-toolbar v-model:show-search="showDatasetSearch" :search="false" @query-table="getDatasets"></right-toolbar>
               </div>
             </div>
           </template>
@@ -52,6 +84,46 @@
       </el-tab-pane>
 
       <el-tab-pane label="运行记录" :name="TAB_RUN">
+        <div class="search-wrap">
+          <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showRunSearch }">
+            <template #header>
+              <div class="panel-heading search-panel-toggle" @click.stop="showRunSearch = !showRunSearch">
+                <div>
+                  <span class="panel-kicker">Search Filters</span>
+                  <h3>筛选条件</h3>
+                </div>
+              </div>
+            </template>
+            <el-form ref="runQueryFormRef" :model="runQuery" :inline="true" class="query-form">
+              <el-form-item label="数据集" prop="datasetId">
+                <el-select v-model="runQuery.datasetId" placeholder="全部数据集" clearable filterable style="width: 220px">
+                  <el-option v-for="item in datasetOptions" :key="item.datasetId" :label="item.datasetName" :value="item.datasetId" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="状态" prop="status">
+                <el-select v-model="runQuery.status" placeholder="全部状态" clearable style="width: 140px">
+                  <el-option v-for="dict in ai_eval_run_status" :key="dict.value" :label="dict.label" :value="dict.value" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="开始时间" style="width: 308px">
+                <el-date-picker
+                  v-model="runDateRange"
+                  value-format="YYYY-MM-DD HH:mm:ss"
+                  type="daterange"
+                  range-separator="-"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
+                  :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
+                ></el-date-picker>
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" icon="Search" @click="handleRunQuery">搜索</el-button>
+                <el-button icon="Refresh" @click="resetRunQuery">重置</el-button>
+              </el-form-item>
+            </el-form>
+          </el-card>
+        </div>
+
         <el-card shadow="hover" class="table-panel">
           <template #header>
             <div class="toolbar-shell">
@@ -62,6 +134,7 @@
               </div>
               <div class="toolbar-actions">
                 <el-button icon="Refresh" @click="getRuns">刷新</el-button>
+                <right-toolbar v-model:show-search="showRunSearch" :search="false" @query-table="getRuns"></right-toolbar>
               </div>
             </div>
           </template>
@@ -147,12 +220,24 @@
         </el-form-item>
         <el-form-item v-if="datasetForm.targetType === AiEvalTargetEnum.AGENT" label="被测智能体" prop="agentId">
           <el-select v-model="datasetForm.agentId" placeholder="请选择智能体" style="width: 100%" @change="onAgentChange">
-            <el-option v-for="item in agentOptions" :key="item.agentId" :label="item.agentName" :value="item.agentId" />
+            <el-option
+              v-for="item in agentSelectOptions"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+              :disabled="item.unavailable"
+            />
           </el-select>
         </el-form-item>
         <el-form-item v-if="datasetForm.targetType === AiEvalTargetEnum.RAG" label="被测知识库" prop="kbId">
           <el-select v-model="datasetForm.kbId" placeholder="请选择知识库" style="width: 100%">
-            <el-option v-for="item in kbOptions" :key="item.kbId" :label="item.kbName" :value="item.kbId" />
+            <el-option
+              v-for="item in kbSelectOptions"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+              :disabled="item.unavailable"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="场景" prop="scene">
@@ -308,6 +393,7 @@ import {
   listDataset,
   listResult,
   listRun,
+  optionDataset,
   triggerRun,
   updateCase,
   updateDataset
@@ -327,6 +413,9 @@ import { optionDoc, usableKbs } from '@/api/ai/knowledge';
 import type { DocumentVO, KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
 import { useDict } from '@/utils/dict';
@@ -350,9 +439,20 @@ const SCENE_AGENT = 'agent';
 const activeTab = ref(TAB_DATASET);
 const agentOptions = ref<AgentVO[]>([]);
 const kbOptions = ref<KnowledgeBaseVO[]>([]);
+/** 运行记录筛选用的数据集下拉 */
+const datasetOptions = ref<EvalDatasetVO[]>([]);
 /** 期望文档候选，来源为当前数据集关联的知识库 */
 const docOptions = ref<DocumentVO[]>([]);
 const docLoading = ref(false);
+/** 编辑弹窗回显的被测对象名称：对象未授权时下拉里取不到名称，只能靠详情返回 */
+const currentTargetName = ref('');
+
+const { showSearch: showDatasetSearch } = useSearchToggle();
+const { showSearch: showRunSearch } = useSearchToggle();
+const datasetQueryFormRef = ref<ElFormInstance>();
+const runQueryFormRef = ref<ElFormInstance>();
+/** 运行记录的「开始时间」区间，提交时折算成 params.beginTime / params.endTime */
+const { dateRange: runDateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
 const datasetList = ref<EvalDatasetVO[]>([]);
 const caseList = ref<EvalCaseVO[]>([]);
@@ -473,6 +573,53 @@ const targetLabel = (row: Partial<EvalDatasetVO>) => {
   return `场景 ${row.scene || ''}`;
 };
 
+/** 被测对象下拉项：unavailable 标记当前绑定但已不在可用列表里的对象 */
+interface TargetOption {
+  id: number | string;
+  name: string;
+  unavailable?: boolean;
+}
+
+/**
+ * 被测智能体下拉
+ * <p>
+ * 可用下拉只列当前账号被授权使用的智能体，编辑一个绑定着未授权智能体的数据集时，
+ * 选中值找不到对应选项就会显示成ID。这里为当前值补一条占位项：
+ * 名称照常显示并标注未授权，同时不可再被选中，避免把未授权的智能体配给其它数据集。
+ */
+const agentSelectOptions = computed<TargetOption[]>(() => {
+  const options: TargetOption[] = agentOptions.value.map(item => ({ id: item.agentId, name: item.agentName }));
+  const currentId = datasetForm.value.agentId;
+  if (!currentId || options.some(item => String(item.id) === String(currentId))) {
+    return options;
+  }
+  return [
+    ...options,
+    {
+      id: currentId,
+      name: `${currentTargetName.value || '当前智能体'}（未授权或已停用）`,
+      unavailable: true
+    }
+  ];
+});
+
+/** 被测知识库下拉，占位逻辑同智能体 */
+const kbSelectOptions = computed<TargetOption[]>(() => {
+  const options: TargetOption[] = kbOptions.value.map(item => ({ id: item.kbId, name: item.kbName }));
+  const currentId = datasetForm.value.kbId;
+  if (!currentId || options.some(item => String(item.id) === String(currentId))) {
+    return options;
+  }
+  return [
+    ...options,
+    {
+      id: currentId,
+      name: `${currentTargetName.value || '当前知识库'}（未授权或已停用）`,
+      unavailable: true
+    }
+  ];
+});
+
 /** 通过率百分比，空值按 0 处理 */
 const passRateOf = (row: Partial<EvalRunVO>) => Number(row.passRate || 0);
 
@@ -495,9 +642,10 @@ const avgCostOf = (row: Partial<EvalRunVO>) => {
 };
 
 const loadOptions = async () => {
-  const [agentRes, kbRes] = await Promise.all([usableAgents(), usableKbs()]);
+  const [agentRes, kbRes, datasetRes] = await Promise.all([usableAgents(), usableKbs(), optionDataset()]);
   agentOptions.value = agentRes.data || [];
   kbOptions.value = kbRes.data || [];
+  datasetOptions.value = datasetRes.data || [];
 };
 
 /**
@@ -532,6 +680,18 @@ const getDatasets = async () => {
   });
 };
 
+const handleDatasetQuery = () => {
+  datasetQuery.value.pageNum = 1;
+  getDatasets();
+};
+
+const { resetQuery: resetDatasetQuery } = useSearchReset({
+  queryFormRef: datasetQueryFormRef,
+  queryParams: datasetQuery,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleDatasetQuery()
+});
+
 const onTargetChange = (value: string) => {
   datasetForm.value.agentId = undefined;
   datasetForm.value.kbId = undefined;
@@ -544,6 +704,7 @@ const onTargetChange = (value: string) => {
 };
 
 const handleAddDataset = () => {
+  currentTargetName.value = '';
   openDatasetDialog('新增数据集');
 };
 
@@ -553,6 +714,8 @@ const handleUpdateDataset = async (row: Partial<EvalDatasetVO>) => {
   resetDatasetForm();
   // 直接用库里的值回显，不再按智能体配置覆盖，避免页面显示与数据库不一致
   datasetForm.value = { ...initDatasetForm, ...res.data };
+  // 被测对象没授权时可用下拉里没有它，详情返回的名称是弹窗里唯一可读的来源
+  currentTargetName.value = res.data?.targetName || '';
   showDatasetDialog('修改数据集');
 };
 
@@ -689,12 +852,27 @@ const handleDeleteCase = async (row: Partial<EvalCaseVO>) => {
 };
 
 const getRuns = async () => {
+  // 日期区间按后端约定的 params.beginTime / params.endTime 注入
+  applyDateRange(runQuery.value);
   await withRunLoading(async () => {
     const res = await listRun(runQuery.value);
     runList.value = res.data?.rows;
     runTotal.value = res.data?.total;
   });
 };
+
+const handleRunQuery = () => {
+  runQuery.value.pageNum = 1;
+  getRuns();
+};
+
+const { resetQuery: resetRunQuery } = useSearchReset({
+  queryFormRef: runQueryFormRef,
+  queryParams: runQuery,
+  pageNumKey: 'pageNum',
+  resetExtras: resetDateRange,
+  afterReset: () => handleRunQuery()
+});
 
 const openResults = (row: Partial<EvalRunVO>) => {
   currentRun.value = row;
@@ -728,6 +906,13 @@ onMounted(() => {
 
 .eval-tabs :deep(.el-tabs__content) {
   overflow: visible;
+}
+
+/* 搜索区与表格卡放在页签内，不是 .p-2 的直接子元素，外层 flex 的 gap 到不了这里，单独补上 */
+.eval-tabs :deep(.el-tab-pane) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .drawer-toolbar {

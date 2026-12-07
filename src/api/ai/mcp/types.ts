@@ -26,6 +26,8 @@ export interface McpServerForm {
 
 export interface McpServerQuery extends PageQuery {
   serverName?: string;
+  serverCode?: string;
+  transport?: string;
   status?: string;
 }
 

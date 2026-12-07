@@ -39,6 +39,7 @@ export interface AgentForm {
 export interface AgentQuery extends PageQuery {
   agentName?: string;
   agentCode?: string;
+  scene?: string;
   status?: string;
 }
 

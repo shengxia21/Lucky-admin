@@ -1,5 +1,40 @@
 <template>
   <div class="p-2 app-container">
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+        <template #header>
+          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+            <div>
+              <span class="panel-kicker">Search Filters</span>
+              <h3>筛选条件</h3>
+            </div>
+          </div>
+        </template>
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
+          <el-form-item label="服务名称" prop="serverName">
+            <el-input v-model="queryParams.serverName" placeholder="请输入服务名称" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="服务编码" prop="serverCode">
+            <el-input v-model="queryParams.serverCode" placeholder="请输入服务编码" clearable @keyup.enter="handleQuery" />
+          </el-form-item>
+          <el-form-item label="传输方式" prop="transport">
+            <el-select v-model="queryParams.transport" placeholder="全部方式" clearable style="width: 140px">
+              <el-option v-for="item in ai_mcp_transport" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="queryParams.status" placeholder="全部状态" clearable style="width: 140px">
+              <el-option v-for="item in sys_normal_disable" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+
     <el-card shadow="hover" class="table-panel">
       <template #header>
         <div class="toolbar-shell">
@@ -10,7 +45,7 @@
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['ai:mcp:add']" type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
-            <right-toolbar :search="false" @query-table="getList"></right-toolbar>
+            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
@@ -134,6 +169,8 @@ import type { McpServerForm, McpServerQuery, McpServerVO, McpToolPreview } from 
 import { AiMcpTransportEnum } from '@/api/ai/enums';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
+import { useSearchReset } from '@/hooks/form/useSearchReset';
+import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 
@@ -141,8 +178,10 @@ const { sys_normal_disable, ai_mcp_transport } = toRefs<any>(useDict('sys_normal
 
 const serverList = ref<McpServerVO[]>([]);
 const { loading, withLoading } = useLoading(true);
+const { showSearch } = useSearchToggle();
 const total = ref(0);
 const mcpFormRef = ref<ElFormInstance>();
+const queryFormRef = ref<ElFormInstance>();
 
 const toolDialog = reactive({
   visible: false,
@@ -164,7 +203,7 @@ const initFormData: McpServerForm = {
 
 const data = reactive<PageData<McpServerForm, McpServerQuery>>({
   form: { ...initFormData },
-  queryParams: { pageNum: 1, pageSize: 10, serverName: '', status: '' },
+  queryParams: { pageNum: 1, pageSize: 10, serverName: '', serverCode: '', transport: '', status: '' },
   rules: {
     serverCode: [{ required: true, message: '服务编码不能为空', trigger: 'blur' }],
     serverName: [{ required: true, message: '服务名称不能为空', trigger: 'blur' }],
@@ -193,6 +232,18 @@ const getList = async () => {
     total.value = res.data?.total;
   });
 };
+
+const handleQuery = () => {
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
+const { resetQuery } = useSearchReset({
+  queryFormRef,
+  queryParams,
+  pageNumKey: 'pageNum',
+  afterReset: () => handleQuery()
+});
 
 const handleAdd = () => {
   resetForm();

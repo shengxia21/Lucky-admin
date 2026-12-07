@@ -31,6 +31,7 @@ export interface QuotaForm {
 export interface QuotaQuery extends PageQuery {
   subjectType?: string;
   subjectId?: number;
+  subjectName?: string;
   period?: string;
   status?: string;
 }

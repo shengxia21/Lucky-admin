@@ -35,6 +35,7 @@ export interface KnowledgeBaseForm {
 
 export interface KnowledgeBaseQuery extends PageQuery {
   kbName?: string;
+  scopeType?: string;
   status?: string;
 }
 

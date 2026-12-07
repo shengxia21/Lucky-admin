@@ -1,5 +1,9 @@
 <template>
   <div class="p-2 app-container">
+    <el-tabs v-model="queryParams.resourceType" class="grant-tabs" @tab-change="handleResourceTypeChange">
+      <el-tab-pane v-for="item in ai_resource_type" :key="item.value" :label="item.label" :name="item.value" />
+    </el-tabs>
+
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -13,11 +17,6 @@
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
           <el-form-item label="资源名称" prop="resourceName">
             <el-input v-model="queryParams.resourceName" placeholder="请输入资源名称" clearable @keyup.enter="handleQuery" />
-          </el-form-item>
-          <el-form-item label="资源类型" prop="resourceType">
-            <el-select v-model="queryParams.resourceType" style="width: 160px" @change="handleQuery">
-              <el-option v-for="dict in ai_resource_type" :key="dict.value" :label="dict.label" :value="dict.value" />
-            </el-select>
           </el-form-item>
           <el-form-item label="授权状态" prop="restricted">
             <el-select v-model="queryParams.restricted" style="width: 160px">
@@ -358,6 +357,13 @@ const handleQuery = () => {
   getList();
 };
 
+/** 资源类型已提升为页签，切换后回到第一页重新加载，避免停留在旧类型的页码上 */
+const handleResourceTypeChange = (name: string | number) => {
+  queryParams.value.resourceType = String(name);
+  queryParams.value.pageNum = 1;
+  getList();
+};
+
 /** 角色与用户下拉都用 optionselect，一次取全部启用项，供弹窗选择与列表回显 */
 const loadSubjects = async () => {
   // 三个接口各自依赖不同的 system 权限，任一失败只影响对应的下拉，不影响授权列表
@@ -436,6 +442,17 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
+
+/* 页签只作为资源类型切换入口，内容由下方搜索区与表格承载 */
+.grant-tabs :deep(.el-tabs__content) {
+  display: none;
+}
+
+/* 页签收起内容区后只剩标题栏：它自带的下边距会和 .p-2 的 12px 间距叠加，
+   这里去掉标题栏下边距，只留外层一层间距，与评测中心页签到筛选区的距离一致 */
+.grant-tabs :deep(.el-tabs__header) {
+  margin-bottom: 0;
+}
 
 .name-tag {
   margin-left: 6px;
