@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "lucky-admin",
-  "version": "1.0.0-alpha.5",
+  "version": "1.0.0-alpha.6",
   "description": "Lucky-Vue后台管理系统",
   "license": "MIT",
   "author": "爱摸鱼的小芋(lucky)",

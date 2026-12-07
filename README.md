@@ -2,9 +2,25 @@
 <h4 align="center">Lucky-Vue 配套管理端 · Vue 3 + TypeScript + Element Plus</h4>
 <p align="center">
 	<a href="https://gitee.com/fushengxuyu/lucky-admin/stargazers"><img src="https://gitee.com/fushengxuyu/lucky-admin/badge/star.svg?theme=dark"></a>
-	<a href="https://gitee.com/fushengxuyu/lucky-admin"><img src="https://img.shields.io/badge/lucky-v1.0.0--alpha.5-brightgreen.svg"></a>
+	<a href="https://gitee.com/fushengxuyu/lucky-admin"><img src="https://img.shields.io/badge/lucky-v1.0.0--alpha.6-brightgreen.svg"></a>
 	<a href="https://gitee.com/fushengxuyu/lucky-admin/blob/master/LICENSE"><img src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
 </p>
+
+> **当前进度**：与后端 `lucky-vue 1.0.0-alpha.6` 配套，模型接入、知识库与 RAG、智能体与工具、治理（资源授权 / 配额与用量 / 双链路审计 / 效果评测）页面均已落地。
+
+## 能力现状
+
+|    模块    | 页面 | 状态 |
+|:--------:|------|:---:|
+| **模型接入** | 厂商管理、模型管理、API 密钥、场景路由、对话测试 | 已实现 |
+| **知识管理** | 知识库、文档抽屉（上传 / 解析 / 重建索引）、检索测试、RAG 问答 | 已实现 |
+| **智能体与工具** | 智能体、工具管理、MCP 服务、审批中心、智能体对话 | 已实现 |
+| **治理** | 资源授权、配额与用量、调用审计（模型 / 工具双视图）、评测中心、样板间 | 已实现 |
+| **基础底座** | 用户、角色、菜单、部门、字典、定时任务、代码生成等系统管理页面 | 已实现 |
+
+状态说明：`已实现` 可直接使用；
+
+已知缺口（与后端一致）：模型调用限流、检索重排（rerank）、会话持久化与多轮记忆、审批结果回填会话、扫描件 OCR 暂无前端入口。
 
 ## 🚀 快速体验
 
