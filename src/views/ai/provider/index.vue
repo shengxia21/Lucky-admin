@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-provider-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -47,7 +47,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="providerList" @selection-change="handleSelectionChange">
+      <el-table v-loading="loading" border class="data-table" :data="providerList" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="厂商编码" align="center" prop="providerCode" />
         <el-table-column label="厂商名称" align="center" prop="providerName" />

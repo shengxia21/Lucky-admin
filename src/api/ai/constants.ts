@@ -11,7 +11,7 @@ export const AI_SCENE_TEST = 'test';
 /**
  * SSE 事件名
  * <p>
- * 与后端 com.lucky.ai.constant.SseEvents 保持一致。流式接口按名字分发，
+ * 与后端 com.lucky.common.ai.event.SseEvents 保持一致。流式接口按名字分发，
  * 改名必须两侧同步，否则前端会把未知事件统统当作 message 处理。
  */
 export const AI_SSE_START = 'start';
@@ -24,7 +24,7 @@ export const AI_SSE_ERROR = 'error';
 /**
  * 工具调用过程事件类型
  * <p>
- * 与后端 com.lucky.ai.constant.ToolEventTypes 保持一致，
+ * 与后端 com.lucky.common.ai.event.ToolEventTypes 保持一致，
  * 作为 tool 事件 payload.type 下发，决定「调用工具 / 返回结果 / 转人工审批」的展示。
  */
 export const AI_TOOL_EVENT_CALL = 'call';

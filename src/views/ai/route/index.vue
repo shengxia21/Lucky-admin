@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-route-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -44,7 +44,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="routeList">
+      <el-table v-loading="loading" border class="data-table" :data="routeList">
         <el-table-column label="场景标识" align="center" prop="scene" width="160" />
         <el-table-column label="场景名称" align="center" prop="sceneName" width="180" />
         <el-table-column label="主模型" align="center" prop="primaryModelName" />

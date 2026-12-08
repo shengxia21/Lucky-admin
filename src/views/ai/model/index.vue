@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-model-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -49,7 +49,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="modelList" @selection-change="handleSelectionChange">
+      <el-table v-loading="loading" border class="data-table" :data="modelList" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="模型名称" align="center" prop="modelName" min-width="200" show-overflow-tooltip>
           <template #default="scope">

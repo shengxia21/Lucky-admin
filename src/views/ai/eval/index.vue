@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-eval-page">
     <el-tabs v-model="activeTab" class="eval-tabs">
       <el-tab-pane label="数据集" :name="TAB_DATASET">
         <div class="search-wrap">
@@ -48,7 +48,7 @@
               </div>
             </div>
           </template>
-          <el-table v-loading="loading" border :data="datasetList">
+          <el-table v-loading="loading" border class="data-table" :data="datasetList">
             <el-table-column label="数据集名称" align="left" prop="datasetName" show-overflow-tooltip />
             <el-table-column label="评测目标" align="center" width="130">
               <template #default="scope">
@@ -64,18 +64,26 @@
                 <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="290" align="center">
+            <el-table-column label="操作" width="200" align="center">
               <template #default="scope">
-                <el-button link type="primary" icon="Document" @click="openCases(scope.row)">用例</el-button>
-                <el-button
-                  v-hasPermi="['ai:eval:run']"
-                  link
-                  type="success"
-                  icon="VideoPlay"
-                  @click="handleTrigger(scope.row)"
-                >运行</el-button>
-                <el-button v-hasPermi="['ai:eval:edit']" link type="primary" icon="Edit" @click="handleUpdateDataset(scope.row)"></el-button>
-                <el-button v-hasPermi="['ai:eval:remove']" link type="danger" icon="Delete" @click="handleDeleteDataset(scope.row)"></el-button>
+                <el-tooltip content="用例" placement="top">
+                  <el-button link type="primary" icon="Document" @click="openCases(scope.row)"></el-button>
+                </el-tooltip>
+                <el-tooltip content="运行" placement="top">
+                  <el-button
+                    v-hasPermi="['ai:eval:run']"
+                    link
+                    type="success"
+                    icon="VideoPlay"
+                    @click="handleTrigger(scope.row)"
+                  ></el-button>
+                </el-tooltip>
+                <el-tooltip content="修改" placement="top">
+                  <el-button v-hasPermi="['ai:eval:edit']" link type="primary" icon="Edit" @click="handleUpdateDataset(scope.row)"></el-button>
+                </el-tooltip>
+                <el-tooltip content="删除" placement="top">
+                  <el-button v-hasPermi="['ai:eval:remove']" link type="danger" icon="Delete" @click="handleDeleteDataset(scope.row)"></el-button>
+                </el-tooltip>
               </template>
             </el-table-column>
           </el-table>
@@ -138,7 +146,7 @@
               </div>
             </div>
           </template>
-          <el-table v-loading="runLoading" border :data="runList">
+          <el-table v-loading="runLoading" border class="data-table" :data="runList">
             <el-table-column label="数据集" align="left" prop="datasetName" min-width="220" show-overflow-tooltip />
             <el-table-column label="目标" align="center" width="110">
               <template #default="scope">
@@ -187,19 +195,20 @@
             <el-table-column label="开始时间" align="center" width="170">
               <template #default="scope">{{ parseTime(scope.row.startTime) }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="170" align="center" fixed="right">
+            <el-table-column label="操作" width="150" align="center" fixed="right">
               <template #default="scope">
-                <el-button link type="primary" icon="View" @click="openResults(scope.row)">明细</el-button>
-                <el-button
-                  v-if="scope.row.status === AiEvalRunStatusEnum.RUNNING"
-                  v-hasPermi="['ai:eval:cancel']"
-                  link
-                  type="danger"
-                  icon="CircleClose"
-                  @click="handleCancelRun(scope.row)"
-                >
-                  取消
-                </el-button>
+                <el-tooltip content="明细" placement="top">
+                  <el-button link type="primary" icon="View" @click="openResults(scope.row)"></el-button>
+                </el-tooltip>
+                <el-tooltip v-if="scope.row.status === AiEvalRunStatusEnum.RUNNING" content="取消" placement="top">
+                  <el-button
+                    v-hasPermi="['ai:eval:cancel']"
+                    link
+                    type="danger"
+                    icon="CircleClose"
+                    @click="handleCancelRun(scope.row)"
+                  ></el-button>
+                </el-tooltip>
               </template>
             </el-table-column>
           </el-table>
@@ -274,7 +283,7 @@
         <span class="drawer-tip">关键词用英文逗号分隔；关键词与期望文档都没配时，回答非空即算通过</span>
         <el-button icon="Refresh" @click="getCases">刷新</el-button>
       </div>
-      <el-table v-loading="caseLoading" border :data="caseList">
+      <el-table v-loading="caseLoading" border class="data-table" :data="caseList">
         <el-table-column label="问题" align="left" prop="question" show-overflow-tooltip />
         <el-table-column label="期望关键词" align="left" prop="expectKeywords" width="180" show-overflow-tooltip />
         <el-table-column label="禁止词" align="left" prop="forbidKeywords" width="140" show-overflow-tooltip />
@@ -284,8 +293,12 @@
         <el-table-column label="参考答案" align="left" prop="referenceAnswer" width="200" show-overflow-tooltip />
         <el-table-column label="操作" width="140" align="center">
           <template #default="scope">
-            <el-button link type="primary" icon="Edit" @click="handleUpdateCase(scope.row)"></el-button>
-            <el-button link type="danger" icon="Delete" @click="handleDeleteCase(scope.row)"></el-button>
+            <el-tooltip content="修改" placement="top">
+              <el-button link type="primary" icon="Edit" @click="handleUpdateCase(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button link type="danger" icon="Delete" @click="handleDeleteCase(scope.row)"></el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>
@@ -342,7 +355,7 @@
         </span>
         <el-button icon="Refresh" @click="getResults">刷新</el-button>
       </div>
-      <el-table v-loading="resultLoading" border :data="resultList">
+      <el-table v-loading="resultLoading" border class="data-table" :data="resultList">
         <el-table-column type="expand">
           <template #default="scope">
             <result-detail :row="scope.row" />

@@ -27,8 +27,8 @@ export interface InvocationLogQuery extends PageQuery {
   modelId?: number | string;
   status?: string;
   traceId?: string;
-  beginTime?: string;
-  endTime?: string;
+  /** 附加查询条件，日期范围以 params.beginTime / params.endTime 传给后端 */
+  params?: Record<string, any>;
 }
 
 /** 当前筛选条件下的汇总 */

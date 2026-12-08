@@ -2,6 +2,8 @@
  * AI 智能体类型定义
  */
 
+import type { AiToolEventType } from '@/api/ai/constants';
+
 export interface AgentVO extends BaseEntity {
   agentId: number | string;
   agentCode: string;
@@ -50,11 +52,34 @@ export interface AgentChatPayload {
   message: string;
 }
 
+/** 智能体 SSE start 事件载荷 */
+export interface AgentStartPayload {
+  traceId?: string;
+}
+
+/** 智能体 SSE tool 事件载荷，一次工具调用对应一条 */
+export interface AgentToolPayload {
+  type: AiToolEventType;
+  toolCode: string;
+  toolName?: string;
+  arguments?: string;
+  result?: string;
+  riskLevel?: string;
+  invocationId?: number | string;
+  latencyMs?: number;
+}
+
+/** 智能体 SSE done 事件载荷 */
+export interface AgentDonePayload {
+  traceId?: string;
+  elapsedMs?: number;
+}
+
 /** 流式对话事件回调 */
 export interface AgentStreamHandlers {
-  onStart: (payload: any) => void;
-  onTool: (payload: any) => void;
+  onStart: (payload: AgentStartPayload) => void;
+  onTool: (payload: AgentToolPayload) => void;
   onMessage: (content: string) => void;
-  onDone: (payload: any) => void;
+  onDone: (payload: AgentDonePayload) => void;
   onError: (message: string) => void;
 }

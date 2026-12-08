@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-grant-page">
     <el-tabs v-model="queryParams.resourceType" class="grant-tabs" @tab-change="handleResourceTypeChange">
       <el-tab-pane v-for="item in ai_resource_type" :key="item.value" :label="item.label" :name="item.value" />
     </el-tabs>
@@ -46,7 +46,7 @@
         </div>
       </template>
 
-      <el-table v-loading="loading" border :data="rows">
+      <el-table v-loading="loading" border class="data-table" :data="rows">
         <el-table-column label="资源名称" align="left" prop="resourceName" min-width="240" show-overflow-tooltip>
           <template #default="scope">
             <span>{{ scope.row.resourceName }}</span>
@@ -88,17 +88,19 @@
 
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="scope">
-            <el-button v-hasPermi="['ai:grant:add']" link type="primary" icon="Edit" @click="openDialog(scope.row)">授权</el-button>
-            <el-button
-              v-hasPermi="['ai:grant:add']"
-              link
-              type="danger"
-              icon="CircleClose"
-              :disabled="!scope.row.roleIds.length && !scope.row.userIds.length"
-              @click="handleClear(scope.row)"
-            >
-              清空
-            </el-button>
+            <el-tooltip content="授权" placement="top">
+              <el-button v-hasPermi="['ai:grant:add']" link type="primary" icon="Edit" @click="openDialog(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="清空授权" placement="top">
+              <el-button
+                v-hasPermi="['ai:grant:add']"
+                link
+                type="danger"
+                icon="CircleClose"
+                :disabled="!scope.row.roleIds.length && !scope.row.userIds.length"
+                @click="handleClear(scope.row)"
+              ></el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>

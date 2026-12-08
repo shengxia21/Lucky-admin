@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container audit-page">
+  <div class="p-2 app-container audit-page ai-log-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -87,7 +87,7 @@
         </div>
       </template>
 
-      <el-table v-loading="loading" border :data="logList">
+      <el-table v-loading="loading" border class="data-table" :data="logList">
         <el-table-column label="调用时间" align="center" width="170">
           <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
         </el-table-column>
@@ -136,6 +136,7 @@ import { deptTreeSelect, optionSelect as optionSelectUser } from '@/api/system/u
 import type { DeptTreeVO } from '@/api/system/dept/types';
 import type { UserVO } from '@/api/system/user/types';
 import { useLoading } from '@/hooks/async/useLoading';
+import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { parseTime } from '@/utils/common';
@@ -150,7 +151,7 @@ const userOptions = ref<UserVO[]>([]);
 const deptOptions = ref<DeptTreeVO[]>([]);
 const logList = ref<InvocationLogVO[]>([]);
 const total = ref(0);
-const dateRange = ref<string[]>(['', '']);
+const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 const statistics = ref<InvocationStatistics>({ total: 0, successCount: 0, failCount: 0, totalTokens: 0, totalCost: 0, avgLatency: 0 });
 
 /** 成本按元展示，保留四位：单次调用常在 0.00x 量级，两位看不出差异 */
@@ -166,9 +167,7 @@ const queryParams = ref<InvocationLogQuery>({
   scene: '',
   modelId: undefined,
   status: '',
-  traceId: '',
-  beginTime: undefined,
-  endTime: undefined
+  traceId: ''
 });
 
 const statCards = computed(() => {
@@ -193,11 +192,6 @@ const userLabel = (item: UserVO) => {
     return `用户 #${item.userId}`;
   }
   return `${item.nickName || item.userName}（${item.userName}）`;
-};
-
-const applyRange = () => {
-  queryParams.value.beginTime = dateRange.value?.[0] || undefined;
-  queryParams.value.endTime = dateRange.value?.[1] || undefined;
 };
 
 /** 过滤停用部门，与用户管理「归属部门」保持一致：停用部门不再产生新的调用 */
@@ -227,7 +221,7 @@ const loadOptions = async () => {
 };
 
 const getList = async () => {
-  applyRange();
+  applyDateRange(queryParams.value);
   await withLoading(async () => {
     const [listRes, statRes] = await Promise.all([listInvocationLog(queryParams.value), logStatistics(queryParams.value)]);
     logList.value = listRes.data?.rows;
@@ -245,9 +239,7 @@ const { resetQuery } = useSearchReset({
   queryFormRef,
   queryParams,
   pageNumKey: 'pageNum',
-  resetExtras: () => {
-    dateRange.value = ['', ''];
-  },
+  resetExtras: resetDateRange,
   afterReset: () => handleQuery()
 });
 

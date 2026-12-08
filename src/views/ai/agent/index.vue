@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-agent-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -47,7 +47,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="agentList">
+      <el-table v-loading="loading" border class="data-table" :data="agentList">
         <el-table-column label="智能体名称" align="left" prop="agentName" min-width="160" show-overflow-tooltip>
           <template #default="scope">
             <span>{{ scope.row.agentName }}</span>
@@ -78,8 +78,12 @@
         </el-table-column>
         <el-table-column label="操作" width="130" align="center">
           <template #default="scope">
-            <el-button v-hasPermi="['ai:agent:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
-            <el-button v-hasPermi="['ai:agent:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            <el-tooltip content="修改" placement="top">
+              <el-button v-hasPermi="['ai:agent:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button v-hasPermi="['ai:agent:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>

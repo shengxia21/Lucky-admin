@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-quota-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -51,7 +51,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="quotaList">
+      <el-table v-loading="loading" border class="data-table" :data="quotaList">
         <el-table-column label="主体" align="center" width="100">
           <template #default="scope">
             <dict-tag :options="ai_quota_subject" :value="scope.row.subjectType" />
@@ -95,9 +95,15 @@
         </el-table-column>
         <el-table-column label="操作" width="190" align="center">
           <template #default="scope">
-            <el-button v-hasPermi="['ai:quota:reset']" link type="warning" icon="RefreshRight" @click="handleReset(scope.row)">重置</el-button>
-            <el-button v-hasPermi="['ai:quota:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
-            <el-button v-hasPermi="['ai:quota:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            <el-tooltip content="重置用量" placement="top">
+              <el-button v-hasPermi="['ai:quota:reset']" link type="warning" icon="RefreshRight" @click="handleReset(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="修改" placement="top">
+              <el-button v-hasPermi="['ai:quota:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button v-hasPermi="['ai:quota:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>

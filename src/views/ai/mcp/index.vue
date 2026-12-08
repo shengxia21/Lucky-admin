@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-mcp-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -49,7 +49,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="serverList">
+      <el-table v-loading="loading" border class="data-table" :data="serverList">
         <el-table-column label="服务ID" align="center" prop="serverId" width="190" show-overflow-tooltip />
         <el-table-column label="服务编码" align="center" prop="serverCode" width="160" />
         <el-table-column label="服务名称" align="center" prop="serverName" width="180" />
@@ -64,11 +64,17 @@
             <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" align="center">
+        <el-table-column label="操作" width="200" align="center">
           <template #default="scope">
-            <el-button link type="success" icon="View" @click="previewTools(scope.row)">工具</el-button>
-            <el-button v-hasPermi="['ai:mcp:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
-            <el-button v-hasPermi="['ai:mcp:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            <el-tooltip content="工具" placement="top">
+              <el-button link type="success" icon="View" @click="previewTools(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="修改" placement="top">
+              <el-button v-hasPermi="['ai:mcp:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button v-hasPermi="['ai:mcp:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>

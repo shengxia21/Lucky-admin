@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container chat-page">
+  <div class="p-2 app-container chat-page ai-chat-page">
     <el-row :gutter="12" class="chat-layout">
       <el-col :lg="6" :md="8" :xs="24">
         <el-card shadow="hover" class="config-panel">

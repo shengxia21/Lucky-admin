@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-approval-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -81,7 +81,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="invocationList">
+      <el-table v-loading="loading" border class="data-table" :data="invocationList">
         <el-table-column type="expand">
           <template #default="scope">
             <div class="detail-box">
@@ -120,8 +120,24 @@
         <el-table-column label="操作" width="160" align="center">
           <template #default="scope">
             <template v-if="scope.row.status === AiApprovalStatusEnum.PENDING">
-              <el-button v-hasPermi="['ai:approval:approve']" link type="success" @click="handleApprove(scope.row)">通过</el-button>
-              <el-button v-hasPermi="['ai:approval:approve']" link type="danger" @click="handleReject(scope.row)">拒绝</el-button>
+              <el-tooltip content="通过" placement="top">
+                <el-button
+                  v-hasPermi="['ai:approval:approve']"
+                  link
+                  type="success"
+                  icon="CircleCheck"
+                  @click="handleApprove(scope.row)"
+                ></el-button>
+              </el-tooltip>
+              <el-tooltip content="拒绝" placement="top">
+                <el-button
+                  v-hasPermi="['ai:approval:approve']"
+                  link
+                  type="danger"
+                  icon="CircleClose"
+                  @click="handleReject(scope.row)"
+                ></el-button>
+              </el-tooltip>
             </template>
             <span v-else class="muted">{{ scope.row.approveRemark || '—' }}</span>
           </template>
@@ -142,6 +158,7 @@ import type { DeptTreeVO } from '@/api/system/dept/types';
 import { deptTreeSelect, optionSelect as optionSelectUser } from '@/api/system/user';
 import type { UserVO } from '@/api/system/user/types';
 import { useLoading } from '@/hooks/async/useLoading';
+import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
@@ -158,7 +175,7 @@ const deptOptions = ref<DeptTreeVO[]>([]);
 const userOptions = ref<UserVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const total = ref(0);
-const dateRange = ref<string[]>(['', '']);
+const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
 const queryParams = ref<ToolInvocationQuery>({
   pageNum: 1,
@@ -168,15 +185,8 @@ const queryParams = ref<ToolInvocationQuery>({
   createDept: undefined,
   toolCode: '',
   riskLevel: '',
-  status: AiApprovalStatusEnum.PENDING,
-  beginTime: undefined,
-  endTime: undefined
+  status: AiApprovalStatusEnum.PENDING
 });
-
-const applyRange = () => {
-  queryParams.value.beginTime = dateRange.value?.[0] || undefined;
-  queryParams.value.endTime = dateRange.value?.[1] || undefined;
-};
 
 const userLabel = (item: UserVO) => {
   if (!item.nickName && !item.userName) {
@@ -223,7 +233,7 @@ const loadRequesterOptions = async () => {
 };
 
 const getList = async () => {
-  applyRange();
+  applyDateRange(queryParams.value);
   await withLoading(async () => {
     const res = await listApproval(queryParams.value);
     invocationList.value = res.data?.rows;
@@ -240,9 +250,7 @@ const { resetQuery } = useSearchReset({
   queryFormRef,
   queryParams,
   pageNumKey: 'pageNum',
-  resetExtras: () => {
-    dateRange.value = ['', ''];
-  },
+  resetExtras: resetDateRange,
   afterReset: () => handleQuery()
 });
 

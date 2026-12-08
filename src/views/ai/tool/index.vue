@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container">
+  <div class="p-2 app-container ai-tool-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -54,7 +54,7 @@
           </div>
         </div>
       </template>
-      <el-table v-loading="loading" border :data="toolList">
+      <el-table v-loading="loading" border class="data-table" :data="toolList">
         <el-table-column label="工具编码" align="center" prop="toolCode" width="160" />
         <el-table-column label="工具名称" align="center" prop="toolName" width="150" />
         <el-table-column label="描述" align="left" prop="description" show-overflow-tooltip />
@@ -75,8 +75,12 @@
         </el-table-column>
         <el-table-column label="操作" width="150" align="center">
           <template #default="scope">
-            <el-button v-hasPermi="['ai:tool:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
-            <el-button v-hasPermi="['ai:tool:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            <el-tooltip content="修改" placement="top">
+              <el-button v-hasPermi="['ai:tool:edit']" link type="primary" icon="Edit" @click="handleUpdate(scope.row)"></el-button>
+            </el-tooltip>
+            <el-tooltip content="删除" placement="top">
+              <el-button v-hasPermi="['ai:tool:remove']" link type="danger" icon="Delete" @click="handleDelete(scope.row)"></el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>
