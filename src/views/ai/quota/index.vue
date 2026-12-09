@@ -224,7 +224,9 @@ import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
+import { filterDisabledDept } from '@/utils/dept';
 import { useDict } from '@/utils/dict';
+import { userLabel } from '@/utils/user';
 
 const { sys_normal_disable, ai_quota_subject, ai_quota_period } = toRefs<any>(
   useDict('sys_normal_disable', 'ai_quota_subject', 'ai_quota_period')
@@ -296,19 +298,6 @@ const subjectTip = computed(() =>
     : '用户配额只对本人生效，与所属部门、全局额度同时校验'
 );
 
-/** 过滤停用的部门，与用户管理「归属部门」保持一致：停用部门不参与配额选择 */
-const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
-  (list || []).reduce<DeptTreeVO[]>((result, item) => {
-    if (item.disabled) {
-      return result;
-    }
-    result.push({
-      ...item,
-      children: item.children?.length ? filterDisabledDept(item.children) : []
-    });
-    return result;
-  }, []);
-
 /** 部门下拉树，页面加载时请求一次；接口无权限时置空并给出空态提示 */
 const loadDeptTree = async () => {
   try {
@@ -318,11 +307,6 @@ const loadDeptTree = async () => {
     console.warn('部门树加载失败', e);
     deptOptions.value = [];
   }
-};
-
-const userLabel = (user: UserVO) => {
-  const name = user.nickName || user.userName;
-  return user.nickName && user.userName ? `${name}（${user.userName}）` : name;
 };
 
 /** 用户下拉，页面加载时请求一次供弹窗选择；接口无权限时置空 */

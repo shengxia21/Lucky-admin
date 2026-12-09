@@ -1,5 +1,5 @@
 <template>
-  <div class="p-2 app-container audit-page ai-log-page">
+  <div class="p-2 app-container ai-log-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
@@ -140,7 +140,10 @@ import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { parseTime } from '@/utils/common';
+import { filterDisabledDept } from '@/utils/dept';
 import { useDict } from '@/utils/dict';
+import { formatCost } from '@/utils/format';
+import { userLabel } from '@/utils/user';
 
 const { ai_invocation_status } = toRefs<any>(useDict('ai_invocation_status'));
 
@@ -153,9 +156,6 @@ const logList = ref<InvocationLogVO[]>([]);
 const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 const statistics = ref<InvocationStatistics>({ total: 0, successCount: 0, failCount: 0, totalTokens: 0, totalCost: 0, avgLatency: 0 });
-
-/** 成本按元展示，保留四位：单次调用常在 0.00x 量级，两位看不出差异 */
-const formatCost = (value?: number | string | null) => `¥${Number(value ?? 0).toFixed(4)}`;
 
 const { loading, withLoading } = useLoading(true);
 
@@ -186,26 +186,6 @@ const statCards = computed(() => {
     { label: '平均耗时', value: `${stat.avgLatency ?? 0} ms`, hint: '单次调用均值', tone: '' }
   ];
 });
-
-const userLabel = (item: UserVO) => {
-  if (!item.nickName && !item.userName) {
-    return `用户 #${item.userId}`;
-  }
-  return `${item.nickName || item.userName}（${item.userName}）`;
-};
-
-/** 过滤停用部门，与用户管理「归属部门」保持一致：停用部门不再产生新的调用 */
-const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
-  (list || []).reduce<DeptTreeVO[]>((result, item) => {
-    if (item.disabled) {
-      return result;
-    }
-    result.push({
-      ...item,
-      children: item.children?.length ? filterDisabledDept(item.children) : []
-    });
-    return result;
-  }, []);
 
 const loadOptions = async () => {
   // 三个下拉各自依赖不同的 system 权限，任一失败只影响对应筛选项，不影响日志列表；

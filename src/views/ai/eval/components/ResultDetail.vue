@@ -100,7 +100,8 @@
 <script setup lang="ts" name="EvalResultDetail">
 import { AiEvalPassedEnum } from '@/api/ai/enums';
 import type { EvalResultVO } from '@/api/ai/eval/types';
-import { expectDocs, failReasons, formatCost, isForbidHit, keywordState, splitList } from './result';
+import { formatCost } from '@/utils/format';
+import { expectDocs, failReasons, isForbidHit, keywordState, splitList } from '../result';
 
 defineProps<{
   /** 单条评测结果，判定标准与命中结果均来自结果快照 */

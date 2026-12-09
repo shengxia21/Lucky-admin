@@ -73,6 +73,3 @@ export const failReasons = (row: Partial<EvalResultVO>) => {
   }
   return reasons;
 };
-
-/** 成本按元展示，保留四位：单条评测的成本常在 0.00x 量级，两位看不出差异 */
-export const formatCost = (value?: number | string | null) => `¥${Number(value ?? 0).toFixed(4)}`;

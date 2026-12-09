@@ -152,6 +152,7 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import type { LuckyAjaxResult } from '@/utils/api-types';
 import { useDict } from '@/utils/dict';
+import { userLabel } from '@/utils/user';
 
 const { ai_resource_type } = toRefs<any>(useDict('ai_resource_type'));
 
@@ -279,13 +280,6 @@ const dialogStateText = computed(() => {
   }
   return `已限定 ${dialog.roleIds.length} 个角色、${dialog.userIds.length} 个用户，只有这些对象可以使用`;
 });
-
-const userLabel = (item: UserVO) => {
-  if (!item.nickName && !item.userName) {
-    return `用户 #${item.userId}`;
-  }
-  return `${item.nickName || item.userName}（${item.userName}）`;
-};
 
 /**
  * 弹窗下拉 = 可选的对象 + 当前已选中但取不到名称的对象

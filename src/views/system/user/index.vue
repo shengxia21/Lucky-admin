@@ -470,6 +470,7 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import { useTreeCollapsed } from '@/hooks/tree/useTreeCollapsed';
 import modal from '@/plugins/modal';
 import { useUserStore } from '@/store/modules/user';
+import { filterDisabledDept } from '@/utils/dept';
 import { useDict } from '@/utils/dict';
 import { checkPermi } from '@/utils/permission';
 import { globalHeaders } from '@/utils/request';
@@ -610,20 +611,6 @@ const getDeptTree = async () => {
   const res = await api.deptTreeSelect();
   deptOptions.value = res.data;
   enabledDeptOptions.value = filterDisabledDept(res.data);
-};
-
-/** 过滤禁用的部门，并返回独立的新树，避免污染左侧完整部门树 */
-const filterDisabledDept = (deptList: DeptTreeVO[]): DeptTreeVO[] => {
-  return deptList.reduce<DeptTreeVO[]>((result, dept) => {
-    if (dept.disabled) {
-      return result;
-    }
-    result.push({
-      ...dept,
-      children: dept.children?.length ? filterDisabledDept(dept.children) : []
-    });
-    return result;
-  }, []);
 };
 
 /** 节点单击事件 */

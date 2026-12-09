@@ -1,148 +1,342 @@
 <template>
-  <div class="p-2 app-container chat-page ai-chat-page">
+  <div class="p-2 app-container ai-chat-page">
     <el-row :gutter="12" class="chat-layout">
       <el-col :lg="6" :md="8" :xs="24">
-        <el-card shadow="hover" class="config-panel">
-          <template #header>
-            <div class="panel-heading">
-              <span class="panel-kicker">Runtime</span>
-              <h3>对话设置</h3>
-            </div>
-          </template>
-          <el-form label-position="top">
+        <chat-config-panel
+          :kicker="configKicker"
+          :title="configTitle"
+          :hint-title="hintTitle"
+          :hint-body="hintBody"
+          @clear="clearChat"
+        >
+          <el-form-item label="对话方式">
+            <el-radio-group v-model="mode" :disabled="streaming">
+              <el-radio-button v-for="item in modeOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+
+          <template v-if="mode === CHAT_MODE">
             <el-form-item label="业务场景">
-              <el-select v-model="scene" placeholder="请选择场景" style="width: 100%" @change="onSceneChange">
-                <el-option v-for="item in routeOptions" :key="item.scene" :label="item.sceneName || item.scene" :value="item.scene" />
+              <el-select v-model="scene" placeholder="请选择场景" style="width: 100%" @change="handleSceneChange">
+                <el-option
+                  v-for="item in routeOptions"
+                  :key="item.scene"
+                  :label="item.sceneName || item.scene"
+                  :value="item.scene"
+                />
               </el-select>
             </el-form-item>
             <el-form-item label="指定模型（可选）">
               <el-select v-model="modelId" placeholder="按场景路由" clearable style="width: 100%">
-                <el-option v-for="item in modelOptions" :key="item.modelId" :label="item.modelName" :value="item.modelId" />
+                <el-option
+                  v-for="item in modelOptions"
+                  :key="item.modelId"
+                  :label="item.modelName"
+                  :value="item.modelId"
+                />
               </el-select>
             </el-form-item>
             <el-form-item label="系统提示词">
-              <el-input v-model="systemPrompt" type="textarea" :rows="4" resize="none" placeholder="可选，如：你是一名企业知识助手" />
+              <el-input
+                v-model="systemPrompt"
+                type="textarea"
+                :rows="4"
+                resize="none"
+                placeholder="可选，如：你是一名企业知识助手"
+              />
             </el-form-item>
-          </el-form>
-          <div class="route-hint">
-            <div class="hint-title">当前链路</div>
-            <div class="hint-body">{{ routeHint }}</div>
-          </div>
-          <el-button class="clear-btn" icon="Delete" plain @click="clearChat">清空对话</el-button>
-        </el-card>
+          </template>
+
+          <template v-else-if="mode === RAG_MODE">
+            <el-form-item label="知识库">
+              <el-select v-model="kbId" placeholder="全部可见知识库" clearable style="width: 100%">
+                <el-option v-for="item in kbOptions" :key="item.kbId" :label="item.kbName" :value="item.kbId" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="召回数量">
+              <el-input-number v-model="topK" :min="1" :max="20" style="width: 100%" />
+            </el-form-item>
+          </template>
+
+          <template v-else>
+            <el-form-item label="选择智能体">
+              <el-select v-model="agentId" placeholder="请选择" style="width: 100%">
+                <el-option
+                  v-for="item in agentOptions"
+                  :key="item.agentId"
+                  :label="item.agentName"
+                  :value="item.agentId"
+                />
+              </el-select>
+            </el-form-item>
+          </template>
+        </chat-config-panel>
       </el-col>
 
       <el-col :lg="18" :md="16" :xs="24">
-        <el-card shadow="hover" class="chat-panel">
-          <template #header>
-            <div class="toolbar-shell">
-              <div class="table-heading">
-                <span class="panel-kicker">Playground</span>
-                <h3>对话测试</h3>
-                <p v-if="lastTrace">traceId：{{ lastTrace }} · 耗时 {{ lastElapsed }} ms</p>
-                <p v-else>选择场景后直接提问，可观察流式输出与降级行为。</p>
-              </div>
-              <div class="toolbar-actions">
-                <el-tag v-if="streaming" type="warning" effect="plain">生成中</el-tag>
-              </div>
-            </div>
-          </template>
-
-          <div ref="chatBodyRef" class="chat-body" @scroll.passive="handleChatScroll">
-            <div v-if="!messages.length" class="empty-state">
-              <div class="empty-title">还没有对话</div>
-              <div class="empty-desc">试着问一句「你好，请用一句话介绍你自己」</div>
-            </div>
-            <div v-for="(item, index) in messages" :key="index" class="message" :class="item.role">
-              <div class="avatar">{{ item.role === 'user' ? '我' : 'AI' }}</div>
-              <div class="bubble">
-                <pre class="content">{{ item.content || (item.role === 'assistant' && streaming ? '...' : '') }}</pre>
-              </div>
-            </div>
-          </div>
-
-          <div class="chat-input">
-            <el-input
-              v-model="input"
-              type="textarea"
-              :rows="3"
-              resize="none"
-              placeholder="输入问题，Enter 发送，Shift + Enter 换行"
-              @keydown.enter.exact.prevent="send"
-            />
-            <div class="input-actions">
-              <el-button v-if="streaming" type="danger" plain icon="VideoPause" @click="stop">停止</el-button>
-              <el-button type="primary" icon="Promotion" :loading="streaming" @click="send">发送</el-button>
-            </div>
-          </div>
-        </el-card>
+        <chat-workspace
+          ref="workspaceRef"
+          v-model="input"
+          :kicker="workspaceKicker"
+          :title="workspaceTitle"
+          :meta="workspaceMeta"
+          :placeholder="placeholder"
+          :streaming="streaming"
+          :show-empty="!messages.length"
+          :empty-title="emptyTitle"
+          :empty-desc="emptyDesc"
+          @send="send"
+          @stop="stopStream"
+        >
+          <chat-message-item
+            v-for="(item, index) in messages"
+            :key="index"
+            :message="item"
+            :streaming="streaming"
+            :pending-text="pendingText"
+          >
+            <template v-if="item.tools.length" #before>
+              <chat-tool-steps :steps="item.tools" />
+            </template>
+            <template v-if="item.references.length" #after>
+              <chat-references :chunks="item.references" />
+            </template>
+          </chat-message-item>
+        </chat-workspace>
       </el-col>
     </el-row>
   </div>
 </template>
 
 <script setup name="AiChat" lang="ts">
-import { streamChat } from '@/api/ai/chat';
-import { AI_SCENE_CHAT } from '@/api/ai/constants';
-import { AiModelTypeEnum } from '@/api/ai/enums';
+import { useRoute } from 'vue-router';
+import type { AgentVO } from '@/api/ai/agent/types';
 import type { ChatMessage } from '@/api/ai/chat/types';
-import { usableModels } from '@/api/ai/model';
+import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import type { ModelVO } from '@/api/ai/model/types';
-import { optionRoute } from '@/api/ai/route';
 import type { RouteVO } from '@/api/ai/route/types';
+import { streamAgentChat, usableAgents } from '@/api/ai/agent';
+import { streamChat } from '@/api/ai/chat';
+import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/api/ai/constants';
+import { AiModelTypeEnum } from '@/api/ai/enums';
+import { usableKbs } from '@/api/ai/knowledge';
+import { usableModels } from '@/api/ai/model';
+import { streamRag } from '@/api/ai/rag';
+import { optionRoute } from '@/api/ai/route';
 import modal from '@/plugins/modal';
+import { checkPermi } from '@/utils/permission';
+import ChatConfigPanel from './components/ChatConfigPanel.vue';
+import ChatMessageItem from './components/ChatMessageItem.vue';
+import ChatReferences from './components/ChatReferences.vue';
+import ChatToolSteps from './components/ChatToolSteps.vue';
+import ChatWorkspace from './components/ChatWorkspace.vue';
+import { useChatStream } from './useChatStream';
 
 /**
- * 对话页消息
+ * AI 对话页
  * <p>
- * 只描述页面气泡需要的字段，role 仅 user / assistant：
- * 系统提示词不进入气泡，由提交前的 buildMessages 补齐。
+ * 通用对话、知识库问答、智能体对话合并为一个页面：三者共用会话区与流式编排，
+ * 差异集中在左侧配置项与请求接口上；切换方式不丢历史消息，便于对照模型、检索与工具调用的效果。
  */
-interface ChatUiMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
+type ChatMode = 'chat' | 'rag' | 'agent';
 
+const CHAT_MODE: ChatMode = 'chat';
+const RAG_MODE: ChatMode = 'rag';
+const AGENT_MODE: ChatMode = 'agent';
+
+const route = useRoute();
+/** 智能体对话按 ai:agent:chat 授权放行，未授权的账号不展示该方式 */
+const canUseAgent = checkPermi(['ai:agent:chat']);
+
+const mode = ref<ChatMode>(CHAT_MODE);
 const routeOptions = ref<RouteVO[]>([]);
 const modelOptions = ref<ModelVO[]>([]);
-const messages = ref<ChatUiMessage[]>([]);
+const kbOptions = ref<KnowledgeBaseVO[]>([]);
+const agentOptions = ref<AgentVO[]>([]);
 const scene = ref(AI_SCENE_CHAT);
 const modelId = ref<number | string | undefined>(undefined);
 const systemPrompt = ref('');
+const kbId = ref<number | string | undefined>(undefined);
+const topK = ref(5);
+const agentId = ref<number | string | undefined>(undefined);
 const input = ref('');
-const streaming = ref(false);
-const lastTrace = ref('');
-const lastElapsed = ref(0);
-const chatBodyRef = ref<HTMLElement>();
-let controller: AbortController | null = null;
-let rafId: number | null = null;
-let pendingChunk = '';
-let streamingIndex: number | null = null;
-let stickToBottom = true;
+const workspaceRef = ref<InstanceType<typeof ChatWorkspace>>();
 
+const {
+  messages,
+  streaming,
+  lastTrace,
+  lastElapsed,
+  beginRound,
+  appendChunk,
+  setReferences,
+  pushToolStep,
+  finish,
+  fail,
+  stop: stopStream,
+  settle,
+  clear
+} = useChatStream({ scrollToBottom: () => workspaceRef.value?.scrollToBottom() });
+
+const modeOptions = computed(() => {
+  const options: { label: string; value: ChatMode }[] = [
+    { label: '通用对话', value: CHAT_MODE },
+    { label: '知识库问答', value: RAG_MODE }
+  ];
+  if (canUseAgent) {
+    options.push({ label: '智能体', value: AGENT_MODE });
+  }
+  return options;
+});
+
+/** 当前场景的模型路由：主模型在前，备用模型按降级顺序展示 */
 const routeHint = computed(() => {
   const matched = routeOptions.value.find(item => item.scene === scene.value);
   if (!matched) {
     return '未找到该场景的路由配置';
   }
-  const fallback = matched.fallbackModelNames || '无';
-  return `${matched.primaryModelName || '—'} → 备用：${fallback}`;
+  return `${matched.primaryModelName || '—'} → 备用：${matched.fallbackModelNames || '无'}`;
 });
 
+const configKicker = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return 'Retrieval';
+  }
+  return mode.value === AGENT_MODE ? 'Agent' : 'Runtime';
+});
+
+const configTitle = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return '检索设置';
+  }
+  return mode.value === AGENT_MODE ? '智能体设置' : '对话设置';
+});
+
+const hintTitle = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return '检索策略';
+  }
+  return mode.value === AGENT_MODE ? '执行链路' : '当前链路';
+});
+
+const hintBody = computed(() => {
+  if (mode.value === CHAT_MODE) {
+    return routeHint.value;
+  }
+  if (mode.value === RAG_MODE) {
+    return `向量召回 + 关键词召回，RRF 融合后取 Top ${topK.value}；权限过滤在检索前完成。`;
+  }
+  return '模型决策 → 工具调用 → 结果回填 → 生成答复。高风险工具会转人工审批，审批通过后在「审批中心」执行。';
+});
+
+const workspaceKicker = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return 'Knowledge Q&A';
+  }
+  return mode.value === AGENT_MODE ? 'Agent Playground' : 'Playground';
+});
+
+const workspaceTitle = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return '知识库问答';
+  }
+  return mode.value === AGENT_MODE ? '智能体对话' : '对话测试';
+});
+
+/** 有链路信息时优先展示 traceId 与耗时，否则提示当前方式的观察重点 */
+const workspaceMeta = computed(() => {
+  if (lastTrace.value) {
+    return `traceId：${lastTrace.value} · 耗时 ${lastElapsed.value} ms`;
+  }
+  if (mode.value === RAG_MODE) {
+    return '答案仅基于检索到的资料生成，无依据时会明确拒答。';
+  }
+  if (mode.value === AGENT_MODE) {
+    return '工具调用过程会实时展示，便于排查模型决策是否合理。';
+  }
+  return '选择场景后直接提问，可观察流式输出与降级行为。';
+});
+
+const placeholder = '输入问题，Enter 发送，Shift + Enter 换行';
+
+const pendingText = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return '检索中...';
+  }
+  return mode.value === AGENT_MODE ? '思考中...' : '...';
+});
+
+const emptyTitle = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return '向你的知识库提问';
+  }
+  return mode.value === AGENT_MODE ? '选择一个智能体开始' : '还没有对话';
+});
+
+const emptyDesc = computed(() => {
+  if (mode.value === RAG_MODE) {
+    return '先在「知识库」页上传文档，等状态变为「已就绪」后回来提问';
+  }
+  if (mode.value === AGENT_MODE) {
+    return '试试「帮我查一下订单 A1001 的状态」这类需要调用工具的请求';
+  }
+  return '试着问一句「你好，请用一句话介绍你自己」';
+});
+
+/**
+ * 加载三种方式各自的下拉
+ * <p>
+ * 每个接口依赖不同授权（场景、模型、知识库、智能体），任一失败只影响对应下拉，
+ * 不影响已选方式的提问；没有 ai:agent:chat 时干脆不请求智能体列表，避免无谓的 403 弹窗。
+ */
 const loadOptions = async () => {
-  const [routeRes, modelRes] = await Promise.all([optionRoute(), usableModels(AiModelTypeEnum.CHAT)]);
-  routeOptions.value = routeRes.data || [];
-  modelOptions.value = modelRes.data || [];
+  const [routeRes, modelRes, kbRes, agentRes] = await Promise.allSettled([
+    optionRoute(),
+    usableModels(AiModelTypeEnum.CHAT),
+    usableKbs(),
+    canUseAgent ? usableAgents() : Promise.resolve({ data: [] as AgentVO[] })
+  ]);
+  routeOptions.value = routeRes.status === 'fulfilled' ? routeRes.value.data || [] : [];
+  modelOptions.value = modelRes.status === 'fulfilled' ? modelRes.value.data || [] : [];
+  kbOptions.value = kbRes.status === 'fulfilled' ? kbRes.value.data || [] : [];
+  agentOptions.value = agentRes.status === 'fulfilled' ? agentRes.value.data || [] : [];
+};
+
+/** 初始化默认选中项，并处理从其它页面带过来的 agentId */
+const initSelection = () => {
   if (routeOptions.value.length && !routeOptions.value.some(item => item.scene === scene.value)) {
     scene.value = routeOptions.value[0].scene;
   }
+  const queryAgentId = route.query.agentId;
+  if (canUseAgent && queryAgentId) {
+    if (agentOptions.value.some(item => String(item.agentId) === String(queryAgentId))) {
+      mode.value = AGENT_MODE;
+      agentId.value = queryAgentId as string;
+      return;
+    }
+    // 指定的智能体不在可用列表里：不替用户换成别的，否则会在不知情的情况下和别的智能体对话
+    modal.msgWarning('指定的智能体不可用（未授权或已停用），请重新选择');
+  }
+  if (agentOptions.value.length) {
+    agentId.value = agentOptions.value[0].agentId;
+  }
 };
 
-const onSceneChange = () => {
+watch(mode, () => {
+  // 切到智能体方式时补一个默认智能体，避免发送时才提示未选择
+  if (mode.value === AGENT_MODE && !agentId.value && agentOptions.value.length) {
+    agentId.value = agentOptions.value[0].agentId;
+  }
+});
+
+const handleSceneChange = () => {
   lastTrace.value = '';
   lastElapsed.value = 0;
 };
 
+/** 组装通用对话的请求历史：系统提示词在最前，空内容（含占位助手消息）不参与提交 */
 const buildMessages = (): ChatMessage[] => {
   const list: ChatMessage[] = messages.value
     .filter(item => item.content.trim() !== '')
@@ -153,147 +347,75 @@ const buildMessages = (): ChatMessage[] => {
   return list;
 };
 
-/**
- * 滚到底部（瞬时滚动，避免逐 token 触发平滑滚动动画）
- * <p>
- * 仅在用户停留在底部附近时跟随，用户上滑查看历史时不打断阅读。
- */
-const scrollToBottom = () => {
-  if (!stickToBottom) {
-    return;
-  }
-  nextTick(() => {
-    const el = chatBodyRef.value;
-    if (el && stickToBottom) {
-      el.scrollTop = el.scrollHeight;
-    }
-  });
-};
-
-/** 记录用户是否停留在底部附近 */
-const handleChatScroll = () => {
-  const el = chatBodyRef.value;
-  if (!el) {
-    return;
-  }
-  stickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
-};
-
-/** 按帧合并增量内容，避免每个 token 都触发一次渲染 */
-const flushChunk = (index: number) => {
-  rafId = null;
-  if (!pendingChunk) {
-    return;
-  }
-  messages.value[index].content += pendingChunk;
-  pendingChunk = '';
-  scrollToBottom();
-};
-
-const appendChunk = (index: number, chunk: string) => {
-  if (!chunk) {
-    return;
-  }
-  pendingChunk += chunk;
-  if (rafId === null) {
-    rafId = requestAnimationFrame(() => flushChunk(index));
-  }
-};
-
-/** 立即落盘未刷新的增量（结束 / 停止 / 异常时调用） */
-const flushChunkNow = (index: number | null) => {
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  }
-  if (index !== null && pendingChunk) {
-    messages.value[index].content += pendingChunk;
-  }
-  pendingChunk = '';
-};
-
 const send = async () => {
   const text = input.value.trim();
   if (!text || streaming.value) {
     return;
   }
-  if (!scene.value) {
+  if (mode.value === CHAT_MODE && !scene.value) {
     modal.msgError('请先选择业务场景');
+    return;
+  }
+  if (mode.value === AGENT_MODE && !agentId.value) {
+    modal.msgError('请先选择智能体');
     return;
   }
 
   input.value = '';
-  messages.value.push({ role: 'user', content: text });
-  const assistantIndex = messages.value.push({ role: 'assistant', content: '' }) - 1;
-  streaming.value = true;
-  streamingIndex = assistantIndex;
-  stickToBottom = true;
-  lastTrace.value = '';
-  const startAt = Date.now();
-  controller = new AbortController();
-  scrollToBottom();
+  const { signal, startAt } = beginRound(text);
+  workspaceRef.value?.forceScroll();
 
   try {
-    await streamChat(
-      {
-        scene: scene.value,
-        modelId: modelId.value || undefined,
-        messages: buildMessages()
-      },
-      {
-        onMessage: content => appendChunk(assistantIndex, content),
-        onDone: traceId => {
-          flushChunkNow(assistantIndex);
-          lastTrace.value = traceId || '';
-          lastElapsed.value = Date.now() - startAt;
-          streaming.value = false;
-          controller = null;
-          scrollToBottom();
+    if (mode.value === CHAT_MODE) {
+      await streamChat(
+        { scene: scene.value, modelId: modelId.value || undefined, messages: buildMessages() },
+        {
+          onMessage: appendChunk,
+          onDone: traceId => finish(traceId, Date.now() - startAt),
+          onError: message => fail('调用失败', message)
         },
-        onError: message => {
-          flushChunkNow(assistantIndex);
-          messages.value[assistantIndex].content += `${messages.value[assistantIndex].content ? '\n\n' : ''}[调用失败] ${message}`;
-          streaming.value = false;
-          controller = null;
-          scrollToBottom();
-        }
-      },
-      controller.signal
-    );
-  } finally {
-    // 流被异常中断时可能收不到 done/error 事件，避免界面一直停在「生成中」
-    if (streaming.value) {
-      flushChunkNow(assistantIndex);
-      streaming.value = false;
-      controller = null;
+        signal
+      );
+    } else if (mode.value === RAG_MODE) {
+      await streamRag(
+        { question: text, kbId: kbId.value || undefined, topK: topK.value, scene: AI_SCENE_RAG },
+        {
+          onReferences: setReferences,
+          onMessage: appendChunk,
+          onDone: traceId => finish(traceId, Date.now() - startAt),
+          onError: message => fail('检索或生成失败', message)
+        },
+        signal
+      );
+    } else {
+      await streamAgentChat(
+        { agentId: agentId.value, message: text },
+        {
+          onStart: () => workspaceRef.value?.scrollToBottom(),
+          onTool: step => {
+            pushToolStep(step);
+            workspaceRef.value?.scrollToBottom();
+          },
+          onMessage: appendChunk,
+          onDone: payload => finish(payload?.traceId, payload?.elapsedMs ?? Date.now() - startAt),
+          onError: message => fail('执行失败', message)
+        },
+        signal
+      );
     }
-    streamingIndex = null;
+  } finally {
+    settle();
   }
 };
 
-const stop = () => {
-  flushChunkNow(streamingIndex);
-  controller?.abort();
-  controller = null;
-  streaming.value = false;
-  streamingIndex = null;
-};
-
 const clearChat = () => {
-  stop();
-  messages.value = [];
-  lastTrace.value = '';
-  lastElapsed.value = 0;
-  stickToBottom = true;
+  clear();
+  workspaceRef.value?.resetScroll();
 };
 
-onMounted(() => {
-  loadOptions();
-});
-
-onBeforeUnmount(() => {
-  flushChunkNow(null);
-  controller?.abort();
+onMounted(async () => {
+  await loadOptions();
+  initSelection();
 });
 </script>
 
@@ -304,128 +426,5 @@ onBeforeUnmount(() => {
 
 .chat-layout {
   align-items: stretch;
-}
-
-.config-panel,
-.chat-panel {
-  height: calc(100vh - 120px);
-}
-
-.config-panel :deep(.el-card__body) {
-  display: flex;
-  flex-direction: column;
-  height: calc(100% - 70px);
-}
-
-.chat-panel :deep(.el-card__body) {
-  display: flex;
-  flex-direction: column;
-  height: calc(100% - 70px);
-  padding-bottom: 12px;
-}
-
-.route-hint {
-  margin-top: 4px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--el-fill-color-light);
-
-  .hint-title {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-    margin-bottom: 4px;
-  }
-
-  .hint-body {
-    font-size: 13px;
-    line-height: 1.6;
-    word-break: break-all;
-  }
-}
-
-.clear-btn {
-  margin-top: auto;
-  width: 100%;
-}
-
-.chat-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 4px 12px;
-}
-
-.empty-state {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--el-text-color-secondary);
-
-  .empty-title {
-    font-size: 15px;
-    margin-bottom: 6px;
-  }
-
-  .empty-desc {
-    font-size: 13px;
-  }
-}
-
-.message {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 16px;
-
-  &.user {
-    flex-direction: row-reverse;
-
-    .bubble {
-      background: var(--el-color-primary-light-9);
-      border-color: var(--el-color-primary-light-7);
-    }
-  }
-}
-
-.avatar {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  background: var(--el-fill-color);
-  color: var(--el-text-color-regular);
-}
-
-.bubble {
-  max-width: 76%;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--el-border-color-lighter);
-  background: var(--el-bg-color);
-}
-
-.content {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: var(--font-sans, inherit);
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.chat-input {
-  border-top: 1px solid var(--el-border-color-lighter);
-  padding-top: 12px;
-
-  .input-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 8px;
-  }
 }
 </style>

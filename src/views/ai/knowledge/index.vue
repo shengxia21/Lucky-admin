@@ -200,95 +200,15 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="docDrawer.visible" :title="`文档管理 · ${currentKb.kbName || ''}`" size="70%" append-to-body>
-      <div class="drawer-toolbar">
-        <el-upload :show-file-list="false" :http-request="handleUpload" accept=".pdf,.docx,.txt,.md" multiple>
-          <el-button type="primary" plain icon="Upload" :loading="uploading">上传文档</el-button>
-        </el-upload>
-        <span class="upload-tip">支持 PDF（文本层）、Word（docx）、TXT、Markdown，单文件不超过 10MB</span>
-        <el-button icon="Refresh" @click="loadDocs">刷新</el-button>
-      </div>
-      <el-table v-loading="docLoading" border :data="docList">
-        <el-table-column label="文档名称" align="left" prop="docName" show-overflow-tooltip />
-        <el-table-column label="类型" align="center" prop="fileType" width="80" />
-        <el-table-column label="大小" align="center" width="100">
-          <template #default="scope">{{ formatSize(scope.row.fileSize) }}</template>
-        </el-table-column>
-        <el-table-column label="字符数" align="center" prop="charCount" width="100" />
-        <el-table-column label="分片数" align="center" prop="chunkCount" width="90" />
-        <el-table-column label="上传时间" align="center" width="170">
-          <template #default="scope">{{ parseTime(scope.row.createTime) }}</template>
-        </el-table-column>
-        <el-table-column label="状态" align="center" width="100">
-          <template #default="scope">
-            <dict-tag :options="ai_doc_parse_status" :value="scope.row.parseStatus" />
-          </template>
-        </el-table-column>
-        <el-table-column label="失败原因" align="left" prop="errorMsg" show-overflow-tooltip />
-        <el-table-column label="操作" width="160" align="center">
-          <template #default="scope">
-            <el-tooltip content="重新解析" placement="top">
-              <el-button v-hasPermi="['ai:kb:upload']" link type="primary" icon="Refresh" @click="handleReindex(scope.row)"></el-button>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button v-hasPermi="['ai:kb:remove']" link type="danger" icon="Delete" @click="handleDeleteDoc(scope.row)"></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
-      <pagination
-        v-show="docTotal > 0"
-        v-model:page="docQuery.pageNum"
-        v-model:limit="docQuery.pageSize"
-        :total="docTotal"
-        @pagination="loadDocs"
-      />
-    </el-drawer>
-
-    <el-drawer v-model="searchDrawer.visible" :title="`检索测试 · ${currentKb.kbName || ''}`" size="60%" append-to-body>
-      <div class="search-bar">
-        <el-input v-model="searchQuery" placeholder="输入问题，查看召回的分片" clearable @keyup.enter="handleSearch" />
-        <el-button type="primary" icon="Search" :loading="searching" @click="handleSearch">检索</el-button>
-      </div>
-      <div v-if="searchResults.length" class="search-summary">共召回 {{ searchResults.length }} 个分片</div>
-      <div v-for="(item, index) in searchResults" :key="item.chunkId" class="hit-card">
-        <div class="hit-head">
-          <span class="hit-index">#{{ index + 1 }}</span>
-          <span class="hit-doc">{{ item.docName }}</span>
-          <span class="hit-meta">第 {{ item.chunkIndex + 1 }} 段</span>
-          <span class="hit-score">融合 {{ item.score.toFixed(4) }}</span>
-          <span class="hit-meta">向量 {{ item.vectorScore.toFixed(3) }}</span>
-          <el-tag v-if="item.keywordScore > 0" size="small" type="warning">关键词命中</el-tag>
-        </div>
-        <pre class="hit-content">{{ item.content }}</pre>
-      </div>
-      <el-empty v-if="!searching && !searchResults.length" description="输入问题后点击检索" />
-    </el-drawer>
+    <kb-document-drawer v-model:visible="docDrawer.visible" :kb="currentKb" @changed="getList" />
+    <kb-search-drawer v-model:visible="searchDrawer.visible" :kb="currentKb" />
   </div>
 </template>
 
 <script setup name="AiKnowledge" lang="ts">
 import { AiModelTypeEnum } from '@/api/ai/enums';
-import {
-  addKb,
-  delDoc,
-  delKb,
-  getKb,
-  listDoc,
-  listKb,
-  reindexDoc,
-  searchKb,
-  updateKb,
-  uploadDoc
-} from '@/api/ai/knowledge';
-import type {
-  DocumentQuery,
-  DocumentVO,
-  KnowledgeBaseForm,
-  KnowledgeBaseQuery,
-  KnowledgeBaseVO,
-  RetrievedChunk
-} from '@/api/ai/knowledge/types';
+import { addKb, delKb, getKb, listKb, updateKb } from '@/api/ai/knowledge';
+import type { KnowledgeBaseForm, KnowledgeBaseQuery, KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
 import type { DeptTreeVO } from '@/api/system/dept/types';
@@ -298,26 +218,19 @@ import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
-import { parseTime } from '@/utils/common';
+import { filterDisabledDept } from '@/utils/dept';
 import { useDict } from '@/utils/dict';
+import KbDocumentDrawer from './components/KbDocumentDrawer.vue';
+import KbSearchDrawer from './components/KbSearchDrawer.vue';
 
-const { sys_normal_disable, ai_kb_scope_type, ai_doc_parse_status } = toRefs<any>(
-  useDict('sys_normal_disable', 'ai_kb_scope_type', 'ai_doc_parse_status')
-);
+const { sys_normal_disable, ai_kb_scope_type } = toRefs<any>(useDict('sys_normal_disable', 'ai_kb_scope_type'));
 
 const kbList = ref<KnowledgeBaseVO[]>([]);
 const embeddingModels = ref<ModelVO[]>([]);
 const deptOptions = ref<DeptTreeVO[]>([]);
-const docList = ref<DocumentVO[]>([]);
-const searchResults = ref<RetrievedChunk[]>([]);
 const currentKb = ref<Partial<KnowledgeBaseVO>>({});
 const { loading, withLoading } = useLoading(true);
-const { loading: docLoading, withLoading: withDocLoading } = useLoading(false);
 const total = ref(0);
-const docTotal = ref(0);
-const uploading = ref(false);
-const searching = ref(false);
-const searchQuery = ref('');
 const kbFormRef = ref<ElFormInstance>();
 const queryFormRef = ref<ElFormInstance>();
 const { showSearch } = useSearchToggle();
@@ -353,7 +266,6 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
   initialFormData: initFormData
 });
 
-const docQuery = ref<DocumentQuery>({ pageNum: 1, pageSize: 10, kbId: undefined });
 const docDrawer = reactive({ visible: false });
 const searchDrawer = reactive({ visible: false });
 
@@ -361,21 +273,6 @@ const loadModels = async () => {
   const res = await optionModel(AiModelTypeEnum.EMBEDDING);
   embeddingModels.value = res.data || [];
 };
-
-/**
- * 过滤停用的部门，与用户管理「归属部门」保持一致：停用部门不参与可见范围选择
- */
-const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
-  (list || []).reduce<DeptTreeVO[]>((result, item) => {
-    if (item.disabled) {
-      return result;
-    }
-    result.push({
-      ...item,
-      children: item.children?.length ? filterDisabledDept(item.children) : []
-    });
-    return result;
-  }, []);
 
 const loadDeptTree = async () => {
   try {
@@ -403,20 +300,6 @@ const deptIdList = computed<string[]>({
     form.value.deptIds = (val || []).join(',');
   }
 });
-
-/** 文件大小按可读单位展示，未返回时给占位符 */
-const formatSize = (bytes?: number) => {
-  if (!bytes || bytes <= 0) {
-    return '-';
-  }
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-};
 
 const getList = async () => {
   await withLoading(async () => {
@@ -482,70 +365,12 @@ const handleDelete = async (row: Partial<KnowledgeBaseVO>) => {
 
 const openDocs = (row: Partial<KnowledgeBaseVO>) => {
   currentKb.value = row;
-  docQuery.value.kbId = row.kbId;
-  docQuery.value.pageNum = 1;
   docDrawer.visible = true;
-  loadDocs();
-};
-
-const loadDocs = async () => {
-  await withDocLoading(async () => {
-    const res = await listDoc(docQuery.value);
-    docList.value = res.data?.rows;
-    docTotal.value = res.data?.total;
-  });
-};
-
-const handleUpload = async (options: any) => {
-  uploading.value = true;
-  try {
-    await uploadDoc(currentKb.value.kbId!, options.file);
-    modal.msgSuccess('上传成功，正在后台解析');
-    await loadDocs();
-    await getList();
-  } catch (e: any) {
-    modal.msgError(e?.message || '上传失败');
-  } finally {
-    uploading.value = false;
-  }
-};
-
-const handleReindex = async (row: Partial<DocumentVO>) => {
-  await reindexDoc(row.docId!);
-  modal.msgSuccess('已提交重新解析');
-  await loadDocs();
-};
-
-const handleDeleteDoc = async (row: Partial<DocumentVO>) => {
-  await modal.confirm(`确认删除文档「${row.docName}」及其向量？`);
-  await delDoc(row.docId!);
-  await loadDocs();
-  await getList();
-  modal.msgSuccess('删除成功');
 };
 
 const openSearch = (row: Partial<KnowledgeBaseVO>) => {
   currentKb.value = row;
-  searchResults.value = [];
-  searchQuery.value = '';
   searchDrawer.visible = true;
-};
-
-const handleSearch = async () => {
-  if (!searchQuery.value.trim()) {
-    modal.msgError('请输入检索内容');
-    return;
-  }
-  searching.value = true;
-  try {
-    const res = await searchKb(currentKb.value.kbId, searchQuery.value.trim(), currentKb.value.topK || 5);
-    searchResults.value = res.data || [];
-  } catch (e: any) {
-    modal.msgError(e?.message || '检索失败');
-    searchResults.value = [];
-  } finally {
-    searching.value = false;
-  }
 };
 
 onMounted(() => {
@@ -559,76 +384,4 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
-
-.drawer-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.upload-tip {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  flex: 1;
-}
-
-.search-bar {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.search-summary {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  margin-bottom: 8px;
-}
-
-.hit-card {
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  background: var(--el-bg-color);
-}
-
-.hit-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-
-.hit-index {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--el-color-primary);
-}
-
-.hit-doc {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.hit-meta {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
-.hit-score {
-  font-size: 12px;
-  color: var(--el-color-success);
-}
-
-.hit-content {
-  margin: 0;
-  font-family: var(--font-sans, inherit);
-  font-size: 13px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--el-text-color-regular);
-}
 </style>

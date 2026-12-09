@@ -277,73 +277,12 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="caseDrawer.visible" :title="`用例管理 · ${currentDataset.datasetName || ''}`" size="72%" append-to-body>
-      <div class="drawer-toolbar">
-        <el-button type="primary" plain icon="Plus" @click="handleAddCase">新增用例</el-button>
-        <span class="drawer-tip">关键词用英文逗号分隔；关键词与期望文档都没配时，回答非空即算通过</span>
-        <el-button icon="Refresh" @click="getCases">刷新</el-button>
-      </div>
-      <el-table v-loading="caseLoading" border class="data-table" :data="caseList">
-        <el-table-column label="问题" align="left" prop="question" show-overflow-tooltip />
-        <el-table-column label="期望关键词" align="left" prop="expectKeywords" width="180" show-overflow-tooltip />
-        <el-table-column label="禁止词" align="left" prop="forbidKeywords" width="140" show-overflow-tooltip />
-        <el-table-column label="期望文档" align="left" width="180" show-overflow-tooltip>
-          <template #default="scope">{{ expectDocLabel(scope.row.expectDocIds) }}</template>
-        </el-table-column>
-        <el-table-column label="参考答案" align="left" prop="referenceAnswer" width="200" show-overflow-tooltip />
-        <el-table-column label="操作" width="140" align="center">
-          <template #default="scope">
-            <el-tooltip content="修改" placement="top">
-              <el-button link type="primary" icon="Edit" @click="handleUpdateCase(scope.row)"></el-button>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button link type="danger" icon="Delete" @click="handleDeleteCase(scope.row)"></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
-      <pagination v-show="caseTotal > 0" v-model:page="caseQuery.pageNum" v-model:limit="caseQuery.pageSize" :total="caseTotal" @pagination="getCases" />
-    </el-drawer>
-
-    <el-dialog v-model="caseDialog.visible" :title="caseDialog.title" width="680px" append-to-body>
-      <el-form ref="caseFormRef" :model="caseForm" :rules="caseRules" label-width="100px">
-        <el-form-item label="问题" prop="question">
-          <el-input v-model="caseForm.question" type="textarea" :rows="2" placeholder="用户会怎么问" />
-        </el-form-item>
-        <el-form-item label="期望关键词">
-          <el-input v-model="caseForm.expectKeywords" placeholder="如 年假,5天，全部命中才通过" />
-        </el-form-item>
-        <el-form-item label="禁止词">
-          <el-input v-model="caseForm.forbidKeywords" placeholder="如 不确定,抱歉，命中任一即不通过" />
-        </el-form-item>
-        <el-form-item label="期望文档">
-          <el-select
-            v-model="expectDocIdList"
-            multiple
-            filterable
-            clearable
-            :loading="docLoading"
-            :disabled="!docOptions.length"
-            :placeholder="docPlaceholder"
-            style="width: 100%"
-          >
-            <el-option v-for="doc in docOptions" :key="doc.docId" :label="doc.docName" :value="String(doc.docId)" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="参考答案">
-          <el-input v-model="caseForm.referenceAnswer" type="textarea" :rows="3" placeholder="仅供人工比对，不参与自动评分" />
-        </el-form-item>
-        <el-form-item label="排序">
-          <el-input-number v-model="caseForm.sortOrder" :min="0" controls-position="right" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitCase">确 定</el-button>
-          <el-button @click="caseDialog.visible = false">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <eval-case-drawer
+      v-model:visible="caseDrawer.visible"
+      :dataset="currentDataset"
+      :agent-options="agentOptions"
+      @changed="getDatasets"
+    />
 
     <el-drawer v-model="resultDrawer.visible" :title="`评测明细 · ${currentRun.datasetName || ''}`" size="78%" append-to-body>
       <div class="drawer-toolbar">
@@ -396,25 +335,18 @@ import type { AgentVO } from '@/api/ai/agent/types';
 import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/api/ai/constants';
 import { AiEvalPassedEnum, AiEvalRunStatusEnum, AiEvalTargetEnum } from '@/api/ai/enums';
 import {
-  addCase,
   addDataset,
   cancelRun,
-  delCase,
   delDataset,
   getDataset,
-  listCase,
   listDataset,
   listResult,
   listRun,
   optionDataset,
   triggerRun,
-  updateCase,
   updateDataset
 } from '@/api/ai/eval';
 import type {
-  EvalCaseForm,
-  EvalCaseQuery,
-  EvalCaseVO,
   EvalDatasetForm,
   EvalDatasetQuery,
   EvalDatasetVO,
@@ -422,8 +354,8 @@ import type {
   EvalRunQuery,
   EvalRunVO
 } from '@/api/ai/eval/types';
-import { optionDoc, usableKbs } from '@/api/ai/knowledge';
-import type { DocumentVO, KnowledgeBaseVO } from '@/api/ai/knowledge/types';
+import { usableKbs } from '@/api/ai/knowledge';
+import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -432,8 +364,10 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
 import { useDict } from '@/utils/dict';
-import ResultDetail from './resultDetail.vue';
-import { failReasons, formatCost } from './result';
+import { formatCost } from '@/utils/format';
+import EvalCaseDrawer from './components/EvalCaseDrawer.vue';
+import ResultDetail from './components/ResultDetail.vue';
+import { failReasons } from './result';
 
 const { sys_normal_disable, ai_eval_target, ai_eval_run_status } = toRefs<any>(
   useDict('sys_normal_disable', 'ai_eval_target', 'ai_eval_run_status')
@@ -454,9 +388,6 @@ const agentOptions = ref<AgentVO[]>([]);
 const kbOptions = ref<KnowledgeBaseVO[]>([]);
 /** 运行记录筛选用的数据集下拉 */
 const datasetOptions = ref<EvalDatasetVO[]>([]);
-/** 期望文档候选，来源为当前数据集关联的知识库 */
-const docOptions = ref<DocumentVO[]>([]);
-const docLoading = ref(false);
 /** 编辑弹窗回显的被测对象名称：对象未授权时下拉里取不到名称，只能靠详情返回 */
 const currentTargetName = ref('');
 
@@ -468,29 +399,24 @@ const runQueryFormRef = ref<ElFormInstance>();
 const { dateRange: runDateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
 const datasetList = ref<EvalDatasetVO[]>([]);
-const caseList = ref<EvalCaseVO[]>([]);
 const runList = ref<EvalRunVO[]>([]);
 const resultList = ref<EvalResultVO[]>([]);
 const currentDataset = ref<Partial<EvalDatasetVO>>({});
 const currentRun = ref<Partial<EvalRunVO>>({});
 
 const { loading, withLoading } = useLoading(true);
-const { loading: caseLoading, withLoading: withCaseLoading } = useLoading(false);
 const { loading: runLoading, withLoading: withRunLoading } = useLoading(false);
 const { loading: resultLoading, withLoading: withResultLoading } = useLoading(false);
 
 const datasetTotal = ref(0);
-const caseTotal = ref(0);
 const runTotal = ref(0);
 const resultTotal = ref(0);
 
 const datasetFormRef = ref<ElFormInstance>();
-const caseFormRef = ref<ElFormInstance>();
 const caseDrawer = reactive({ visible: false });
 const resultDrawer = reactive({ visible: false });
 
 const datasetQuery = ref<EvalDatasetQuery>({ pageNum: 1, pageSize: 10, datasetName: '', targetType: '', status: '' });
-const caseQuery = ref<EvalCaseQuery>({ pageNum: 1, pageSize: 10, datasetId: undefined, question: '' });
 const runQuery = ref<EvalRunQuery>({ pageNum: 1, pageSize: 10, datasetId: undefined, status: '' });
 const resultQuery = ref<PageQuery>({ pageNum: 1, pageSize: 10 });
 
@@ -505,35 +431,14 @@ const initDatasetForm: EvalDatasetForm = {
   status: '0',
   remark: ''
 };
-const initCaseForm: EvalCaseForm = {
-  caseId: undefined,
-  datasetId: undefined,
-  question: '',
-  referenceAnswer: '',
-  expectKeywords: '',
-  forbidKeywords: '',
-  expectDocIds: '',
-  sortOrder: 0,
-  status: '0',
-  remark: ''
-};
 
 const datasetForm = ref<EvalDatasetForm>({ ...initDatasetForm });
-const caseForm = ref<EvalCaseForm>({ ...initCaseForm });
 
 const { dialog: datasetDialog, resetForm: resetDatasetForm, openDialog: openDatasetDialog, showDialog: showDatasetDialog } =
   useFormDialog({
     form: datasetForm,
     formRef: datasetFormRef,
     initialFormData: initDatasetForm
-  });
-// 用例弹窗同样走 useFormDialog：弹窗关闭后表单仍挂载，打开时必须重置字段并清掉上次的校验结果，
-// 否则「提交失败 → 取消 → 再新增」会带着旧红字打开
-const { dialog: caseDialog, resetForm: resetCaseForm, openDialog: openCaseDialog, showDialog: showCaseDialog } =
-  useFormDialog({
-    form: caseForm,
-    formRef: caseFormRef,
-    initialFormData: initCaseForm
   });
 
 /** 评测目标是否为智能体，智能体场景取自其自身配置 */
@@ -550,19 +455,6 @@ const sceneTip = computed(() => {
   return '通用对话按该场景选择模型路由，一般填 chat';
 });
 
-/** 期望文档多选，界面用数组，落库仍是英文逗号分隔的字符串 */
-const expectDocIdList = computed<string[]>({
-  get: () => (caseForm.value.expectDocIds ? caseForm.value.expectDocIds.split(',').filter(Boolean) : []),
-  set: value => {
-    caseForm.value.expectDocIds = value.join(',');
-  }
-});
-
-/** 没有关联知识库时提示原因，避免用户以为下拉坏了 */
-const docPlaceholder = computed(() =>
-  docOptions.value.length ? '不选则不校验引用，选中任一即通过' : '当前数据集没有关联的知识库文档'
-);
-
 const datasetRules = {
   datasetName: [{ required: true, message: '数据集名称不能为空', trigger: 'blur' }],
   targetType: [{ required: true, message: '评测目标不能为空', trigger: 'change' }],
@@ -570,9 +462,6 @@ const datasetRules = {
   // 弹窗关闭后表单仍挂载，下次新增一打开就是红字；blur 只在用户操作和提交时校验
   agentId: [{ required: true, message: '请选择被测智能体', trigger: 'blur' }],
   kbId: [{ required: true, message: '请选择被测知识库', trigger: 'blur' }]
-};
-const caseRules = {
-  question: [{ required: true, message: '问题不能为空', trigger: 'blur' }]
 };
 
 /** 被测对象名称由后端随行返回；仅当对象已被删除、后端取不到名称时才回退成 #ID */
@@ -767,101 +656,9 @@ const handleCancelRun = async (row: Partial<EvalRunVO>) => {
   await getRuns();
 };
 
-const openCases = async (row: Partial<EvalDatasetVO>) => {
+const openCases = (row: Partial<EvalDatasetVO>) => {
   currentDataset.value = row;
-  caseQuery.value.datasetId = row.datasetId;
-  caseQuery.value.pageNum = 1;
   caseDrawer.visible = true;
-  await loadDocOptions();
-  getCases();
-};
-
-/** 用例期望文档的候选知识库：RAG 取数据集绑定库，智能体取它关联的库 */
-const docKbIds = () => {
-  const ids = new Set<string>();
-  if (currentDataset.value.kbId) {
-    ids.add(String(currentDataset.value.kbId));
-  }
-  const agent = agentOptions.value.find(item => item.agentId === currentDataset.value.agentId);
-  (agent?.kbIds || '')
-    .split(',')
-    .map(id => id.trim())
-    .filter(Boolean)
-    .forEach(id => ids.add(id));
-  return [...ids];
-};
-
-/** 加载期望文档下拉：按知识库逐个取文档后合并，单个库失败不影响其它库 */
-const loadDocOptions = async () => {
-  const kbIds = docKbIds();
-  docOptions.value = [];
-  if (!kbIds.length) {
-    return;
-  }
-  docLoading.value = true;
-  try {
-    const results = await Promise.all(kbIds.map(kbId => optionDoc(kbId)));
-    docOptions.value = results.flatMap(res => res.data || []);
-  } catch {
-    // 没有知识库查看权限时下拉留空，不影响用例本身的增删改
-    docOptions.value = [];
-  } finally {
-    docLoading.value = false;
-  }
-};
-
-/** 期望文档展示：能匹配到名称就用名称，找不到回退成 #ID */
-const expectDocLabel = (value?: string) => {
-  if (!value) {
-    return '';
-  }
-  return value
-    .split(',')
-    .map(id => id.trim())
-    .filter(Boolean)
-    .map(id => docOptions.value.find(doc => String(doc.docId) === id)?.docName || `#${id}`)
-    .join('、');
-};
-
-const getCases = async () => {
-  await withCaseLoading(async () => {
-    const res = await listCase(caseQuery.value);
-    caseList.value = res.data?.rows;
-    caseTotal.value = res.data?.total;
-  });
-};
-
-const handleAddCase = () => {
-  openCaseDialog('新增用例');
-  // 归属数据集要在 resetForm 之后赋值，否则会被重置冲掉
-  caseForm.value.datasetId = currentDataset.value.datasetId;
-};
-
-const handleUpdateCase = (row: Partial<EvalCaseVO>) => {
-  resetCaseForm();
-  caseForm.value = { ...initCaseForm, ...row } as EvalCaseForm;
-  showCaseDialog('修改用例');
-};
-
-const submitCase = () => {
-  caseFormRef.value?.validate(async (valid: boolean) => {
-    if (!valid) {
-      return;
-    }
-    caseForm.value.caseId ? await updateCase(caseForm.value) : await addCase(caseForm.value);
-    modal.msgSuccess('操作成功');
-    caseDialog.visible = false;
-    await getCases();
-    await getDatasets();
-  });
-};
-
-const handleDeleteCase = async (row: Partial<EvalCaseVO>) => {
-  await modal.confirm('确认删除该用例？');
-  await delCase(row.caseId!);
-  await getCases();
-  await getDatasets();
-  modal.msgSuccess('删除成功');
 };
 
 const getRuns = async () => {

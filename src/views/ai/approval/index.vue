@@ -163,7 +163,9 @@ import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
 import { parseTime } from '@/utils/common';
+import { filterDisabledDept } from '@/utils/dept';
 import { useDict } from '@/utils/dict';
+import { userLabel } from '@/utils/user';
 
 const { ai_approval_status, ai_tool_risk } = toRefs<any>(useDict('ai_approval_status', 'ai_tool_risk'));
 
@@ -187,26 +189,6 @@ const queryParams = ref<ToolInvocationQuery>({
   riskLevel: '',
   status: AiApprovalStatusEnum.PENDING
 });
-
-const userLabel = (item: UserVO) => {
-  if (!item.nickName && !item.userName) {
-    return `用户 #${item.userId}`;
-  }
-  return `${item.nickName || item.userName}（${item.userName}）`;
-};
-
-/** 过滤停用部门，与调用日志页的部门筛选保持一致 */
-const filterDisabledDept = (list: DeptTreeVO[]): DeptTreeVO[] =>
-  (list || []).reduce<DeptTreeVO[]>((result, item) => {
-    if (item.disabled) {
-      return result;
-    }
-    result.push({
-      ...item,
-      children: item.children?.length ? filterDisabledDept(item.children) : []
-    });
-    return result;
-  }, []);
 
 /**
  * 申请人展示：系统记录没有申请人（自动填充为 -1）显示为「系统」；
