@@ -49,6 +49,9 @@ function addIframe() {
 
 <style lang="scss" scoped>
 .app-main {
+  /* 页面内容可用高度：视口减去头部（固定时）与本区域 padding，供需要撑满一屏的页面直接引用，
+     避免页面按 100vh 硬算高度时把文档撑出几像素的滚动条 */
+  --app-main-content-height: calc(100vh - 88px);
   min-height: 100vh;
   width: 100%;
   position: relative;
@@ -69,6 +72,7 @@ function addIframe() {
 }
 
 .app-main.with-tags-view:not(.with-fixed-header) {
+  --app-main-content-height: calc(100vh - 129px);
   min-height: calc(100vh - 105px);
 }
 
@@ -78,6 +82,7 @@ function addIframe() {
 }
 
 .app-main.with-fixed-header.with-tags-view {
+  --app-main-content-height: calc(100vh - 123px);
   min-height: calc(100vh - 111px);
   padding-top: 111px;
 }

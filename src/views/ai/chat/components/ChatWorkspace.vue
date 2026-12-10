@@ -115,7 +115,7 @@ defineExpose({ scrollToBottom, forceScroll, resetScroll });
 
 <style lang="scss" scoped>
 .chat-panel {
-  height: calc(100vh - 120px);
+  height: var(--app-main-content-height, calc(100vh - 123px));
 }
 
 .chat-panel :deep(.el-card__body) {

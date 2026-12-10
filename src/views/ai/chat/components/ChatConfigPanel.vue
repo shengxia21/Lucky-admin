@@ -39,7 +39,7 @@ const emit = defineEmits<{
 
 <style lang="scss" scoped>
 .config-panel {
-  height: calc(100vh - 120px);
+  height: var(--app-main-content-height, calc(100vh - 123px));
 }
 
 .config-panel :deep(.el-card__body) {
