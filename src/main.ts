@@ -39,3 +39,23 @@ app.use(plugins);
 directive(app);
 
 app.mount('#app');
+
+// 路由与首屏组件就绪后再淡出启动动画，避免出现空白闪烁
+const appLoader = document.getElementById('app-loader');
+if (appLoader) {
+  let loaderHidden = false;
+  const hideAppLoader = () => {
+    if (loaderHidden) {
+      return;
+    }
+    loaderHidden = true;
+    appLoader.classList.add('is-hidden');
+    window.setTimeout(() => appLoader.remove(), 400);
+  };
+  // 兜底：路由或首屏资源异常时不阻塞用户进入系统
+  const loaderFallback = window.setTimeout(hideAppLoader, 8000);
+  router.isReady().finally(() => {
+    window.clearTimeout(loaderFallback);
+    window.requestAnimationFrame(hideAppLoader);
+  });
+}
