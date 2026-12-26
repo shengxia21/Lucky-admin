@@ -6,6 +6,8 @@ export interface OverviewQuery {
   beginTime?: string;
   endTime?: string;
   granularity?: 'hour' | 'day';
+  /** 流量口径：prod 生产（默认）/ eval 评测 / all 全部 */
+  source?: 'prod' | 'eval' | 'all';
 }
 
 export interface OverviewTrendPoint {
@@ -33,6 +35,7 @@ export interface OverviewCapability {
 }
 
 export interface OverviewSummary {
+  source?: string;
   calls: number;
   successRate: number;
   tokens: number;
@@ -88,6 +91,7 @@ export interface OverviewMetric {
 }
 
 export interface OverviewDashboard {
+  source?: string;
   metrics: OverviewMetric;
   trend: OverviewTrendPoint[];
   scenes: OverviewDistribution[];

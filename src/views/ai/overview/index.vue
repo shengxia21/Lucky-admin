@@ -5,9 +5,14 @@
         <div class="hero-copy">
           <span class="panel-kicker">Operations Overview</span>
           <h3>AI 运营概览</h3>
-          <p>调用、成本、配额、审批、知识库与评测的统一视图；点击上方时间范围切换统计口径。</p>
+          <p>调用、成本、配额、审批、知识库与评测的统一视图；点击上方时间范围与流量口径切换统计范围。</p>
         </div>
         <div class="hero-actions">
+          <el-radio-group v-model="source" size="default">
+            <el-radio-button value="prod">生产</el-radio-button>
+            <el-radio-button value="eval">评测</el-radio-button>
+            <el-radio-button value="all">全部</el-radio-button>
+          </el-radio-group>
           <el-radio-group v-model="range" size="default">
             <el-radio-button value="today">今日</el-radio-button>
             <el-radio-button value="7d">近 7 天</el-radio-button>
@@ -128,7 +133,7 @@
               </div>
             </div>
           </div>
-          <div v-else class="quota-empty">未配置全局月度配额</div>
+          <div v-else class="quota-empty">{{ source === 'eval' ? '评测流量不占用生产配额' : '未配置全局月度配额' }}</div>
         </el-card>
       </el-col>
       <el-col :xs="24" :sm="12" :lg="7">
@@ -238,11 +243,13 @@ import { parseTime } from '@/utils/common';
 import { formatCost } from '@/utils/format';
 
 type RangeKey = 'today' | '7d' | '30d';
+type SourceKey = 'prod' | 'eval' | 'all';
 
 const { loading, withLoading } = useLoading(true);
 const { textColor, axisColor, tooltipBg } = useChartTheme();
 
 const range = ref<RangeKey>('7d');
+const source = ref<SourceKey>('prod');
 const dashboard = ref<OverviewDashboard>();
 
 const rangeLabel = computed(() => {
@@ -263,7 +270,8 @@ const buildQuery = (): OverviewQuery => {
   return {
     beginTime: parseTime(begin, '{y}-{m}-{d} {h}:{i}:{s}') as string,
     endTime: parseTime(end, '{y}-{m}-{d} {h}:{i}:{s}') as string,
-    granularity: range.value === 'today' ? 'hour' : 'day'
+    granularity: range.value === 'today' ? 'hour' : 'day',
+    source: source.value
   };
 };
 
@@ -606,7 +614,7 @@ const percentColor = (value: number) => {
   return '#22c1a4';
 };
 
-watch(range, getData);
+watch([range, source], getData);
 
 onMounted(getData);
 </script>
