@@ -141,7 +141,6 @@
                 <p>通过率按「关键词命中 + 引用命中」计算，运行中需手动刷新。</p>
               </div>
               <div class="toolbar-actions">
-                <el-button icon="Refresh" @click="getRuns">刷新</el-button>
                 <right-toolbar v-model:show-search="showRunSearch" :search="false" @query-table="getRuns"></right-toolbar>
               </div>
             </div>
