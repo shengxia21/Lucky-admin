@@ -241,6 +241,7 @@ import { chartPalette, useChartTheme, useEcharts } from '@/hooks/chart/useEchart
 import { buildDailyBuckets, buildHourlyBuckets } from '@/utils/chartBuckets';
 import { parseTime } from '@/utils/common';
 import { formatCost } from '@/utils/format';
+import { AiQuotaPeriodEnum } from '@/enums/ai';
 
 type RangeKey = 'today' | '7d' | '30d';
 type SourceKey = 'prod' | 'eval' | 'all';
@@ -301,7 +302,7 @@ const statCards = computed(() => {
 
 const monthlyQuota = computed(() => {
   const quotas = dashboard.value?.quotas ?? [];
-  return quotas.find(quota => quota.period === 'monthly') ?? quotas[0];
+  return quotas.find(quota => quota.period === AiQuotaPeriodEnum.MONTHLY) ?? quotas[0];
 });
 
 const percent = (used?: number, limit?: number) => {

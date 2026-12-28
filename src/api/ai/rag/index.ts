@@ -1,6 +1,7 @@
 import { AI_SSE_DONE, AI_SSE_ERROR, AI_SSE_REFERENCES } from '@/constants/ai';
 import request from '@/utils/request';
-import { streamSse } from '@/utils/sse';
+import { asRecord, streamSse } from '@/utils/sse';
+import type { RetrievedChunk } from '@/api/ai/knowledge/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import type { RagAnswer, RagRequest, RagStreamHandlers } from './types';
 
@@ -32,14 +33,15 @@ export async function streamRag(data: RagRequest, handlers: RagStreamHandlers, s
     },
     {
       onEvent: (event, payload) => {
+        const data = asRecord(payload);
         if (event === AI_SSE_REFERENCES) {
-          handlers.onReferences(Array.isArray(payload) ? payload : []);
+          handlers.onReferences(Array.isArray(payload) ? (payload as RetrievedChunk[]) : []);
         } else if (event === AI_SSE_DONE) {
-          handlers.onDone(payload?.traceId);
+          handlers.onDone(typeof data.traceId === 'string' ? data.traceId : undefined);
         } else if (event === AI_SSE_ERROR) {
-          handlers.onError(payload?.message || '生成失败');
+          handlers.onError(typeof data.message === 'string' && data.message ? data.message : '生成失败');
         } else {
-          handlers.onMessage(payload?.content ?? '');
+          handlers.onMessage(typeof data.content === 'string' ? data.content : '');
         }
       },
       onError: message => handlers.onError(message)

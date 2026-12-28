@@ -6,7 +6,7 @@ import { globalHeaders } from '@/utils/request';
  * payload 已尽力按 JSON 解析，解析失败时回落为原始字符串。
  */
 export interface SseHandlers {
-  onEvent: (event: string, payload: any) => void;
+  onEvent: (event: string, payload: unknown) => void;
   onError: (message: string) => void;
 }
 
@@ -22,6 +22,18 @@ export interface SseRequest {
   signal?: AbortSignal;
   /** 解析不到错误信息时的兜底文案 */
   errorFallback?: string;
+}
+
+/**
+ * 把事件载荷收窄为普通对象，非对象时返回空对象
+ * <p>
+ * 后端事件载荷都是 JSON 对象，数组与原始文本在该工具下统一视为空对象，
+ * 调用方按字段判空即可，不再依赖 any。
+ */
+export function asRecord(payload: unknown): Record<string, unknown> {
+  return payload && typeof payload === 'object' && !Array.isArray(payload)
+    ? (payload as Record<string, unknown>)
+    : {};
 }
 
 /**
@@ -54,8 +66,8 @@ export async function streamSse(request: SseRequest, handlers: SseHandlers): Pro
       body: JSON.stringify(request.body),
       signal: request.signal
     });
-  } catch (e: any) {
-    if (e?.name === 'AbortError') {
+  } catch (e: unknown) {
+    if (isAbortError(e)) {
       return;
     }
     handlers.onError('网络请求失败，请检查服务是否可用');
@@ -99,9 +111,16 @@ export async function streamSse(request: SseRequest, handlers: SseHandlers): Pro
     if (buffer.trim()) {
       dispatch(buffer, handlers);
     }
-  } catch (e: any) {
-    if (e?.name !== 'AbortError') {
-      handlers.onError(e?.message || '读取流式响应失败');
+  } catch (e: unknown) {
+    if (!isAbortError(e)) {
+      handlers.onError(e instanceof Error && e.message ? e.message : '读取流式响应失败');
+    }
+  } finally {
+    // 提前 return（如 HTTP 200 + JSON 错误响应）时同样要释放读取锁，避免连接资源悬挂
+    try {
+      reader.releaseLock();
+    } catch {
+      // 读取器已失效时忽略
     }
   }
 }
@@ -125,7 +144,7 @@ function dispatch(block: string, handlers: SseHandlers) {
     return;
   }
   const raw = dataLines.join('\n');
-  let payload: any = raw;
+  let payload: unknown = raw;
   try {
     payload = JSON.parse(raw);
   } catch {
@@ -158,12 +177,7 @@ async function readJsonError(
   } catch {
     // 忽略读取异常
   }
-  try {
-    const payload = JSON.parse(text);
-    return payload?.msg || payload?.message || fallback;
-  } catch {
-    return fallback;
-  }
+  return parseJsonMessage(text) || fallback;
 }
 
 /**
@@ -172,22 +186,41 @@ async function readJsonError(
  * SSE 接口出错时后端可能返回 JSON（认证失败时甚至是 HTTP 200），统一解析后兜底。
  */
 async function resolveErrorMessage(response: Response, fallback: string): Promise<string> {
-  let message = '';
+  let text = '';
   try {
-    const text = await response.text();
-    if (text) {
-      try {
-        const payload = JSON.parse(text);
-        message = payload?.msg || payload?.message || '';
-      } catch {
-        message = text;
-      }
-    }
+    text = await response.text();
   } catch {
     // 忽略读取异常
   }
-  if (message) {
-    return message;
+  if (text) {
+    // 能解析为 JSON 时只认 msg / message；纯文本响应原样作为提示
+    const parsed = parseJsonMessage(text);
+    const message = parsed === null ? text : parsed;
+    if (message) {
+      return message;
+    }
   }
   return response.status === 401 ? '登录状态已过期，请重新登录后重试' : fallback;
+}
+
+/**
+ * 解析 JSON 错误体中的提示信息
+ *
+ * @param text 响应文本
+ * @returns 提示信息；非 JSON 文本返回 null，JSON 但没有 msg / message 时返回空字符串
+ */
+function parseJsonMessage(text: string): string | null {
+  try {
+    const payload = JSON.parse(text);
+    return payload?.msg || payload?.message || '';
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 是否为主动中断导致的异常
+ */
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError';
 }

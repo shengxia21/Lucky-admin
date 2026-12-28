@@ -117,7 +117,7 @@
             <el-radio v-for="dict in ai_quota_subject" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="form.subjectType !== 'global'" prop="subjectId">
+        <el-form-item v-if="form.subjectType !== AiQuotaSubjectEnum.GLOBAL" prop="subjectId">
           <template #label>
             <span class="form-label">
               <el-tooltip
@@ -131,7 +131,7 @@
             </span>
           </template>
           <el-tree-select
-            v-if="form.subjectType === 'dept'"
+            v-if="form.subjectType === AiQuotaSubjectEnum.DEPT"
             v-model="form.subjectId"
             :data="deptOptions"
             :props="{ value: 'id', label: 'label', children: 'children' } as any"
@@ -218,6 +218,7 @@ import type { QuotaForm, QuotaQuery, QuotaVO } from '@/api/ai/quota/types';
 import type { DeptTreeVO } from '@/api/system/dept/types';
 import { deptTreeSelect, optionSelect as optionSelectUser } from '@/api/system/user';
 import type { UserVO } from '@/api/system/user/types';
+import { AiQuotaPeriodEnum, AiQuotaSubjectEnum } from '@/enums/ai';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -249,9 +250,9 @@ const limitText = (limit: number) => (limit > 0 ? formatNumber(limit) : '不限'
 
 const initFormData: QuotaForm = {
   quotaId: undefined,
-  subjectType: 'global',
+  subjectType: AiQuotaSubjectEnum.GLOBAL,
   subjectId: 0,
-  period: 'monthly',
+  period: AiQuotaPeriodEnum.MONTHLY,
   tokenLimit: 0,
   costLimit: 0,
   status: '0',
@@ -268,11 +269,11 @@ const data = reactive<PageData<QuotaForm, QuotaQuery>>({
     subjectId: [
       {
         validator: (_rule: any, value: any, callback: (error?: Error) => void) => {
-          if (form.value.subjectType === 'global' || value) {
+          if (form.value.subjectType === AiQuotaSubjectEnum.GLOBAL || value) {
             callback();
             return;
           }
-          callback(new Error(form.value.subjectType === 'dept' ? '请选择部门' : '请选择用户'));
+          callback(new Error(form.value.subjectType === AiQuotaSubjectEnum.DEPT ? '请选择部门' : '请选择用户'));
         },
         trigger: 'blur'
       }
@@ -289,11 +290,13 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
 });
 
 /** 主体字段文案：按部门/用户限额时分别选择部门树与用户下拉 */
-const subjectLabel = computed(() => (form.value.subjectType === 'dept' ? '所属部门' : '所属用户'));
+const subjectLabel = computed(() =>
+  form.value.subjectType === AiQuotaSubjectEnum.DEPT ? '所属部门' : '所属用户'
+);
 
 /** 主体字段说明，随主体类型切换 */
 const subjectTip = computed(() =>
-  form.value.subjectType === 'dept'
+  form.value.subjectType === AiQuotaSubjectEnum.DEPT
     ? '部门配额对该部门全部成员生效，与用户、全局额度同时校验'
     : '用户配额只对本人生效，与所属部门、全局额度同时校验'
 );
@@ -325,7 +328,7 @@ const loadUsers = async () => {
 
 /** 切换主体类型时清空已选主体，下拉数据已在页面加载时准备好 */
 const handleSubjectTypeChange = (value: string) => {
-  form.value.subjectId = value === 'global' ? 0 : undefined;
+  form.value.subjectId = value === AiQuotaSubjectEnum.GLOBAL ? 0 : undefined;
 };
 
 /**
@@ -335,7 +338,7 @@ const handleSubjectTypeChange = (value: string) => {
  * 覆盖不到的主体会整列显示成 ID。后端取不到名称（主体已删除）时才回退成 #ID。
  */
 const displaySubjectName = (row: Partial<QuotaVO>) => {
-  if (row.subjectType === 'global') {
+  if (row.subjectType === AiQuotaSubjectEnum.GLOBAL) {
     return '—';
   }
   return row.subjectName || (row.subjectId ? `#${row.subjectId}` : '—');

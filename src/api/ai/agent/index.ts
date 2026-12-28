@@ -7,8 +7,17 @@ import {
 } from '@/constants/ai';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import { streamSse } from '@/utils/sse';
-import type { AgentChatPayload, AgentForm, AgentQuery, AgentStreamHandlers, AgentVO } from './types';
+import { asRecord, streamSse } from '@/utils/sse';
+import type {
+  AgentChatPayload,
+  AgentDonePayload,
+  AgentForm,
+  AgentQuery,
+  AgentStartPayload,
+  AgentStreamHandlers,
+  AgentToolPayload,
+  AgentVO
+} from './types';
 
 // 查询智能体列表
 export function listAgent(query: AgentQuery): AxiosPromise<PageResult<AgentVO>> {
@@ -92,16 +101,17 @@ export async function streamAgentChat(
     },
     {
       onEvent: (event, payload) => {
+        const data = asRecord(payload);
         if (event === AI_SSE_START) {
-          handlers.onStart(payload);
+          handlers.onStart((payload ?? {}) as AgentStartPayload);
         } else if (event === AI_SSE_TOOL) {
-          handlers.onTool(payload);
+          handlers.onTool(payload as AgentToolPayload);
         } else if (event === AI_SSE_DONE) {
-          handlers.onDone(payload);
+          handlers.onDone((payload ?? {}) as AgentDonePayload);
         } else if (event === AI_SSE_ERROR) {
-          handlers.onError(payload?.message || '执行失败');
+          handlers.onError(typeof data.message === 'string' && data.message ? data.message : '执行失败');
         } else {
-          handlers.onMessage(payload?.content ?? '');
+          handlers.onMessage(typeof data.content === 'string' ? data.content : '');
         }
       },
       onError: message => handlers.onError(message)

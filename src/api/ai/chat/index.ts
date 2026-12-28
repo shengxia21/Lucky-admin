@@ -1,5 +1,5 @@
 import { AI_SSE_DONE, AI_SSE_ERROR } from '@/constants/ai';
-import { streamSse } from '@/utils/sse';
+import { asRecord, streamSse } from '@/utils/sse';
 import type { ChatRequest, StreamHandlers } from './types';
 
 /**
@@ -21,12 +21,13 @@ export async function streamChat(data: ChatRequest, handlers: StreamHandlers, si
     },
     {
       onEvent: (event, payload) => {
+        const data = asRecord(payload);
         if (event === AI_SSE_DONE) {
-          handlers.onDone(payload?.traceId);
+          handlers.onDone(typeof data.traceId === 'string' ? data.traceId : undefined);
         } else if (event === AI_SSE_ERROR) {
-          handlers.onError(payload?.message || '模型调用失败');
+          handlers.onError(typeof data.message === 'string' && data.message ? data.message : '模型调用失败');
         } else {
-          handlers.onMessage(payload?.content ?? '');
+          handlers.onMessage(typeof data.content === 'string' ? data.content : '');
         }
       },
       onError: message => handlers.onError(message)
