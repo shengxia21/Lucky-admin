@@ -1,4 +1,5 @@
 import type { PageResult } from '@/api/types';
+import type { RetrievedChunk } from '@/api/ai/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 import type {
@@ -6,8 +7,7 @@ import type {
   DocumentVO,
   KnowledgeBaseForm,
   KnowledgeBaseQuery,
-  KnowledgeBaseVO,
-  RetrievedChunk
+  KnowledgeBaseVO
 } from './types';
 
 // 查询知识库列表

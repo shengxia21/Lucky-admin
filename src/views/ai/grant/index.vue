@@ -141,6 +141,7 @@
 <script setup name="AiResourceGrant" lang="ts">
 import { listExcludedGrantSubjects, pageGrantResources, saveGrants } from '@/api/ai/grant';
 import type { GrantExcludedSubjects, GrantResourceItem } from '@/api/ai/grant/types';
+import type { GrantQueryState, ResourceRow, SubjectTag } from './types';
 import { AiResourceTypeEnum } from '@/enums/ai';
 import { optionSelect as optionSelectRole } from '@/api/system/role';
 import type { RoleVO } from '@/api/system/role/types';
@@ -155,28 +156,6 @@ import { useDict } from '@/utils/dict';
 import { userLabel } from '@/utils/user';
 
 const { ai_resource_type } = toRefs<any>(useDict('ai_resource_type'));
-
-interface SubjectTag {
-  id: number | string;
-  name: string;
-}
-
-interface ResourceRow extends GrantResourceItem {
-  roles: SubjectTag[];
-  users: SubjectTag[];
-  /** 取不到名称的角色/用户个数：不在当前账号的数据权限范围内（或已停用），只计数不展示名称 */
-  hiddenRoleCount: number;
-  hiddenUserCount: number;
-}
-
-type GrantQueryState = {
-  pageNum: number;
-  pageSize: number;
-  resourceName: string;
-  resourceType: string;
-  /** 0 表示全部，1 表示只看已限定 */
-  restricted: number;
-};
 
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();

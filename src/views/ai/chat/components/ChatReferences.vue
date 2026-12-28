@@ -6,7 +6,7 @@
 </template>
 
 <script setup name="ChatReferences" lang="ts">
-import type { RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { RetrievedChunk } from '@/api/ai/types';
 import ChunkReference from '@/views/ai/components/ChunkReference.vue';
 
 /**

@@ -1,5 +1,7 @@
 import type { AgentToolPayload } from '@/api/ai/agent/types';
-import type { RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { RetrievedChunk } from '@/api/ai/types';
+
+export type ChatMode = 'chat' | 'rag' | 'agent';
 
 /**
  * 对话页消息，三种对话方式共用

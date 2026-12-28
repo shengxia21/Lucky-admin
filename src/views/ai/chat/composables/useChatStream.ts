@@ -1,5 +1,5 @@
 import type { AgentToolPayload } from '@/api/ai/agent/types';
-import type { RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { RetrievedChunk } from '@/api/ai/types';
 import type { ChatUiMessage } from '../types';
 
 

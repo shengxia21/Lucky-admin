@@ -13,7 +13,7 @@
 </template>
 
 <script setup name="ChunkReference" lang="ts">
-import type { RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { RetrievedChunk } from '@/api/ai/types';
 
 /**
  * 检索命中分片

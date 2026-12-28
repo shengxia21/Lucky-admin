@@ -1,5 +1,5 @@
 import { AiEvalPassedEnum } from '@/enums/ai';
-import type { EvalResultVO } from '@/api/ai/eval/types';
+import type { EvalResultVO, EvalRunVO } from '@/api/ai/eval/types';
 
 /**
  * 评测明细展示的纯函数
@@ -72,4 +72,19 @@ export const failReasons = (row: Partial<EvalResultVO>) => {
     reasons.push(row.answer && row.answer.trim() ? '未满足通过条件' : '模型未返回任何内容');
   }
   return reasons;
+};
+
+/** 有期望文档的用例才计入命中率，没有样本时明确说明，而不是显示 0% */
+export const docHitText = (row: Partial<EvalRunVO>) => {
+  if (row.docHitRate === null || row.docHitRate === undefined) {
+    // 没有配置期望文档，或历史批次尚未统计过，两种都按「未统计」展示，避免误读成 0%
+    return '未统计';
+  }
+  return `${Number(row.docHitRate).toFixed(1)}%（${row.docHitCount} / ${row.docCaseCount}）`;
+};
+
+/** 单次成本按已执行用例数摊，取消的批次不会被计划数稀释 */
+export const avgCostOf = (row: Partial<EvalRunVO>) => {
+  const executed = Number(row.passCount || 0) + Number(row.failCount || 0);
+  return executed === 0 ? 0 : Number(row.totalCost || 0) / executed;
 };

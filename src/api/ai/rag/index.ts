@@ -1,7 +1,7 @@
 import { AI_SSE_DONE, AI_SSE_ERROR, AI_SSE_REFERENCES } from '@/constants/ai';
 import request from '@/utils/request';
 import { asRecord, streamSse } from '@/utils/sse';
-import type { RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { RetrievedChunk } from '@/api/ai/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import type { RagAnswer, RagRequest, RagStreamHandlers } from './types';
 

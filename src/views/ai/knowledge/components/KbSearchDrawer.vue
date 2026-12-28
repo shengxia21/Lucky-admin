@@ -13,7 +13,8 @@
 </template>
 
 <script setup name="KbSearchDrawer" lang="ts">
-import type { KnowledgeBaseVO, RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
+import type { RetrievedChunk } from '@/api/ai/types';
 import { searchKb } from '@/api/ai/knowledge';
 import modal from '@/plugins/modal';
 import ChunkReference from '@/views/ai/components/ChunkReference.vue';

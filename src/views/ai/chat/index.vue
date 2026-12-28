@@ -133,6 +133,7 @@ import ChatReferences from './components/ChatReferences.vue';
 import ChatToolSteps from './components/ChatToolSteps.vue';
 import ChatWorkspace from './components/ChatWorkspace.vue';
 import { useChatStream } from './composables/useChatStream';
+import type { ChatMode } from './types';
 
 /**
  * AI 对话页
@@ -140,8 +141,6 @@ import { useChatStream } from './composables/useChatStream';
  * 通用对话、知识库问答、智能体对话合并为一个页面：三者共用会话区与流式编排，
  * 差异集中在左侧配置项与请求接口上；切换方式不丢历史消息，便于对照模型、检索与工具调用的效果。
  */
-type ChatMode = 'chat' | 'rag' | 'agent';
-
 const CHAT_MODE: ChatMode = 'chat';
 const RAG_MODE: ChatMode = 'rag';
 const AGENT_MODE: ChatMode = 'agent';

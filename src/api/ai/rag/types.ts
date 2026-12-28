@@ -1,4 +1,4 @@
-import type { RetrievedChunk } from '@/api/ai/knowledge/types';
+import type { RetrievedChunk } from '@/api/ai/types';
 
 export interface RagRequest {
   question: string;

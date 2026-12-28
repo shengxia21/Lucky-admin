@@ -129,166 +129,20 @@
       <pagination v-show="total > 0" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" :total="total" @pagination="getList" />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="680px" append-to-body>
-      <el-form ref="modelFormRef" :model="form" :rules="rules" label-width="100px">
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="所属厂商" prop="providerId">
-              <el-select v-model="form.providerId" placeholder="请选择厂商" style="width: 100%">
-                <el-option v-for="item in providerOptions" :key="item.providerId" :label="item.providerName" :value="item.providerId" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="模型类型" prop="modelType">
-              <el-select v-model="form.modelType" style="width: 100%" @change="handleModelTypeChange">
-                <el-option v-for="item in ai_model_type" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="显示名称" prop="modelName">
-          <el-input v-model="form.modelName" placeholder="如 DeepSeek Chat" />
-        </el-form-item>
-        <el-form-item label="模型标识" prop="modelKey">
-          <el-input v-model="form.modelKey" placeholder="如 deepseek-chat" />
-        </el-form-item>
-        <el-row v-if="form.modelType !== AiModelTypeEnum.EMBEDDING">
-          <el-col :span="12">
-            <el-form-item label="上下文长度">
-              <el-input-number v-model="form.contextWindow" controls-position="right" :min="0" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="最大输出">
-              <el-input-number v-model="form.maxTokens" controls-position="right" :min="0" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col v-if="form.modelType !== AiModelTypeEnum.EMBEDDING" :span="12">
-            <el-form-item label="默认温度">
-              <el-input-number v-model="form.temperature" controls-position="right" :min="0" :max="2" :step="0.1" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="form.modelType === AiModelTypeEnum.EMBEDDING ? 24 : 12">
-            <el-form-item label="排序">
-              <el-input-number v-model="form.sortOrder" controls-position="right" :min="0" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item>
-              <template #label>
-                <span class="form-label">
-                  <el-tooltip
-                    content="按千 Token 计价，用于调用日志的成本统计；如 0.002 表示每千 Token 0.002 元"
-                    placement="top"
-                    :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }"
-                  >
-                    <el-icon><question-filled /></el-icon>
-                  </el-tooltip>
-                  输入价格
-                </span>
-              </template>
-              <el-input-number
-                v-model="form.inputPrice"
-                controls-position="right"
-                :min="0"
-                :precision="6"
-                :step="0.001"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item>
-              <template #label>
-                <span class="form-label">
-                  <el-tooltip
-                    content="输出 Token 的千 Token 单价；向量模型通常没有输出费用，填 0 即可"
-                    placement="top"
-                    :popper-style="{ maxWidth: '320px', lineHeight: '1.6' }"
-                  >
-                    <el-icon><question-filled /></el-icon>
-                  </el-tooltip>
-                  输出价格
-                </span>
-              </template>
-              <el-input-number
-                v-model="form.outputPrice"
-                controls-position="right"
-                :min="0"
-                :precision="6"
-                :step="0.001"
-                style="width: 100%"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item v-if="form.modelType === AiModelTypeEnum.EMBEDDING" prop="dimension">
-          <template #label>
-            <span>
-              <el-tooltip content="须与模型实际输出维度一致，创建知识库时会校验；填错会导致分片写入失败" placement="top">
-                <el-icon><question-filled /></el-icon>
-              </el-tooltip>
-              向量维度
-            </span>
-          </template>
-          <el-input-number v-model="form.dimension" controls-position="right" :min="1" :max="8192" :step="1" style="width: 200px" />
-        </el-form-item>
-        <el-form-item v-if="form.modelType !== AiModelTypeEnum.EMBEDDING" label="能力开关">
-          <el-checkbox v-model="form.supportStream" true-value="1" false-value="0">流式输出</el-checkbox>
-          <el-checkbox v-model="form.supportTool" true-value="1" false-value="0">工具调用</el-checkbox>
-          <el-checkbox v-model="form.supportVision" true-value="1" false-value="0">多模态</el-checkbox>
-        </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-radio-group v-model="form.status">
-            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <model-form-dialog
+      v-model="dialog.visible"
+      v-model:form="form"
+      :title="dialog.title"
+      :providers="providerOptions"
+      :model-types="ai_model_type"
+      :status-options="sys_normal_disable"
+      :rules="rules"
+      @submit="submitForm"
+      @cancel="cancel"
+      @model-type-change="handleModelTypeChange"
+    />
 
-    <el-dialog v-model="testResult.visible" :title="testResult.title" width="640px" append-to-body>
-      <div class="test-result">
-        <el-alert :type="testResult.type" :title="testResult.summary" :description="testResult.hint" :closable="false" show-icon />
-        <div v-if="testResult.content" class="test-reply">{{ testResult.content }}</div>
-        <div v-if="testResult.vectorDimension" class="vector-meta">
-          <div class="vector-item">
-            <span class="vector-label">实际维度</span>
-            <span class="vector-value">{{ testResult.vectorDimension }}</span>
-          </div>
-          <div class="vector-item">
-            <span class="vector-label">配置维度</span>
-            <span class="vector-value" :class="{ 'is-mismatch': !testResult.dimensionMatched }">
-              {{ testResult.expectedDimension || '未配置' }}
-            </span>
-          </div>
-        </div>
-        <div v-if="testResult.latencyMs" class="test-meta">
-          <span>耗时 {{ testResult.latencyMs }} ms</span>
-          <span v-if="testResult.promptTokens">输入 {{ testResult.promptTokens }} tokens</span>
-          <span v-if="testResult.completionTokens">输出 {{ testResult.completionTokens }} tokens</span>
-          <span v-if="testResult.finishReason">结束原因 {{ testResult.finishReason }}</span>
-        </div>
-      </div>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="testResult.visible = false">知道了</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <model-test-dialog :result="testResult" @close="testResult.visible = false" />
   </div>
 </template>
 
@@ -296,8 +150,8 @@
 import { AiModelTypeEnum } from '@/enums/ai';
 import { optionProvider } from '@/api/ai/provider';
 import type { ProviderVO } from '@/api/ai/provider/types';
-import { addModel, delModel, getModel, listModel, testModel, updateModel } from '@/api/ai/model';
-import type { ModelForm, ModelQuery, ModelTestResult, ModelVO } from '@/api/ai/model/types';
+import { addModel, delModel, getModel, listModel, updateModel } from '@/api/ai/model';
+import type { ModelForm, ModelQuery, ModelVO } from '@/api/ai/model/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -305,6 +159,9 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import ModelFormDialog from './components/ModelFormDialog.vue';
+import ModelTestDialog from './components/ModelTestDialog.vue';
+import { useModelTest } from './composables/useModelTest';
 
 const { sys_normal_disable, ai_model_type } = toRefs<any>(useDict('sys_normal_disable', 'ai_model_type'));
 
@@ -314,23 +171,7 @@ const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const { ids, multiple, handleSelectionChange } = useTableSelection<ModelVO>(item => item.modelId);
 const total = ref(0);
-const testing = ref<number | string | null>(null);
-const testResult = reactive({
-  visible: false,
-  title: '连通性测试',
-  type: 'success' as 'success' | 'warning' | 'error',
-  summary: '',
-  hint: '',
-  content: '',
-  latencyMs: 0,
-  promptTokens: 0,
-  completionTokens: 0,
-  finishReason: '',
-  vectorDimension: 0,
-  expectedDimension: 0,
-  dimensionMatched: true
-});
-const modelFormRef = ref<ElFormInstance>();
+const { testing, testResult, handleTest } = useModelTest();
 const queryFormRef = ref<ElFormInstance>();
 
 const initFormData: ModelForm = {
@@ -376,7 +217,6 @@ const data = reactive<PageData<ModelForm, ModelQuery>>({
 const { queryParams, form, rules } = toRefs<PageData<ModelForm, ModelQuery>>(data);
 const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
   form,
-  formRef: modelFormRef,
   initialFormData: initFormData
 });
 const { resetQuery } = useSearchReset({
@@ -472,21 +312,16 @@ const formatPrice = (value?: number | string | null) => {
   return Number.isFinite(price) ? String(Number(price.toFixed(6))) : '0';
 };
 
-const submitForm = () => {
-  modelFormRef.value?.validate(async (valid: boolean) => {
-    if (!valid) {
-      return;
-    }
-    const payload = buildPayload();
-    if (payload.modelType === AiModelTypeEnum.EMBEDDING && !(payload.dimension && payload.dimension > 0)) {
-      modal.msgWarning('请填写向量维度，须与模型实际输出维度一致');
-      return;
-    }
-    payload.modelId ? await updateModel(payload) : await addModel(payload);
-    modal.msgSuccess('操作成功');
-    closeDialog();
-    await getList();
-  });
+const submitForm = async () => {
+  const payload = buildPayload();
+  if (payload.modelType === AiModelTypeEnum.EMBEDDING && !(payload.dimension && payload.dimension > 0)) {
+    modal.msgWarning('请填写向量维度，须与模型实际输出维度一致');
+    return;
+  }
+  payload.modelId ? await updateModel(payload) : await addModel(payload);
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  await getList();
 };
 
 const handleDelete = async (row?: Partial<ModelVO>) => {
@@ -495,87 +330,6 @@ const handleDelete = async (row?: Partial<ModelVO>) => {
   await delModel(target);
   await getList();
   modal.msgSuccess('删除成功');
-};
-
-const handleTest = async (row: Partial<ModelVO>) => {
-  const label = row.modelName || row.modelKey || '当前模型';
-  const isEmbedding = row.modelType === AiModelTypeEnum.EMBEDDING;
-  const startAt = Date.now();
-  testing.value = row.modelId!;
-  try {
-    // 向量模型走 /embeddings 探活，对话模型走 /chat/completions，提示词只对后者有意义
-    const res = await testModel(row.modelId!, isEmbedding ? '连通性测试' : '你好，请用一句话介绍你自己');
-    const result: ModelTestResult = res.data;
-    if (isEmbedding) {
-      const actual = result?.vectorDimension ?? 0;
-      const expected = result?.expectedDimension ?? 0;
-      const matched = actual > 0 && actual === expected;
-      Object.assign(testResult, {
-        visible: true,
-        title: `连通性测试 · ${label}`,
-        type: matched ? 'success' : 'warning',
-        summary: actual > 0 ? `连通正常，返回向量维度 ${actual}` : '接口连通正常，但未返回向量数据',
-        hint:
-          actual > 0
-            ? matched
-              ? '接口地址、密钥与模型标识均可正常访问，实际维度与配置一致，可以直接用于知识库。'
-              : `实际返回 ${actual} 维，与配置的 ${expected || '未配置'} 维不一致。虽然调用可达，但创建知识库会失败，请修正「向量维度」后重试。`
-            : '接口可访问，但没有返回向量。请确认模型标识填写的是向量模型，而不是对话模型。',
-        content: '',
-        latencyMs: result?.latencyMs ?? Date.now() - startAt,
-        promptTokens: result?.promptTokens ?? 0,
-        completionTokens: 0,
-        finishReason: '',
-        vectorDimension: actual,
-        expectedDimension: expected,
-        dimensionMatched: matched || actual === 0
-      });
-      return;
-    }
-    const content = (result?.content || '').trim();
-    const completionTokens = result?.completionTokens ?? 0;
-    const emptyHint =
-      result?.finishReason === 'LENGTH'
-        ? '模型输出达到「最大输出 Token」上限，正文很可能在推理阶段就被截断。建议调大该模型的「最大输出」后重试。'
-        : completionTokens > 0
-          ? `模型已产生 ${completionTokens} 个输出 Token，但正文为空，通常是思考型模型把内容全部放在了推理过程中。建议调大「最大输出」后重试。`
-          : '接口调用成功，但模型没有返回任何内容。请确认该模型是否支持纯文本对话，以及模型标识是否填写正确。';
-    Object.assign(testResult, {
-      visible: true,
-      title: `连通性测试 · ${label}`,
-      type: content ? 'success' : 'warning',
-      summary: content ? '连通正常，模型已返回内容' : '接口连通正常，但模型未返回正文',
-      hint: content ? '接口地址、密钥与模型标识均可正常访问，该模型可以直接用于对话。' : emptyHint,
-      content,
-      latencyMs: result?.latencyMs ?? Date.now() - startAt,
-      promptTokens: result?.promptTokens ?? 0,
-      completionTokens,
-      finishReason: result?.finishReason || '',
-      vectorDimension: 0,
-      expectedDimension: 0,
-      dimensionMatched: true
-    });
-  } catch (e: any) {
-    Object.assign(testResult, {
-      visible: true,
-      title: `连通性测试 · ${label}`,
-      type: 'error',
-      summary: '连通失败，模型未正常响应',
-      hint: isEmbedding
-        ? `${e?.message || '调用失败'}。请检查厂商接口地址是否可访问、密钥是否有效，以及模型标识是否为该厂商的向量模型。`
-        : `${e?.message || '调用失败'}。请检查厂商接口地址是否可访问、密钥是否有效，以及模型标识是否与该厂商一致。`,
-      content: '',
-      latencyMs: Date.now() - startAt,
-      promptTokens: 0,
-      completionTokens: 0,
-      finishReason: '',
-      vectorDimension: 0,
-      expectedDimension: 0,
-      dimensionMatched: true
-    });
-  } finally {
-    testing.value = null;
-  }
 };
 
 onMounted(() => {
@@ -600,67 +354,5 @@ onMounted(() => {
   font-size: 12px;
   line-height: 1.5;
   color: var(--el-text-color-regular);
-}
-
-.form-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.test-result {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.test-reply {
-  max-height: 260px;
-  overflow-y: auto;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--el-fill-color-light);
-  font-size: 13px;
-  line-height: 1.75;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.test-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
-.vector-meta {
-  display: flex;
-  gap: 12px;
-}
-
-.vector-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--el-fill-color-light);
-}
-
-.vector-label {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
-.vector-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--el-color-success);
-}
-
-.vector-value.is-mismatch {
-  color: var(--el-color-warning);
 }
 </style>

@@ -56,16 +56,3 @@ export interface DocumentQuery extends PageQuery {
   docName?: string;
   parseStatus?: string;
 }
-
-export interface RetrievedChunk {
-  chunkId: number | string;
-  kbId: number | string;
-  kbName: string;
-  docId: number | string;
-  docName: string;
-  chunkIndex: number;
-  content: string;
-  score: number;
-  vectorScore: number;
-  keywordScore: number;
-}
