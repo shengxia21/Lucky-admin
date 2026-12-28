@@ -158,7 +158,7 @@ export enum AiEvalTargetEnum {
  */
 export enum AiEvalRunStatusEnum {
   /**
-   * 运行中，页面需轮询
+   * 运行中（批次结束后页面刷新即可看到最新进度）
    */
   RUNNING = 'running',
   /**

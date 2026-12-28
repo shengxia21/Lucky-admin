@@ -16,7 +16,6 @@ export const AI_SCENE_TEST = 'test';
  */
 export const AI_SSE_START = 'start';
 export const AI_SSE_TOOL = 'tool';
-export const AI_SSE_MESSAGE = 'message';
 export const AI_SSE_REFERENCES = 'references';
 export const AI_SSE_DONE = 'done';
 export const AI_SSE_ERROR = 'error';
