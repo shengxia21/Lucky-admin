@@ -331,8 +331,8 @@
 <script setup name="AiEval" lang="ts">
 import { usableAgents } from '@/api/ai/agent';
 import type { AgentVO } from '@/api/ai/agent/types';
-import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/api/ai/constants';
-import { AiEvalPassedEnum, AiEvalRunStatusEnum, AiEvalTargetEnum } from '@/api/ai/enums';
+import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/constants/ai';
+import { AiEvalPassedEnum, AiEvalRunStatusEnum, AiEvalTargetEnum } from '@/enums/ai';
 import {
   addDataset,
   cancelRun,
@@ -366,7 +366,7 @@ import { useDict } from '@/utils/dict';
 import { formatCost } from '@/utils/format';
 import EvalCaseDrawer from './components/EvalCaseDrawer.vue';
 import ResultDetail from './components/ResultDetail.vue';
-import { failReasons } from './result';
+import { failReasons } from './utils/evalResult';
 
 const { sys_normal_disable, ai_eval_target, ai_eval_run_status } = toRefs<any>(
   useDict('sys_normal_disable', 'ai_eval_target', 'ai_eval_run_status')

@@ -1,4 +1,4 @@
-import { AiEvalPassedEnum } from '@/api/ai/enums';
+import { AiEvalPassedEnum } from '@/enums/ai';
 import type { EvalResultVO } from '@/api/ai/eval/types';
 
 /**

@@ -119,8 +119,8 @@ import type { ModelVO } from '@/api/ai/model/types';
 import type { RouteVO } from '@/api/ai/route/types';
 import { streamAgentChat, usableAgents } from '@/api/ai/agent';
 import { streamChat } from '@/api/ai/chat';
-import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/api/ai/constants';
-import { AiModelTypeEnum } from '@/api/ai/enums';
+import { AI_SCENE_CHAT, AI_SCENE_RAG } from '@/constants/ai';
+import { AiModelTypeEnum } from '@/enums/ai';
 import { usableKbs } from '@/api/ai/knowledge';
 import { usableModels } from '@/api/ai/model';
 import { streamRag } from '@/api/ai/rag';
@@ -132,7 +132,7 @@ import ChatMessageItem from './components/ChatMessageItem.vue';
 import ChatReferences from './components/ChatReferences.vue';
 import ChatToolSteps from './components/ChatToolSteps.vue';
 import ChatWorkspace from './components/ChatWorkspace.vue';
-import { useChatStream } from './useChatStream';
+import { useChatStream } from './composables/useChatStream';
 
 /**
  * AI 对话页

@@ -7,7 +7,7 @@
 
 <script setup name="ChatReferences" lang="ts">
 import type { RetrievedChunk } from '@/api/ai/knowledge/types';
-import ChunkReference from '@/views/ai/knowledge/components/ChunkReference.vue';
+import ChunkReference from '@/views/ai/components/ChunkReference.vue';
 
 /**
  * 对话气泡下方的引用资料

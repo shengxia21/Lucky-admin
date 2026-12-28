@@ -1,4 +1,4 @@
-import { AI_SSE_DONE, AI_SSE_ERROR } from '@/api/ai/constants';
+import { AI_SSE_DONE, AI_SSE_ERROR } from '@/constants/ai';
 import { streamSse } from '@/utils/sse';
 import type { ChatRequest, StreamHandlers } from './types';
 

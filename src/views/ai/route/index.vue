@@ -111,7 +111,7 @@
 </template>
 
 <script setup name="AiModelRoute" lang="ts">
-import { AiModelTypeEnum } from '@/api/ai/enums';
+import { AiModelTypeEnum } from '@/enums/ai';
 import { optionModel } from '@/api/ai/model';
 import type { ModelVO } from '@/api/ai/model/types';
 import { addRoute, delRoute, listRoute, updateRoute } from '@/api/ai/route';

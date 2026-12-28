@@ -293,7 +293,7 @@
 </template>
 
 <script setup name="AiModel" lang="ts">
-import { AiModelTypeEnum } from '@/api/ai/enums';
+import { AiModelTypeEnum } from '@/enums/ai';
 import { optionProvider } from '@/api/ai/provider';
 import type { ProviderVO } from '@/api/ai/provider/types';
 import { addModel, delModel, getModel, listModel, testModel, updateModel } from '@/api/ai/model';

@@ -153,7 +153,7 @@ import { usableAgents } from '@/api/ai/agent';
 import type { AgentVO } from '@/api/ai/agent/types';
 import { approveInvocation, listApproval, rejectInvocation } from '@/api/ai/approval';
 import type { ToolInvocationQuery, ToolInvocationVO } from '@/api/ai/approval/types';
-import { AiApprovalStatusEnum } from '@/api/ai/enums';
+import { AiApprovalStatusEnum } from '@/enums/ai';
 import type { DeptTreeVO } from '@/api/system/dept/types';
 import { deptTreeSelect, optionSelect as optionSelectUser } from '@/api/system/user';
 import type { UserVO } from '@/api/system/user/types';

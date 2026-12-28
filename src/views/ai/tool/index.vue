@@ -190,7 +190,7 @@
 <script setup name="AiTool" lang="ts">
 import { addTool, delTool, getTool, listTool, updateTool } from '@/api/ai/tool';
 import type { ToolForm, ToolQuery, ToolVO } from '@/api/ai/tool/types';
-import { AiToolRiskEnum, AiToolTypeEnum } from '@/api/ai/enums';
+import { AiToolRiskEnum, AiToolTypeEnum } from '@/enums/ai';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';

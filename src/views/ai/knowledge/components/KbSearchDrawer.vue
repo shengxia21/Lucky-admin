@@ -16,7 +16,7 @@
 import type { KnowledgeBaseVO, RetrievedChunk } from '@/api/ai/knowledge/types';
 import { searchKb } from '@/api/ai/knowledge';
 import modal from '@/plugins/modal';
-import ChunkReference from './ChunkReference.vue';
+import ChunkReference from '@/views/ai/components/ChunkReference.vue';
 
 /**
  * 知识库检索测试抽屉

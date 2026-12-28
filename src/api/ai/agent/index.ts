@@ -4,7 +4,7 @@ import {
   AI_SSE_ERROR,
   AI_SSE_START,
   AI_SSE_TOOL
-} from '@/api/ai/constants';
+} from '@/constants/ai';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 import { streamSse } from '@/utils/sse';

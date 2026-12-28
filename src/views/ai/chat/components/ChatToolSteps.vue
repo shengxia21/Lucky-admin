@@ -24,7 +24,7 @@
 
 <script setup name="ChatToolSteps" lang="ts">
 import type { AgentToolPayload } from '@/api/ai/agent/types';
-import { AI_TOOL_EVENT_APPROVAL, AI_TOOL_EVENT_CALL, AI_TOOL_EVENT_RESULT } from '@/api/ai/constants';
+import { AI_TOOL_EVENT_APPROVAL, AI_TOOL_EVENT_CALL, AI_TOOL_EVENT_RESULT } from '@/constants/ai';
 
 /**
  * 智能体工具调用过程

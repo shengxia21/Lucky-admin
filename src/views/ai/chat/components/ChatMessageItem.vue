@@ -14,7 +14,7 @@
 
 <script setup name="ChatMessageItem" lang="ts">
 import MarkdownView from '@/components/MarkdownView/index.vue';
-import type { ChatUiMessage } from '../useChatStream';
+import type { ChatUiMessage } from '../types';
 
 /**
  * 单条对话消息

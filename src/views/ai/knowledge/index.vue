@@ -206,7 +206,7 @@
 </template>
 
 <script setup name="AiKnowledge" lang="ts">
-import { AiModelTypeEnum } from '@/api/ai/enums';
+import { AiModelTypeEnum } from '@/enums/ai';
 import { addKb, delKb, getKb, listKb, updateKb } from '@/api/ai/knowledge';
 import type { KnowledgeBaseForm, KnowledgeBaseQuery, KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { optionModel } from '@/api/ai/model';

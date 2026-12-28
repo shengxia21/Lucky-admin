@@ -1,4 +1,4 @@
-import { AI_SSE_DONE, AI_SSE_ERROR, AI_SSE_REFERENCES } from '@/api/ai/constants';
+import { AI_SSE_DONE, AI_SSE_ERROR, AI_SSE_REFERENCES } from '@/constants/ai';
 import request from '@/utils/request';
 import { streamSse } from '@/utils/sse';
 import type { AxiosPromise } from '@/utils/api-types';

@@ -172,7 +172,7 @@
 <script setup name="AiMcp" lang="ts">
 import { addMcp, delMcp, listMcp, listMcpTools, updateMcp } from '@/api/ai/mcp';
 import type { McpServerForm, McpServerQuery, McpServerVO, McpToolPreview } from '@/api/ai/mcp/types';
-import { AiMcpTransportEnum } from '@/api/ai/enums';
+import { AiMcpTransportEnum } from '@/enums/ai';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';

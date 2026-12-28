@@ -2,7 +2,7 @@
  * AI 智能体类型定义
  */
 
-import type { AiToolEventType } from '@/api/ai/constants';
+import type { AiToolEventType } from '@/constants/ai';
 
 export interface AgentVO extends BaseEntity {
   agentId: number | string;

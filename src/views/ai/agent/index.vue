@@ -172,8 +172,8 @@
 <script setup name="AiAgent" lang="ts">
 import { addAgent, delAgent, getAgent, listAgent, updateAgent } from '@/api/ai/agent';
 import type { AgentForm, AgentQuery, AgentVO } from '@/api/ai/agent/types';
-import { AI_SCENE_CHAT } from '@/api/ai/constants';
-import { AiModelTypeEnum } from '@/api/ai/enums';
+import { AI_SCENE_CHAT } from '@/constants/ai';
+import { AiModelTypeEnum } from '@/enums/ai';
 import { optionKb } from '@/api/ai/knowledge';
 import type { KnowledgeBaseVO } from '@/api/ai/knowledge/types';
 import { optionMcp } from '@/api/ai/mcp';

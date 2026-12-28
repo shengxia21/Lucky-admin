@@ -141,7 +141,7 @@
 <script setup name="AiResourceGrant" lang="ts">
 import { listExcludedGrantSubjects, pageGrantResources, saveGrants } from '@/api/ai/grant';
 import type { GrantExcludedSubjects, GrantResourceItem } from '@/api/ai/grant/types';
-import { AiResourceTypeEnum } from '@/api/ai/enums';
+import { AiResourceTypeEnum } from '@/enums/ai';
 import { optionSelect as optionSelectRole } from '@/api/system/role';
 import type { RoleVO } from '@/api/system/role/types';
 import { optionSelect as optionSelectUser } from '@/api/system/user';
