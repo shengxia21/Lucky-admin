@@ -2,7 +2,7 @@
 <h4 align="center">Lucky-Vue 配套管理端 · Vue 3 + TypeScript + Element Plus</h4>
 <p align="center">
 	<a href="https://gitee.com/fushengxuyu/lucky-admin/stargazers"><img src="https://gitee.com/fushengxuyu/lucky-admin/badge/star.svg?theme=dark"></a>
-	<a href="https://gitee.com/fushengxuyu/lucky-admin"><img src="https://img.shields.io/badge/lucky-v1.0.2-brightgreen.svg"></a>
+	<a href="https://gitee.com/fushengxuyu/lucky-admin"><img src="https://img.shields.io/badge/lucky-v1.0.3-brightgreen.svg"></a>
 	<a href="https://gitee.com/fushengxuyu/lucky-admin/blob/master/LICENSE"><img src="https://img.shields.io/github/license/mashape/apistatus.svg"></a>
 </p>
 
